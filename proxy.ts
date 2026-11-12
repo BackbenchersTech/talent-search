@@ -5,8 +5,8 @@ const isPathnameProtected = (pathname: string) => {
   const pathSegments = pathname.split('/').filter(Boolean);
 
   if (
-    pathSegments[0] !== 'c' ||
-    (pathSegments[0] === 'c' && pathSegments[2] === 'explore')
+    pathSegments[0] !== 's' ||
+    (pathSegments[0] === 's' && pathSegments[2] === 'explore')
   ) {
     return false;
   }

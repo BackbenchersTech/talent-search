@@ -12,7 +12,7 @@ export default function OnboardingVerifyPage() {
       const host = window.location.host.split('.').slice(-2);
 
       if (host.includes('localhost:3000')) {
-        window.location.href = `${protocol}//${host.join('.')}/c/${organization.slug}/home`;
+        window.location.href = `${protocol}//${host.join('.')}/s/${organization.slug}/home`;
       } else {
         window.location.href = `${protocol}//${organization.slug}.${host.join('.')}/home`;
       }

@@ -6,6 +6,7 @@ import { CandidateStatus } from '@/lib/data/candidates/candidateTypes';
 import { createProfileId } from '@/lib/data/profiles/profileTransforms';
 import { withCandidatesRepo } from '@/lib/repos/candidates';
 import { withProfilesRepo } from '@/lib/repos/profiles';
+import { tenantRoutePattern } from '@/lib/tenancy/paths';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -119,12 +120,12 @@ export type UpdateNameAndLocationState = {
 // Invalidate every route this candidate can render on — the detail page and
 // the candidates table — without needing the concrete URL segments.
 const revalidateCandidateRoutes = () => {
-  revalidatePath(`/c/[domain]/candidates/[id]`, 'page');
-  revalidatePath(`/c/[domain]/candidates`, 'page');
+  revalidatePath(tenantRoutePattern('/candidates/[id]'), 'page');
+  revalidatePath(tenantRoutePattern('/candidates'), 'page');
 };
 
 export async function updateCandidateNameAndLocation(
-  domain: string,
+  tenant: string,
   candidateUrlId: string,
   prevState: UpdateNameAndLocationState,
   formData: FormData,
@@ -227,10 +228,13 @@ export async function setCandidateStatus(
 
   revalidateCandidateRoutes();
   unpublishedProfileUrlIds.forEach((profileUrlId) => {
-    revalidatePath(`/c/[domain]/candidates/[id]/profiles/${profileUrlId}`, 'page');
+    revalidatePath(
+      tenantRoutePattern(`/candidates/[id]/profiles/${profileUrlId}`),
+      'page',
+    );
   });
   if (unpublishedProfileUrlIds.length) {
-    revalidatePath(`/c/[domain]/explore`, 'page');
+    revalidatePath(tenantRoutePattern('/explore'), 'page');
   }
 
   return {};

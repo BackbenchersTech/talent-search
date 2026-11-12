@@ -18,6 +18,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { decodeCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { createProfileId, decodeProfileId } from './profileTransforms';
+import { tenantPath, tenantRoute, tenantRoutePattern } from '@/lib/tenancy/paths';
 
 const FormSchema = z.object({
   title: z.string().trim().min(1, { error: 'Please enter a title.' }),
@@ -48,7 +49,7 @@ export async function loadMoreProfiles(
 
 export async function createProfile(
   candidateUrlId: string,
-  domain: string,
+  tenant: string,
   prevState: State,
   formData: FormData,
 ) {
@@ -99,17 +100,19 @@ export async function createProfile(
     };
   }
 
-  revalidatePath(`/c/${domain}/candidates/${candidateUrlId}`);
+  revalidatePath(tenantRoute(tenant, `/candidates/${candidateUrlId}`));
 
   // redirect() throws NEXT_REDIRECT, so it must live outside the try/catch.
-  redirect(`/c/${domain}/candidates/${candidateUrlId}/profiles/${createdProfileId}`);
+  redirect(
+    tenantPath(tenant, `/candidates/${candidateUrlId}/profiles/${createdProfileId}`),
+  );
 }
 
 // Invalidate every route this profile can render on — detail page and the
 // explore slide-over — without needing the concrete URL segments.
 const revalidateProfileRoutes = (profileUrlId: string) => {
-  revalidatePath(`/c/[domain]/candidates/[id]/profiles/${profileUrlId}`, 'page');
-  revalidatePath(`/c/[domain]/explore`, 'page');
+  revalidatePath(tenantRoutePattern(`/candidates/[id]/profiles/${profileUrlId}`), 'page');
+  revalidatePath(tenantRoutePattern('/explore'), 'page');
 };
 
 const getProfileForUpdate = async (profileUrlId: string) => {
@@ -357,8 +360,8 @@ export async function deleteProfile(profileUrlId: string): Promise<{ error?: str
     return { error: 'Database error: Failed to delete profile.' };
   }
 
-  revalidatePath(`/c/[domain]/candidates/${candidateUrlId}`, 'page');
-  revalidatePath(`/c/[domain]/explore`, 'page');
+  revalidatePath(tenantRoutePattern(`/candidates/${candidateUrlId}`), 'page');
+  revalidatePath(tenantRoutePattern('/explore'), 'page');
 
   return {};
 }

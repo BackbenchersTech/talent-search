@@ -1,0 +1,129 @@
+import { CandidateActionsMenu } from '@/app/s/[tenant]/_components/candidates/CandidateActionsMenu';
+import { CandidateInfoCard } from '@/app/s/[tenant]/_components/candidates/CandidateInfoCard';
+import { CandidateStatusBadge } from '@/app/s/[tenant]/_components/candidates/CandidateStatusBadge';
+import { EditNameAndLocationDialog } from '@/app/s/[tenant]/_components/candidates/EditNameAndLocationDialog';
+import { NotFoundState } from '@/app/s/[tenant]/_components/NotFoundState';
+import { PageContainer } from '@/app/s/[tenant]/_components/PageContainer';
+import { AddProfileCard } from '@/app/s/[tenant]/_components/profiles/AddProfileCard';
+import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
+import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { getAppContext } from '@/lib/auth/getAppContext';
+import { getCandidateById } from '@/lib/data/candidates/candidateData';
+import { getCandidateProfiles } from '@/lib/data/profiles/profileData';
+import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
+import { ArrowLeftIcon, MapPinIcon } from '@heroicons/react/24/outline';
+import Link from 'next/link';
+import { tenantPath } from '@/lib/tenancy/paths';
+
+const CandidateDetailPage = async (props: {
+  params: Promise<{ id: string; tenant: string }>;
+}) => {
+  const { tenant, id } = await props.params;
+  const { orgId } = await getAppContext();
+  const candidate = await getCandidateById(orgId, id);
+  const jobProfiles = await getCandidateProfiles(orgId, id);
+
+  if (!candidate) {
+    return (
+      <PageContainer>
+        <NotFoundState
+          primaryText='Couldn&lsquo;t find what you were looking for'
+          secondaryText='This candidate doesn&lsquo;t exist or may have been deleted.'
+          backHref={tenantPath(tenant, '/candidates')}
+          backLabel='View all candidates'
+        />
+      </PageContainer>
+    );
+  }
+
+  const profilesWithCandidate = jobProfiles.map((jp) => ({
+    ...jp,
+    candidate: {
+      id: candidate.id,
+      city: candidate.city,
+      state: candidate.state,
+      country: candidate.country,
+    },
+  }));
+
+  const { firstName, lastName, city, state, country, profileImageUrl, status } =
+    candidate;
+
+  return (
+    <PageContainer>
+      <Link
+        href={tenantPath(tenant, '/candidates')}
+        className='mb-2 inline-flex items-center gap-1 transition-opacity duration-200 hover:opacity-50'
+      >
+        <ArrowLeftIcon className='size-4 stroke-2' />
+        <span className='font-medium'>View all candidates</span>
+      </Link>
+
+      {/* TODO: add linkedin link as icon in header */}
+      <div className='flex justify-between'>
+        <div className='flex items-center gap-4'>
+          <Avatar className='size-13'>
+            <AvatarImage src={profileImageUrl || undefined} alt='' />
+            <AvatarFallback className='bg-black text-white'>
+              {firstName.at(0)}
+              {lastName.at(0)}
+            </AvatarFallback>
+          </Avatar>
+
+          <div className='flex flex-col'>
+            <div className='flex items-center gap-2'>
+              <h1 className='text-2xl font-medium'>
+                {firstName} {lastName}
+              </h1>
+
+              <CandidateStatusBadge status={status} />
+
+              <EditNameAndLocationDialog
+                candidate={{ firstName, lastName, city, state, country }}
+              />
+            </div>
+
+            <span className='flex items-center gap-1 text-gray-600'>
+              <MapPinIcon className='size-4' />
+
+              <span className='text-sm'>
+                {city ? `${city}` : ''}
+                {state ? `, ${state}` : ''}
+                {country && country !== 'USA' ? `, ${country}` : ''}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div>
+          <CandidateActionsMenu
+            candidate={candidate}
+            publishedProfiles={jobProfiles
+              .filter((p) => p.status === ProfileStatus.PUBLISHED)
+              .map((p) => ({ id: p.id, title: p.title }))}
+          />
+        </div>
+      </div>
+
+      <section>
+        <CandidateInfoCard className='mt-6' />
+
+        <h2 className='mt-6 mb-3 text-lg font-medium'>Job profiles</h2>
+        <ProfileGrid>
+          {profilesWithCandidate.map((p) => (
+            <ProfileCard
+              key={p.id}
+              profileWithCandidate={p}
+              href={tenantPath(tenant, `/candidates/${id}/profiles/${p.id}`)}
+              showStatus
+            />
+          ))}
+          <AddProfileCard />
+        </ProfileGrid>
+      </section>
+    </PageContainer>
+  );
+};
+
+export default CandidateDetailPage;
