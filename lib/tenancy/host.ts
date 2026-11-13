@@ -59,9 +59,10 @@ export const parseHost = (
     }
   }
 
-  const subdomain =
-    getSubdomain(hostname, domains.canonicalDomain) ??
-    getSubdomain(hostname, domains.devDomain);
+  // locally there are no tenant hosts: tenants are served at `localhost/s/<tenant>`
+  if (hostname === domains.devDomain) return { kind: 'root' };
+
+  const subdomain = getSubdomain(hostname, domains.canonicalDomain);
 
   if (subdomain === null) return { kind: 'foreign' };
   if (subdomain === '') return { kind: 'root' };

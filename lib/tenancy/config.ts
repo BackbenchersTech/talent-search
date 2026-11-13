@@ -16,7 +16,7 @@ export const ALIAS_DOMAINS = (process.env.NEXT_PUBLIC_ALIAS_DOMAINS ?? 'cruflo.a
   .map((domain) => domain.trim().toLowerCase())
   .filter(Boolean);
 
-/** Hostname used for local development; tenants are `customer1.localhost`. */
+/** Hostname used for local development, where tenants are served at `localhost/s/<tenant>`. */
 export const DEV_DOMAIN = 'localhost';
 
 /**
@@ -37,6 +37,8 @@ export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
   'status',
   'staging',
   'dev',
+  'local',
+  'qa',
   'test',
   'demo',
   // content
@@ -63,3 +65,6 @@ export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
   'clk',
   'clk2',
 ]);
+
+/** Request header carrying the tenant slug. Set by `proxy.ts` (never trusted from the client). */
+export const TENANT_HEADER = 'x-tenant-slug';

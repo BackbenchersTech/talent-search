@@ -1,5 +1,8 @@
 'use client';
 
+import { CANONICAL_DOMAIN } from '@/lib/tenancy/config';
+import { tenantOrigin } from '@/lib/tenancy/origin';
+import { tenantRoute } from '@/lib/tenancy/paths';
 import { useOrganization } from '@clerk/nextjs';
 import { useEffect } from 'react';
 
@@ -8,14 +11,13 @@ export default function OnboardingVerifyPage() {
 
   useEffect(() => {
     if (isLoaded && organization?.slug) {
-      const protocol = window.location.protocol;
-      const host = window.location.host.split('.').slice(-2);
+      const { host, origin } = window.location;
 
-      if (host.includes('localhost:3000')) {
-        window.location.href = `${protocol}//${host.join('.')}/s/${organization.slug}/home`;
-      } else {
-        window.location.href = `${protocol}//${organization.slug}.${host.join('.')}/home`;
-      }
+      // only the real domain serves tenant subdomains (not localhost or a `*.vercel.app` preview)
+      window.location.href =
+        host === CANONICAL_DOMAIN || host.endsWith(`.${CANONICAL_DOMAIN}`)
+          ? `${tenantOrigin(organization.slug)}/home`
+          : `${origin}${tenantRoute(organization.slug, '/home')}`;
     }
   }, [isLoaded, organization]);
 
