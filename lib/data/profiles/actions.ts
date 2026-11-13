@@ -35,7 +35,7 @@ export type State = {
   success?: boolean;
 };
 
-// The explore grid's "load more": returns the rows immediately after `cursor`,
+// The public page grid's "load more": returns the rows immediately after `cursor`,
 // with profile/candidate ids already in their public URL form (prof_/cand_) —
 // the same identifiers shareable links already carry.
 export async function loadMoreProfiles(
@@ -109,10 +109,10 @@ export async function createProfile(
 }
 
 // Invalidate every route this profile can render on — detail page and the
-// explore slide-over — without needing the concrete URL segments.
+// public-page slide-over — without needing the concrete URL segments.
 const revalidateProfileRoutes = (profileUrlId: string) => {
   revalidatePath(tenantRoutePattern(`/candidates/[id]/profiles/${profileUrlId}`), 'page');
-  revalidatePath(tenantRoutePattern('/explore'), 'page');
+  revalidatePath(tenantRoutePattern(), 'page');
 };
 
 const getProfileForUpdate = async (profileUrlId: string) => {
@@ -361,7 +361,7 @@ export async function deleteProfile(profileUrlId: string): Promise<{ error?: str
   }
 
   revalidatePath(tenantRoutePattern(`/candidates/${candidateUrlId}`), 'page');
-  revalidatePath(tenantRoutePattern('/explore'), 'page');
+  revalidatePath(tenantRoutePattern(), 'page');
 
   return {};
 }

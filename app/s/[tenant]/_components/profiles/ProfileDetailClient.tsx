@@ -17,7 +17,7 @@ import { ProfileDetailContent } from './ProfileDetailContent';
 import { ProfileHeader } from './ProfileHeader';
 
 const Panel = ({ children }: { children: ReactNode }) => (
-  <aside className='fixed top-0 right-0 z-30 h-full w-full overflow-y-auto bg-white px-8 pt-16 sm:w-[calc(100vw-(var(--spacing)*20))] sm:pt-5 lg:w-[calc((100vw-(var(--spacing)*20))/2)]'>
+  <aside className='fixed top-0 right-0 z-30 h-full w-full overflow-y-auto bg-white px-8 pt-16 sm:pt-5 lg:w-1/2'>
     {children}
   </aside>
 );
@@ -57,7 +57,7 @@ export const ProfileDetailClient = ({
           primaryText='Couldn&lsquo;t find what you were looking for'
           secondaryText='This profile doesn&lsquo;t exist or may have been deleted.'
           backHref={closeHref}
-          backLabel='Go back to explore'
+          backLabel='Go back'
         />
       </Panel>
     );

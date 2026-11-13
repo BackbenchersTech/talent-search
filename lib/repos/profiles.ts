@@ -38,7 +38,7 @@ export const createProfilesRepo = (orgId: string) => {
             .where(and(baseFilter, inArray(Profiles.candidateId, candidateIds)))
             .orderBy(asc(Profiles.createdAt))
         : [],
-    // Explore only lists published profiles.
+    // The public page only lists published profiles.
     getAllWithCandidate: async ({ limit = 20, cursor }: GetAllOptions = {}) => {
       // Newest-first with an id tie-breaker keeps the keyset stable when
       // profiles share a createdAt timestamp.
@@ -136,7 +136,7 @@ export const createProfilesRepo = (orgId: string) => {
     delete: async (id: string) => {
       await db.delete(Profiles).where(and(baseFilter, eq(Profiles.id, id)));
     },
-    // Deactivating a candidate pulls their published profiles from explore;
+    // Deactivating a candidate pulls their published profiles from the public page;
     // returns the ids so callers can revalidate those profile routes.
     unpublishByCandidateId: async (candidateId: string) => {
       const rows = await db

@@ -8,7 +8,7 @@ import { EXPLORE_PAGE_SIZE } from '@/lib/data/profiles/profileTypes';
 import { cn } from '@/lib/utils/cn';
 import { notFound } from 'next/navigation';
 
-const ExplorePage = async ({
+const PublicPage = async ({
   params,
   searchParams,
 }: {
@@ -35,7 +35,7 @@ const ExplorePage = async ({
         className={cn(
           'transition-all duration-100',
           profileId
-            ? 'no-scrollbar h-full w-[calc((100vw-(var(--spacing)*20))/2)] overflow-y-scroll border-r px-10 pt-16 pb-8'
+            ? 'no-scrollbar h-full w-1/2 overflow-y-scroll border-r px-10 pt-16 pb-8'
             : styles['dashboard-page-container'],
         )}
       >
@@ -61,4 +61,4 @@ const ExplorePage = async ({
   );
 };
 
-export default ExplorePage;
+export default PublicPage;

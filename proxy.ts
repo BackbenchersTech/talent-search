@@ -17,7 +17,8 @@ const getRouteTenant = (pathname: string) =>
 const isPathnameProtected = (pathname: string) => {
   const pathSegments = pathname.split('/').filter(Boolean);
 
-  if (pathSegments[0] !== 's' || pathSegments[2] === 'explore') {
+  // `/s/<tenant>` (the tenant root) is the public page
+  if (pathSegments[0] !== 's' || pathSegments.length === 2) {
     return false;
   }
 

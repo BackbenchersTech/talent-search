@@ -1,8 +1,34 @@
-import { AppShell } from '@/app/s/[tenant]/_components/AppShell';
+import { Toaster } from '@/components/ui/sonner';
+import { tenantPath } from '@/lib/tenancy/paths';
+import Link from 'next/link';
 
-// TODO: replace with a public layout for signed-out visitors (members keep the app shell)
-const PublicLayout = ({ children }: { children: React.ReactNode }) => (
-  <AppShell>{children}</AppShell>
-);
+const PublicLayout = async ({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ tenant: string }>;
+}) => {
+  const { tenant } = await params;
+
+  return (
+    <>
+      <div className='flex h-full flex-col'>
+        <header className='flex h-14 shrink-0 items-center justify-end border-b px-6'>
+          <Link
+            href={tenantPath(tenant, '/home')}
+            className='text-sm font-semibold text-black hover:text-indigo-600'
+          >
+            Sign in
+          </Link>
+        </header>
+
+        <main className='no-scrollbar min-h-0 flex-1 overflow-auto'>{children}</main>
+      </div>
+
+      <Toaster />
+    </>
+  );
+};
 
 export default PublicLayout;

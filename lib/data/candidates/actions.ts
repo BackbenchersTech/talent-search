@@ -233,8 +233,9 @@ export async function setCandidateStatus(
       'page',
     );
   });
+
   if (unpublishedProfileUrlIds.length) {
-    revalidatePath(tenantRoutePattern('/explore'), 'page');
+    revalidatePath(tenantRoutePattern(), 'page');
   }
 
   return {};

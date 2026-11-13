@@ -1,6 +1,5 @@
 import { tenantPath } from '@/lib/tenancy/paths';
 export const NavKeys = {
-  EXPLORE: 'EXPLORE',
   HOME: 'HOME',
   CANDIDATES: 'CANDIDATES',
   ANALYTICS: 'ANALYTICS',
@@ -16,7 +15,6 @@ export type NavItem = {
 };
 
 export const createNavItems = (tenant: string): NavItem[] => [
-  { key: NavKeys.EXPLORE, label: 'Explore', href: tenantPath(tenant, '/explore') },
   { key: NavKeys.HOME, label: 'Home', href: tenantPath(tenant, '/home') },
   {
     key: NavKeys.CANDIDATES,
