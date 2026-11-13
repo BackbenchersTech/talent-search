@@ -38,6 +38,7 @@ export const createProfilesRepo = (orgId: string) => {
             .where(and(baseFilter, inArray(Profiles.candidateId, candidateIds)))
             .orderBy(asc(Profiles.createdAt))
         : [],
+    // Explore only lists published profiles.
     getAllWithCandidate: async ({ limit = 20, cursor }: GetAllOptions = {}) => {
       // Newest-first with an id tie-breaker keeps the keyset stable when
       // profiles share a createdAt timestamp.
@@ -53,7 +54,9 @@ export const createProfilesRepo = (orgId: string) => {
         .select(withCandidateColumns)
         .from(Profiles)
         .leftJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
-        .where(and(baseFilter, cursorFilter))
+        .where(
+          and(baseFilter, eq(Profiles.status, ProfileStatus.PUBLISHED), cursorFilter),
+        )
         .orderBy(desc(Profiles.createdAt), desc(Profiles.id))
         .limit(limit);
 
@@ -71,7 +74,7 @@ export const createProfilesRepo = (orgId: string) => {
       const [{ total }] = await db
         .select({ total: count() })
         .from(Profiles)
-        .where(baseFilter);
+        .where(and(baseFilter, eq(Profiles.status, ProfileStatus.PUBLISHED)));
 
       return total;
     },
