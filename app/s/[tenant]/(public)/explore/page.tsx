@@ -1,11 +1,12 @@
+import { Search } from '@/app/components/Search';
 import { ExploreProfiles } from '@/app/s/[tenant]/_components/profiles/ExploreProfiles';
 import { ProfileDetailWrapper } from '@/app/s/[tenant]/_components/profiles/ProfileDetailWrapper';
 import styles from '@/app/s/[tenant]/dashboard.module.css';
-import { Search } from '@/app/components/Search';
-import { getOrgIdFromSlug } from '@/lib/auth/getOrgIdFromSlug';
+import { getOrgBySlug } from '@/lib/auth/getOrgBySlug';
 import { getProfilesPage } from '@/lib/data/profiles/profileData';
 import { EXPLORE_PAGE_SIZE } from '@/lib/data/profiles/profileTypes';
 import { cn } from '@/lib/utils/cn';
+import { notFound } from 'next/navigation';
 
 const ExplorePage = async ({
   params,
@@ -17,8 +18,13 @@ const ExplorePage = async ({
   const { tenant } = await params;
   const queryParams = await searchParams;
   const profileId = queryParams?.profileId;
-  const orgId = await getOrgIdFromSlug(tenant);
-  const { rows, nextCursor, total } = await getProfilesPage(orgId, {
+  const org = await getOrgBySlug(tenant);
+
+  if (!org) {
+    notFound();
+  }
+
+  const { rows, nextCursor, total } = await getProfilesPage(org.id, {
     limit: EXPLORE_PAGE_SIZE,
   });
 

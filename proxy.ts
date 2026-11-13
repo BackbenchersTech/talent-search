@@ -83,9 +83,9 @@ export default clerkMiddleware(async (auth, request) => {
 
   if (isPathnameProtected(internalPathname)) {
     if (context.kind === 'tenant') {
-      const { userId } = await auth();
+      const { userId: clerkUserId } = await auth();
 
-      if (!userId) {
+      if (!clerkUserId) {
         const loginUrl = new URL('/login', rootOrigin());
         loginUrl.searchParams.set(
           'redirect_url',

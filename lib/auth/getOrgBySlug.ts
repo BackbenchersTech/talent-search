@@ -3,18 +3,12 @@ import { Organizations } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { cache } from 'react';
 
-export const getOrgIdFromSlug = cache(async (slug: string) => {
-  if (!slug) throw new Error('No organization slug');
-
+export const getOrgBySlug = cache(async (slug: string) => {
   const [org] = await db
-    .select({ id: Organizations.id })
+    .select({ id: Organizations.id, clerkOrgId: Organizations.clerkOrgId })
     .from(Organizations)
     .where(eq(Organizations.slug, slug))
     .limit(1);
 
-  if (!org) {
-    throw new Error('Organization not found');
-  }
-
-  return org.id;
+  return org ?? null;
 });

@@ -1,3 +1,5 @@
+import { rootOrigin } from './origin';
+
 /**
  * Internal route prefix for tenant pages: `app/s/[tenant]/...`.
  */
@@ -18,3 +20,11 @@ export const tenantPath = (tenant: string, path = '') =>
 
 /** The internal route pattern shared by all tenants, for `revalidatePath(pattern, 'page')`. */
 export const tenantRoutePattern = (path = '') => tenantRoute('[tenant]', path);
+
+/**
+ * The URL to link to a page on the marketing/auth site (`/login`, `/login-verify`) from
+ * anywhere, including a tenant host where a plain path would resolve to the tenant.
+ * Locally everything shares `localhost`, so it is the plain path.
+ */
+export const rootPath = (path = '/') =>
+  process.env.NODE_ENV === 'production' ? `${rootOrigin()}${path}` : path;
