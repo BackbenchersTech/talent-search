@@ -9,3 +9,8 @@
   ```ts
   const { userId: clerkUserId, orgId: clerkOrgId } = await auth();
   ```
+
+## Comments
+
+- Don't add comments unless the code is genuinely hard to understand (a non-obvious reason, constraint or gotcha). Don't narrate what the code does.
+- Never delete or rewrite existing comments, so context saved in them isn't lost. If code a comment describes changes, leave the comment and flag it instead.
