@@ -56,7 +56,9 @@ const PublicPage = async ({
         </div>
       </div>
 
-      {profileId && <ProfileDetailWrapper key={profileId} profileId={profileId} />}
+      {profileId && (
+        <ProfileDetailWrapper key={profileId} orgId={org.id} profileId={profileId} />
+      )}
     </>
   );
 };

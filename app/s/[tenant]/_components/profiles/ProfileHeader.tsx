@@ -7,7 +7,7 @@ import { ProfileStatusBadge } from './ProfileStatusBadge';
 
 interface ProfileHeaderProps {
   profile: Profile;
-  candidate?: Candidate;
+  candidate?: Pick<Candidate, 'city' | 'state' | 'country'>;
   editable?: boolean;
   /** Left-aligned actions slot */
   actions?: ReactNode;

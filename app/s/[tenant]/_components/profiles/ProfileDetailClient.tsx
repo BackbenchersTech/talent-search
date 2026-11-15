@@ -29,7 +29,7 @@ export const ProfileDetailClient = ({
   experiences,
 }: {
   profile?: Profile;
-  candidate?: Candidate;
+  candidate?: Pick<Candidate, 'city' | 'state' | 'country'>;
   education: Education[];
   experiences: Experience[];
 }) => {

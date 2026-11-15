@@ -14,7 +14,10 @@ import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { getProfilesPage, ProfilesPage } from './profileData';
 import { EXPLORE_PAGE_SIZE } from './profileTypes';
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
+import { notFound, redirect } from 'next/navigation';
+import { getOrgBySlug } from '@/lib/auth/getOrgBySlug';
+import { TENANT_HEADER } from '@/lib/tenancy/config';
 import { z } from 'zod';
 import { decodeCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { createProfileId, decodeProfileId } from './profileTransforms';
@@ -42,9 +45,14 @@ export async function loadMoreProfiles(
   cursor: string | null,
   limit = EXPLORE_PAGE_SIZE,
 ): Promise<ProfilesPage> {
-  const { orgId } = await getAppContext();
+  const tenant = (await headers()).get(TENANT_HEADER);
+  const org = tenant ? await getOrgBySlug(tenant) : null;
 
-  return getProfilesPage(orgId, { cursor, limit });
+  if (!org) {
+    notFound();
+  }
+
+  return getProfilesPage(org.id, { cursor, limit });
 }
 
 export async function createProfile(

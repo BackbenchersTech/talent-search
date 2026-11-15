@@ -38,7 +38,7 @@ export const createProfilesRepo = (orgId: string) => {
             .where(and(baseFilter, inArray(Profiles.candidateId, candidateIds)))
             .orderBy(asc(Profiles.createdAt))
         : [],
-    // The public page only lists published profiles.
+    // Used in public page, only lists published profiles.
     getAllWithCandidate: async ({ limit = 20, cursor }: GetAllOptions = {}) => {
       // Newest-first with an id tie-breaker keeps the keyset stable when
       // profiles share a createdAt timestamp.
@@ -82,9 +82,13 @@ export const createProfilesRepo = (orgId: string) => {
       await db.query.Profiles.findMany({
         where: (fields) => and(baseFilter, eq(fields.candidateId, candidateId)),
       }),
-    getById: async (id: string) =>
+    getById: async (id: string, { status }: { status?: ProfileStatus } = {}) =>
       await db.query.Profiles.findFirst({
-        where: and(baseFilter, eq(Profiles.id, id)),
+        where: and(
+          baseFilter,
+          eq(Profiles.id, id),
+          status ? eq(Profiles.status, status) : undefined,
+        ),
       }),
     create: async ({
       candidateId,
