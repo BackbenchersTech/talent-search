@@ -37,44 +37,36 @@ const handleMembershipCreated = async (data: any) => {
   const clerkUserId = data.public_user_data.user_id;
   const clerkOrgId = data.organization.id;
 
-  try {
-    await retryPromise(async () => {
-      // get internal userId
-      const [user] =
-        await sql`SELECT id FROM users WHERE clerk_user_id = ${clerkUserId} LIMIT 1`;
+  // get internal userId
+  const [user] =
+    await sql`SELECT id FROM users WHERE clerk_user_id = ${clerkUserId} LIMIT 1`;
 
-      // get internal organizationID
-      const [organization] =
-        await sql`SELECT id FROM organizations WHERE clerk_org_id = ${clerkOrgId} LIMIT 1`;
+  // Throwing (instead of returning) makes the webhook respond 500 so Clerk retries,
+  // which covers user.created arriving after this event.
+  if (!user) {
+    throw new Error(`User ${clerkUserId} not found for membership`);
+  }
 
-      if (!user) {
-        handleUserCreated({ id: clerkUserId, ...data.public_user_data });
-      }
+  // Clerk fires this event alongside organization.created, in no guaranteed order.
+  await handleOrganizationCreated({
+    id: clerkOrgId,
+    name: data.organization.name,
+    slug: data.organization.slug,
+  });
 
-      if (!organization) {
-        handleOrganizationCreated({
-          id: clerkOrgId,
-          name: data.organization.name,
-          slug: data.organization.slug,
-        });
-      }
-      if (!user || !organization) {
-        return;
-      }
+  // get internal organizationID
+  const [organization] =
+    await sql`SELECT id FROM organizations WHERE clerk_org_id = ${clerkOrgId} LIMIT 1`;
 
-      // TODO: Map role
-      const role = 'sdr';
+  // TODO: Map role
+  const role = 'sdr';
 
-      await sql`
+  await sql`
       INSERT INTO memberships (user_id, organization_id, role)
       VALUES (${user.id}, ${organization.id}, ${role})
       ON CONFLICT (user_id, organization_id)
       DO UPDATE SET role = EXCLUDED.role
     `;
-    });
-  } catch (e) {
-    console.error('Failed to create membership', e);
-  }
 };
 
 export const handleClerkWebhook = async (event: any) => {

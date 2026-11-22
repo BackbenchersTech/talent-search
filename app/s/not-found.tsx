@@ -20,7 +20,7 @@ export default function TenantNotFound() {
           <p className='mt-4 text-base leading-7 text-gray-600'>
             If you expected to see an organization here,{' '}
             <Link
-              href={rootPath('/login-verify')}
+              href={rootPath('/organizations')}
               className='font-semibold text-black underline'
             >
               switch organization
