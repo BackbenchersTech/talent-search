@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { getOrCreateUserId } from '@/lib/data/users/userData';
 import type { MembershipRole } from '@/lib/db/schema';
 import { withMembershipsRepo } from '@/lib/repos/memberships';
 import {
@@ -12,6 +13,7 @@ import {
   upsertUser,
 } from '@/lib/repos/users';
 import { getSlugError } from '@/lib/tenancy/slug';
+import { isClerkAPIResponseError } from '@clerk/nextjs/errors';
 import { clerkClient } from '@clerk/nextjs/server';
 import { retryPromise } from '../utils/retryPromise';
 
@@ -44,14 +46,35 @@ const handleUserDeleted = async (data: any) => {
   await deleteUserByClerkUserId(data.id);
 };
 
+const isOrganizationGone = async (clerkOrgId: string) => {
+  try {
+    const client = await clerkClient();
+    await client.organizations.getOrganization({ organizationId: clerkOrgId });
+
+    return false;
+  } catch (error) {
+    if (isClerkAPIResponseError(error) && error.status === 404) return true;
+
+    throw error;
+  }
+};
+
 // A reserved or taken slug can't be retried into validity, so it's logged and skipped
 // instead of failing the webhook; the tenant keeps its previous slug.
-const handleOrganizationUpserted = async (data: any) => {
+// Returns false when the organization no longer exists in Clerk: the create-org action
+// deletes an organization it fails to save, and its created events can still arrive
+// afterwards (or be retried), which would otherwise write a row for a deleted org.
+const handleOrganizationUpserted = async (data: any): Promise<boolean> => {
+  if (await isOrganizationGone(data.id)) {
+    await deleteOrganizationByClerkOrgId(data.id);
+    return false;
+  }
+
   const slugError = getSlugError(data.slug);
 
   if (slugError) {
     console.error(`Skipping organization ${data.id}: slug "${data.slug}": ${slugError}`);
-    return;
+    return true;
   }
 
   try {
@@ -63,47 +86,28 @@ const handleOrganizationUpserted = async (data: any) => {
       `Skipping organization ${data.id}: slug "${data.slug}" is already taken`,
     );
   }
+
+  return true;
 };
 
 const handleOrganizationDeleted = async (data: any) => {
   await deleteOrganizationByClerkOrgId(data.id);
 };
 
-const getOrCreateUserId = async (clerkUserId: string) => {
-  // get internal userId
-  const existingUserId = await getUserIdByClerkUserId(clerkUserId);
-  if (existingUserId) return existingUserId;
-
-  // The membership payload has no email, so a missing user is read from Clerk. If that
-  // lookup fails it throws, so the webhook responds 500 and Clerk retries.
-  const client = await clerkClient();
-  const clerkUser = await client.users.getUser(clerkUserId);
-  const email =
-    clerkUser.primaryEmailAddress?.emailAddress ??
-    clerkUser.emailAddresses[0]?.emailAddress;
-
-  if (!email) {
-    throw new Error(`User ${clerkUserId} has no email address`);
-  }
-
-  const name = `${clerkUser.firstName ?? ''} ${clerkUser.lastName ?? ''}`.trim();
-  const user = await upsertUser({ clerkUserId, email, name });
-
-  return user.id;
-};
-
 const handleMembershipUpserted = async (data: any) => {
   const clerkUserId = data.public_user_data.user_id;
   const clerkOrgId = data.organization.id;
 
-  const userId = await getOrCreateUserId(clerkUserId);
-
   // Clerk fires this event alongside organization.created, in no guaranteed order.
-  await handleOrganizationUpserted({
+  const organizationExists = await handleOrganizationUpserted({
     id: clerkOrgId,
     name: data.organization.name,
     slug: data.organization.slug,
   });
+
+  if (!organizationExists) return;
+
+  const userId = await getOrCreateUserId(clerkUserId);
 
   // get internal organizationID
   const orgId = await getOrgIdByClerkOrgId(clerkOrgId);

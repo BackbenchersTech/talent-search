@@ -79,6 +79,12 @@ export const CreateOrganizationForm = () => {
         </div>
       </div>
 
+      <div aria-live='polite' aria-atomic='true'>
+        {state.message && !state.errors?.name && !state.errors?.slug && (
+          <p className='text-sm text-red-500'>{state.message}</p>
+        )}
+      </div>
+
       <Button type='submit' disabled={isPending}>
         Create organization
       </Button>

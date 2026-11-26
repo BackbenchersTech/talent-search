@@ -1,7 +1,9 @@
 'use server';
 
-import { db } from '@/lib/db/client';
-import { Organizations } from '@/lib/db/schema';
+import { getOrgBySlug } from '@/lib/auth/getOrgBySlug';
+import { getOrCreateUserId } from '@/lib/data/users/userData';
+import { withMembershipsRepo } from '@/lib/repos/memberships';
+import { upsertOrganization } from '@/lib/repos/organizations';
 import { getSlugError } from '@/lib/tenancy/slug';
 import { auth, clerkClient } from '@clerk/nextjs/server';
 import { isClerkAPIResponseError } from '@clerk/nextjs/errors';
@@ -44,6 +46,14 @@ export async function createOrganization(
     return { message: 'Please sign in to create an organization.', fields };
   }
 
+  if (await getOrgBySlug(slug)) {
+    return {
+      errors: { slug: 'That URL is already taken.' },
+      message: 'Please correct the errors in the form.',
+      fields,
+    };
+  }
+
   try {
     const client = await clerkClient();
     const organization = await client.organizations.createOrganization({
@@ -54,11 +64,29 @@ export async function createOrganization(
 
     // The organization.created webhook inserts this row too, but it arrives after the
     // redirect to the tenant home, which would 404 until it lands.
-    await db
-      .insert(Organizations)
-      .values({ clerkOrgId: organization.id, name, slug })
-      .onConflictDoNothing({ target: Organizations.clerkOrgId })
-      .catch((error) => console.error('Failed to insert organization row', error));
+    try {
+      const org = await upsertOrganization({
+        clerkOrgId: organization.id,
+        name,
+        slug,
+      });
+      const userId = await getOrCreateUserId(clerkUserId);
+
+      await withMembershipsRepo(org.id, (repo) => repo.upsert(userId, 'super_admin'));
+    } catch (error) {
+      console.error('Failed to insert organization and membership rows', error);
+
+      await client.organizations
+        .deleteOrganization(organization.id)
+        .catch((deleteError) =>
+          console.error(
+            `Failed to roll back Clerk organization ${organization.id}`,
+            deleteError,
+          ),
+        );
+
+      return { message: 'Failed to create the organization.', fields };
+    }
 
     return { success: true, clerkOrgId: organization.id, slug, fields };
   } catch (error) {
