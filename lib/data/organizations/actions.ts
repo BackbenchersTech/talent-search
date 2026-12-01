@@ -46,15 +46,15 @@ export async function createOrganization(
     return { message: 'Please sign in to create an organization.', fields };
   }
 
-  if (await getOrgIdBySlug(slug)) {
-    return {
-      errors: { slug: 'That URL is already taken.' },
-      message: 'Please correct the errors in the form.',
-      fields,
-    };
-  }
-
   try {
+    if (await getOrgIdBySlug(slug)) {
+      return {
+        errors: { slug: 'That URL is already taken.' },
+        message: 'Please correct the errors in the form.',
+        fields,
+      };
+    }
+
     const client = await clerkClient();
     const organization = await client.organizations.createOrganization({
       name,
