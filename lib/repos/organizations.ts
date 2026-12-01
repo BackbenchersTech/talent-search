@@ -1,5 +1,5 @@
 import { db } from '@/lib/db/client';
-import { Organizations } from '@/lib/db/schema';
+import { Memberships, Organizations, Users } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 
 export const getOrgIdByClerkOrgId = async (clerkOrgId: string) => {
@@ -33,3 +33,11 @@ export const upsertOrganization = async ({
 export const deleteOrganizationByClerkOrgId = async (clerkOrgId: string) => {
   await db.delete(Organizations).where(eq(Organizations.clerkOrgId, clerkOrgId));
 };
+
+export const listOrganizationsForUser = async (clerkUserId: string) =>
+  await db
+    .select({ id: Organizations.id, slug: Organizations.slug })
+    .from(Memberships)
+    .innerJoin(Users, eq(Memberships.userId, Users.id))
+    .innerJoin(Organizations, eq(Memberships.orgId, Organizations.id))
+    .where(eq(Users.clerkUserId, clerkUserId));

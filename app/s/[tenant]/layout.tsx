@@ -1,4 +1,4 @@
-import { getOrgBySlug } from '@/lib/auth/getOrgBySlug';
+import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { notFound } from 'next/navigation';
 
 const TenantLayout = async ({
@@ -10,7 +10,7 @@ const TenantLayout = async ({
 }) => {
   const { tenant } = await params;
 
-  if (!(await getOrgBySlug(tenant))) {
+  if (!(await getOrgIdBySlug(tenant))) {
     notFound();
   }
 

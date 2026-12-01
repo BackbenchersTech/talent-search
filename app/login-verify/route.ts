@@ -1,5 +1,6 @@
+import { listOrganizationsForUser } from '@/lib/repos/organizations';
 import { getSafeReturnUrl, tenantHomeUrl } from '@/lib/tenancy/redirects';
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 
 export const GET = async (request: NextRequest) => {
@@ -14,22 +15,16 @@ export const GET = async (request: NextRequest) => {
     return NextResponse.redirect(returnUrl);
   }
 
-  const client = await clerkClient();
-  const { data } = await client.users.getOrganizationMembershipList({
-    userId: clerkUserId,
-    limit: 100,
-  });
+  const organizations = await listOrganizationsForUser(clerkUserId);
 
-  if (data.length === 0) {
+  if (organizations.length === 0) {
     return redirectTo('/onboarding');
   }
 
-  const slug = data[0].organization.slug;
-
-  if (data.length === 1 && slug) {
+  if (organizations.length === 1) {
     const host = request.headers.get('host') ?? '';
 
-    return redirectTo(tenantHomeUrl(slug, { host }));
+    return redirectTo(tenantHomeUrl(organizations[0].slug, { host }));
   }
 
   return redirectTo('/organizations');

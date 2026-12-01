@@ -1,5 +1,5 @@
 import { db } from '@/lib/db/client';
-import { Memberships, type MembershipRole } from '@/lib/db/schema';
+import { Memberships, Users, type MembershipRole } from '@/lib/db/schema';
 import { and, eq } from 'drizzle-orm';
 
 const createMembershipsRepo = (orgId: string) => {
@@ -14,6 +14,16 @@ const createMembershipsRepo = (orgId: string) => {
           target: [Memberships.userId, Memberships.orgId],
           set: { role },
         });
+    },
+    isMember: async (clerkUserId: string) => {
+      const [membership] = await db
+        .select({ userId: Memberships.userId })
+        .from(Memberships)
+        .innerJoin(Users, eq(Memberships.userId, Users.id))
+        .where(and(baseFilter, eq(Users.clerkUserId, clerkUserId)))
+        .limit(1);
+
+      return Boolean(membership);
     },
     remove: async (userId: string) => {
       await db.delete(Memberships).where(and(baseFilter, eq(Memberships.userId, userId)));

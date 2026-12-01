@@ -1,6 +1,6 @@
 'use server';
 
-import { getOrgBySlug } from '@/lib/auth/getOrgBySlug';
+import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
 import { withMembershipsRepo } from '@/lib/repos/memberships';
 import { upsertOrganization } from '@/lib/repos/organizations';
@@ -46,7 +46,7 @@ export async function createOrganization(
     return { message: 'Please sign in to create an organization.', fields };
   }
 
-  if (await getOrgBySlug(slug)) {
+  if (await getOrgIdBySlug(slug)) {
     return {
       errors: { slug: 'That URL is already taken.' },
       message: 'Please correct the errors in the form.',

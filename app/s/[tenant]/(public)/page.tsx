@@ -2,7 +2,7 @@ import { Search } from '@/app/components/Search';
 import { ExploreProfiles } from '@/app/s/[tenant]/_components/profiles/ExploreProfiles';
 import { ProfileDetailWrapper } from '@/app/s/[tenant]/_components/profiles/ProfileDetailWrapper';
 import styles from '@/app/s/[tenant]/dashboard.module.css';
-import { getOrgBySlug } from '@/lib/auth/getOrgBySlug';
+import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { getProfilesPage } from '@/lib/data/profiles/profileData';
 import { EXPLORE_PAGE_SIZE } from '@/lib/data/profiles/profileTypes';
 import { cn } from '@/lib/utils/cn';
@@ -18,13 +18,13 @@ const PublicPage = async ({
   const { tenant } = await params;
   const queryParams = await searchParams;
   const profileId = queryParams?.profileId;
-  const org = await getOrgBySlug(tenant);
+  const orgId = await getOrgIdBySlug(tenant);
 
-  if (!org) {
+  if (!orgId) {
     notFound();
   }
 
-  const { rows, nextCursor, total } = await getProfilesPage(org.id, {
+  const { rows, nextCursor, total } = await getProfilesPage(orgId, {
     limit: EXPLORE_PAGE_SIZE,
   });
 
@@ -57,7 +57,7 @@ const PublicPage = async ({
       </div>
 
       {profileId && (
-        <ProfileDetailWrapper key={profileId} orgId={org.id} profileId={profileId} />
+        <ProfileDetailWrapper key={profileId} orgId={orgId} profileId={profileId} />
       )}
     </>
   );
