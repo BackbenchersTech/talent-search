@@ -38,6 +38,7 @@ export const createProfilesRepo = (orgId: string) => {
             .where(and(baseFilter, inArray(Profiles.candidateId, candidateIds)))
             .orderBy(asc(Profiles.createdAt))
         : [],
+    // Used in public page, only lists published profiles.
     getAllWithCandidate: async ({ limit = 20, cursor }: GetAllOptions = {}) => {
       // Newest-first with an id tie-breaker keeps the keyset stable when
       // profiles share a createdAt timestamp.
@@ -53,7 +54,9 @@ export const createProfilesRepo = (orgId: string) => {
         .select(withCandidateColumns)
         .from(Profiles)
         .leftJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
-        .where(and(baseFilter, cursorFilter))
+        .where(
+          and(baseFilter, eq(Profiles.status, ProfileStatus.PUBLISHED), cursorFilter),
+        )
         .orderBy(desc(Profiles.createdAt), desc(Profiles.id))
         .limit(limit);
 
@@ -71,7 +74,7 @@ export const createProfilesRepo = (orgId: string) => {
       const [{ total }] = await db
         .select({ total: count() })
         .from(Profiles)
-        .where(baseFilter);
+        .where(and(baseFilter, eq(Profiles.status, ProfileStatus.PUBLISHED)));
 
       return total;
     },
@@ -79,9 +82,13 @@ export const createProfilesRepo = (orgId: string) => {
       await db.query.Profiles.findMany({
         where: (fields) => and(baseFilter, eq(fields.candidateId, candidateId)),
       }),
-    getById: async (id: string) =>
+    getById: async (id: string, { status }: { status?: ProfileStatus } = {}) =>
       await db.query.Profiles.findFirst({
-        where: and(baseFilter, eq(Profiles.id, id)),
+        where: and(
+          baseFilter,
+          eq(Profiles.id, id),
+          status ? eq(Profiles.status, status) : undefined,
+        ),
       }),
     create: async ({
       candidateId,
@@ -133,7 +140,7 @@ export const createProfilesRepo = (orgId: string) => {
     delete: async (id: string) => {
       await db.delete(Profiles).where(and(baseFilter, eq(Profiles.id, id)));
     },
-    // Deactivating a candidate pulls their published profiles from explore;
+    // Deactivating a candidate pulls their published profiles from the public page;
     // returns the ids so callers can revalidate those profile routes.
     unpublishByCandidateId: async (candidateId: string) => {
       const rows = await db

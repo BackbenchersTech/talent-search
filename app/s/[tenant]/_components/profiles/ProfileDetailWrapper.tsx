@@ -1,0 +1,32 @@
+import { getPublishedProfileDetails } from '@/lib/data/profiles/profileData';
+import { ProfileDetailClient } from './ProfileDetailClient';
+
+// Props to a client component are serialized into the page, so only the candidate's
+// location is passed, not the full record.
+export const ProfileDetailWrapper = async ({
+  orgId,
+  profileId,
+}: {
+  orgId: string;
+  profileId: string;
+}) => {
+  const { profile, candidate, education, experiences } = await getPublishedProfileDetails(
+    orgId,
+    profileId,
+  );
+
+  return (
+    <ProfileDetailClient
+      profile={profile}
+      candidate={
+        candidate && {
+          city: candidate.city,
+          state: candidate.state,
+          country: candidate.country,
+        }
+      }
+      education={education}
+      experiences={experiences}
+    />
+  );
+};

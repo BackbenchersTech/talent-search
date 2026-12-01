@@ -14,10 +14,14 @@ import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { getProfilesPage, ProfilesPage } from './profileData';
 import { EXPLORE_PAGE_SIZE } from './profileTypes';
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
+import { notFound, redirect } from 'next/navigation';
+import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
+import { TENANT_HEADER } from '@/lib/tenancy/config';
 import { z } from 'zod';
 import { decodeCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { createProfileId, decodeProfileId } from './profileTransforms';
+import { tenantPath, tenantRoute, tenantRoutePattern } from '@/lib/tenancy/paths';
 
 const FormSchema = z.object({
   title: z.string().trim().min(1, { error: 'Please enter a title.' }),
@@ -34,21 +38,26 @@ export type State = {
   success?: boolean;
 };
 
-// The explore grid's "load more": returns the rows immediately after `cursor`,
+// The public page grid's "load more": returns the rows immediately after `cursor`,
 // with profile/candidate ids already in their public URL form (prof_/cand_) —
 // the same identifiers shareable links already carry.
 export async function loadMoreProfiles(
   cursor: string | null,
   limit = EXPLORE_PAGE_SIZE,
 ): Promise<ProfilesPage> {
-  const { orgId } = await getAppContext();
+  const tenant = (await headers()).get(TENANT_HEADER);
+  const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
+
+  if (!orgId) {
+    notFound();
+  }
 
   return getProfilesPage(orgId, { cursor, limit });
 }
 
 export async function createProfile(
   candidateUrlId: string,
-  domain: string,
+  tenant: string,
   prevState: State,
   formData: FormData,
 ) {
@@ -99,17 +108,19 @@ export async function createProfile(
     };
   }
 
-  revalidatePath(`/c/${domain}/candidates/${candidateUrlId}`);
+  revalidatePath(tenantRoute(tenant, `/candidates/${candidateUrlId}`));
 
   // redirect() throws NEXT_REDIRECT, so it must live outside the try/catch.
-  redirect(`/c/${domain}/candidates/${candidateUrlId}/profiles/${createdProfileId}`);
+  redirect(
+    tenantPath(tenant, `/candidates/${candidateUrlId}/profiles/${createdProfileId}`),
+  );
 }
 
 // Invalidate every route this profile can render on — detail page and the
-// explore slide-over — without needing the concrete URL segments.
+// public-page slide-over — without needing the concrete URL segments.
 const revalidateProfileRoutes = (profileUrlId: string) => {
-  revalidatePath(`/c/[domain]/candidates/[id]/profiles/${profileUrlId}`, 'page');
-  revalidatePath(`/c/[domain]/explore`, 'page');
+  revalidatePath(tenantRoutePattern(`/candidates/[id]/profiles/${profileUrlId}`), 'page');
+  revalidatePath(tenantRoutePattern(), 'page');
 };
 
 const getProfileForUpdate = async (profileUrlId: string) => {
@@ -357,8 +368,8 @@ export async function deleteProfile(profileUrlId: string): Promise<{ error?: str
     return { error: 'Database error: Failed to delete profile.' };
   }
 
-  revalidatePath(`/c/[domain]/candidates/${candidateUrlId}`, 'page');
-  revalidatePath(`/c/[domain]/explore`, 'page');
+  revalidatePath(tenantRoutePattern(`/candidates/${candidateUrlId}`), 'page');
+  revalidatePath(tenantRoutePattern(), 'page');
 
   return {};
 }

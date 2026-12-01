@@ -13,7 +13,7 @@ import {
   mapProfileRowToProfile,
   mapProfileRowToProfileWithCandidate,
 } from './profileTransforms';
-import type { ProfileWithCandidate } from './profileTypes';
+import { ProfileStatus, type ProfileWithCandidate } from './profileTypes';
 
 export type ProfilesPage = {
   rows: ProfileWithCandidate[];
@@ -50,13 +50,19 @@ export async function getCandidateProfiles(orgId: string, candidateUrlId: string
   ).map(mapProfileRowToProfile);
 }
 
-export async function getFullProfileDetails(orgId: string, profileUrlId: string) {
+export async function getFullProfileDetails(
+  orgId: string,
+  profileUrlId: string,
+  { status }: { status?: ProfileStatus } = {},
+) {
   const profileId = decodeProfileId(profileUrlId);
   if (!profileId) {
     return { profile: undefined, candidate: undefined, education: [], experiences: [] };
   }
 
-  const profileRow = await withProfilesRepo(orgId, (repo) => repo.getById(profileId));
+  const profileRow = await withProfilesRepo(orgId, (repo) =>
+    repo.getById(profileId, { status }),
+  );
 
   if (!profileRow) {
     return { profile: undefined, candidate: undefined, education: [], experiences: [] };
@@ -77,3 +83,6 @@ export async function getFullProfileDetails(orgId: string, profileUrlId: string)
 
   return { profile, candidate, education, experiences };
 }
+
+export const getPublishedProfileDetails = (orgId: string, profileUrlId: string) =>
+  getFullProfileDetails(orgId, profileUrlId, { status: ProfileStatus.PUBLISHED });

@@ -1,11 +1,11 @@
 import { auth } from '@clerk/nextjs/server';
 
 export async function getClerkAuthContext() {
-  const { userId, orgId } = await auth();
+  const { userId: clerkUserId, orgId: clerkOrgId } = await auth();
 
-  if (!userId) {
+  if (!clerkUserId) {
     throw new Error('Unauthorized');
   }
 
-  return { userId, orgId };
+  return { clerkUserId, clerkOrgId };
 }

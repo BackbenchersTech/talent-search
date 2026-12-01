@@ -1,8 +1,35 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import postgres from 'postgres';
+import { getOrCreateUserId } from '@/lib/data/users/userData';
+import type { MembershipRole } from '@/lib/db/schema';
+import { withMembershipsRepo } from '@/lib/repos/memberships';
+import {
+  deleteOrganizationByClerkOrgId,
+  getOrgIdByClerkOrgId,
+  upsertOrganization,
+} from '@/lib/repos/organizations';
+import {
+  deleteUserByClerkUserId,
+  getUserIdByClerkUserId,
+  upsertUser,
+} from '@/lib/repos/users';
+import { getSlugError } from '@/lib/tenancy/slug';
+import { isClerkAPIResponseError } from '@clerk/nextjs/errors';
+import { clerkClient } from '@clerk/nextjs/server';
 import { retryPromise } from '../utils/retryPromise';
 
-const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
+const isUniqueViolation = (error: unknown) => {
+  const e = error as { code?: string; cause?: { code?: string } };
+
+  return e?.code === '23505' || e?.cause?.code === '23505';
+};
+
+const mapClerkRole = (clerkRole: string): MembershipRole => {
+  if (clerkRole === 'org:admin') return 'super_admin';
+  if (clerkRole === 'org:member') return 'sdr';
+
+  console.warn(`Unknown Clerk role "${clerkRole}", defaulting to sdr`);
+  return 'sdr';
+};
 
 const handleUserCreated = async (data: any) => {
   const email = data.email_addresses?.[0]?.email_address ?? null;
@@ -12,69 +39,95 @@ const handleUserCreated = async (data: any) => {
     throw new Error('No email address');
   }
 
-  await sql`
-    INSERT INTO users (clerk_user_id, email, name)
-    VALUES (${data.id}, ${email}, ${name})
-    ON CONFLICT (clerk_user_id)
-    DO UPDATE SET 
-      email = EXCLUDED.email,
-      name = EXCLUDED.name
-  `;
+  await upsertUser({ clerkUserId: data.id, email, name });
 };
 
-const handleOrganizationCreated = async (data: any) => {
-  await sql`
-    INSERT INTO organizations (clerk_org_id, name, slug)
-    VALUES (${data.id}, ${data.name}, ${data.slug})
-    ON CONFLICT (clerk_org_id)
-    DO UPDATE SET
-      name = EXCLUDED.name,
-      slug = EXCLUDED.slug
-  `;
+const handleUserDeleted = async (data: any) => {
+  await deleteUserByClerkUserId(data.id);
 };
 
-const handleMembershipCreated = async (data: any) => {
+const isOrganizationGone = async (clerkOrgId: string) => {
+  try {
+    const client = await clerkClient();
+    await client.organizations.getOrganization({ organizationId: clerkOrgId });
+
+    return false;
+  } catch (error) {
+    if (isClerkAPIResponseError(error) && error.status === 404) return true;
+
+    throw error;
+  }
+};
+
+// A reserved or taken slug can't be retried into validity, so it's logged and skipped
+// instead of failing the webhook; the tenant keeps its previous slug.
+// Returns false when the organization no longer exists in Clerk: the create-org action
+// deletes an organization it fails to save, and its created events can still arrive
+// afterwards (or be retried), which would otherwise write a row for a deleted org.
+const handleOrganizationUpserted = async (data: any): Promise<boolean> => {
+  if (await isOrganizationGone(data.id)) {
+    await deleteOrganizationByClerkOrgId(data.id);
+    return false;
+  }
+
+  const slugError = getSlugError(data.slug);
+
+  if (slugError) {
+    console.error(`Skipping organization ${data.id}: slug "${data.slug}": ${slugError}`);
+    return true;
+  }
+
+  try {
+    await upsertOrganization({ clerkOrgId: data.id, name: data.name, slug: data.slug });
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+
+    console.error(
+      `Skipping organization ${data.id}: slug "${data.slug}" is already taken`,
+    );
+  }
+
+  return true;
+};
+
+const handleOrganizationDeleted = async (data: any) => {
+  await deleteOrganizationByClerkOrgId(data.id);
+};
+
+const handleMembershipUpserted = async (data: any) => {
   const clerkUserId = data.public_user_data.user_id;
   const clerkOrgId = data.organization.id;
 
-  try {
-    await retryPromise(async () => {
-      // get internal userId
-      const [user] =
-        await sql`SELECT id FROM users WHERE clerk_user_id = ${clerkUserId} LIMIT 1`;
+  // Clerk fires this event alongside organization.created, in no guaranteed order.
+  const organizationExists = await handleOrganizationUpserted({
+    id: clerkOrgId,
+    name: data.organization.name,
+    slug: data.organization.slug,
+  });
 
-      // get internal organizationID
-      const [organization] =
-        await sql`SELECT id FROM organizations WHERE clerk_org_id = ${clerkOrgId} LIMIT 1`;
+  if (!organizationExists) return;
 
-      if (!user) {
-        handleUserCreated({ id: clerkUserId, ...data.public_user_data });
-      }
+  const userId = await getOrCreateUserId(clerkUserId);
 
-      if (!organization) {
-        handleOrganizationCreated({
-          id: clerkOrgId,
-          name: data.organization.name,
-          slug: data.organization.slug,
-        });
-      }
-      if (!user || !organization) {
-        return;
-      }
+  // get internal organizationID
+  const orgId = await getOrgIdByClerkOrgId(clerkOrgId);
 
-      // TODO: Map role
-      const role = 'sdr';
-
-      await sql`
-      INSERT INTO memberships (user_id, organization_id, role)
-      VALUES (${user.id}, ${organization.id}, ${role})
-      ON CONFLICT (user_id, organization_id)
-      DO UPDATE SET role = EXCLUDED.role
-    `;
-    });
-  } catch (e) {
-    console.error('Failed to create membership', e);
+  if (!orgId) {
+    throw new Error(`Organization ${clerkOrgId} not found for membership`);
   }
+
+  const role = mapClerkRole(data.role);
+
+  await withMembershipsRepo(orgId, (repo) => repo.upsert(userId, role));
+};
+
+const handleMembershipDeleted = async (data: any) => {
+  const userId = await getUserIdByClerkUserId(data.public_user_data.user_id);
+  const orgId = await getOrgIdByClerkOrgId(data.organization.id);
+
+  if (!userId || !orgId) return;
+
+  await withMembershipsRepo(orgId, (repo) => repo.remove(userId));
 };
 
 export const handleClerkWebhook = async (event: any) => {
@@ -85,12 +138,26 @@ export const handleClerkWebhook = async (event: any) => {
       await handleUserCreated(data);
       break;
 
+    case 'user.deleted':
+      await handleUserDeleted(data);
+      break;
+
     case 'organization.created':
-      await handleOrganizationCreated(data);
+    case 'organization.updated':
+      await handleOrganizationUpserted(data);
+      break;
+
+    case 'organization.deleted':
+      await handleOrganizationDeleted(data);
       break;
 
     case 'organizationMembership.created':
-      await retryPromise(() => handleMembershipCreated(data));
+    case 'organizationMembership.updated':
+      await retryPromise(() => handleMembershipUpserted(data));
+      break;
+
+    case 'organizationMembership.deleted':
+      await handleMembershipDeleted(data);
       break;
 
     default:

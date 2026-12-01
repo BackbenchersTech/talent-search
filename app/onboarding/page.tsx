@@ -1,9 +1,12 @@
-import { CreateOrganization } from '@clerk/nextjs';
+import { auth } from '@clerk/nextjs/server';
+import { CreateOrganizationForm } from './CreateOrganizationForm';
 
 export default async function OnboardingPage() {
+  await auth.protect();
+
   return (
     <div className='flex h-full items-center justify-center'>
-      <CreateOrganization afterCreateOrganizationUrl='/onboarding/verify' />
+      <CreateOrganizationForm />
     </div>
   );
 }
