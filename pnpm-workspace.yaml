@@ -1,0 +1,8 @@
+allowBuilds:
+  '@clerk/shared': true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@clerk/backend@2.34.0'
+  - '@clerk/nextjs@6.39.10'
+  - postgres@3.4.10
+  - tailwind-merge@3.7.2
