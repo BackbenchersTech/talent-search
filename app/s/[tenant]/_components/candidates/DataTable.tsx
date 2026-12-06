@@ -14,12 +14,14 @@ import {
   getCoreRowModel,
   useReactTable,
 } from '@tanstack/react-table';
+import { ReactNode } from 'react';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   onRowClick?: (row: TData) => void;
   isLoading?: boolean;
+  emptyMessage?: ReactNode;
 }
 
 export const DataTable = <TData, TValue>({
@@ -27,6 +29,7 @@ export const DataTable = <TData, TValue>({
   data,
   onRowClick,
   isLoading,
+  emptyMessage = 'No results.',
 }: DataTableProps<TData, TValue>) => {
   // Memoization incompatible issue - https://github.com/TanStack/table/issues/5567
   const table = useReactTable({
@@ -78,7 +81,7 @@ export const DataTable = <TData, TValue>({
           ) : (
             <TableRow>
               <TableCell colSpan={columns.length} className='h-24 text-center'>
-                No results.
+                {emptyMessage}
               </TableCell>
             </TableRow>
           )}

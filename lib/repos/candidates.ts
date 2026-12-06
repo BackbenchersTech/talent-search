@@ -1,6 +1,6 @@
 import { db } from '@/lib/db/client';
-import { Candidates } from '@/lib/db/schema';
-import { and, asc, count, desc, eq } from 'drizzle-orm';
+import { Candidates, Profiles } from '@/lib/db/schema';
+import { and, asc, count, desc, eq, exists, ilike, or } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import {
   CANDIDATES_DEFAULT_SORT,
@@ -16,12 +16,43 @@ type GetPaginatedOptions = {
   offset: number;
   sort?: CandidatesSort;
   status?: CandidateStatus;
+  searchTerms?: string[];
 };
 
 // first-of-chain tie-breakers keep pagination stable
 const SORT_COLUMNS: Record<CandidatesSortColumn, readonly PgColumn[]> = {
   [CANDIDATES_SORT_COLUMN.NAME]: [Candidates.firstName, Candidates.lastName],
   [CANDIDATES_SORT_COLUMN.CREATED_AT]: [Candidates.createdAt],
+};
+
+const toContainsPattern = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+
+// every term must match; those that rely on titles have to match the same profile
+const matchesSearch = (orgId: string, searchTerms: string[]) => {
+  if (!searchTerms.length) return undefined;
+
+  const patterns = searchTerms.map(toContainsPattern);
+  const matchesName = (pattern: string) =>
+    or(ilike(Candidates.firstName, pattern), ilike(Candidates.lastName, pattern));
+
+  return or(
+    // candidates without profiles can still be found by name
+    and(...patterns.map(matchesName)),
+    exists(
+      db
+        .select({ id: Profiles.id })
+        .from(Profiles)
+        .where(
+          and(
+            eq(Profiles.organizationId, orgId),
+            eq(Profiles.candidateId, Candidates.id),
+            ...patterns.map((pattern) =>
+              or(matchesName(pattern), ilike(Profiles.title, pattern)),
+            ),
+          ),
+        ),
+    ),
+  );
 };
 
 const createCandidatesRepo = (orgId: string) => {
@@ -33,6 +64,7 @@ const createCandidatesRepo = (orgId: string) => {
       offset,
       sort = CANDIDATES_DEFAULT_SORT,
       status,
+      searchTerms = [],
     }: GetPaginatedOptions) => {
       const dir = sort.order === SORT_ORDER.DESC ? desc : asc;
       const orderBy = [
@@ -44,7 +76,11 @@ const createCandidatesRepo = (orgId: string) => {
         asc(Candidates.id),
       ];
 
-      const filter = status ? and(baseFilter, eq(Candidates.status, status)) : baseFilter;
+      const filter = and(
+        baseFilter,
+        status ? eq(Candidates.status, status) : undefined,
+        matchesSearch(orgId, searchTerms),
+      );
 
       const [rows, [{ total }]] = await Promise.all([
         db

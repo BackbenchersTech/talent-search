@@ -1,11 +1,12 @@
 'use client';
 
+import { CandidatesEmptyState } from '@/app/s/[tenant]/_components/candidates/CandidatesEmptyState';
+import { CandidatesSearch } from '@/app/s/[tenant]/_components/candidates/CandidatesSearch';
 import { CandidatesStatusFilter } from '@/app/s/[tenant]/_components/candidates/CandidatesStatusFilter';
 import { getCandidatesTableColumns } from '@/app/s/[tenant]/_components/candidates/CandidatesTableColumns';
 import { CreateCandidateButtonAndDialog } from '@/app/s/[tenant]/_components/candidates/CreateCandidateButtonAndDialog';
 import { DataTable } from '@/app/s/[tenant]/_components/candidates/DataTable';
 import { TablePagination } from '@/app/s/[tenant]/_components/candidates/TablePagination';
-import { Search } from '@/app/components/Search';
 import { CandidatesPage } from '@/lib/data/candidates/candidateData';
 import {
   CandidatesSort,
@@ -19,13 +20,14 @@ import {
 } from '@/app/s/[tenant]/_utils/candidateTable';
 import { cn } from '@/lib/utils/cn';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useTransition } from 'react';
+import { useCallback, useOptimistic, useTransition } from 'react';
 
 interface CandidatesTableProps {
   candidatesPage: CandidatesPage;
   pageSize: number;
   sort: CandidatesSort;
   status?: CandidateStatus;
+  search: string;
 }
 
 export const CandidatesTable = ({
@@ -33,24 +35,30 @@ export const CandidatesTable = ({
   pageSize,
   sort,
   status,
+  search,
 }: CandidatesTableProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
+  // searchParams, plus any change that is still loading
+  const [query, setQuery] = useOptimistic(searchParams.toString());
+  // the exact ?q= text: trimming it here would delete a space typed before a pause
+  const searchText = new URLSearchParams(query).get('q') ?? '';
 
   const updateParams = useCallback(
     (mutate: (params: URLSearchParams) => void) => {
-      const params = new URLSearchParams(searchParams);
+      const params = new URLSearchParams(query);
       mutate(params);
-      const query = `?${params.toString()}`;
+      const next = `?${params.toString()}`;
       // update the address bar immediately; Next syncs useSearchParams to it
       // (navigations themselves only commit the URL once the server data arrives)
-      window.history.replaceState(null, '', query);
+      window.history.replaceState(null, '', next);
       startTransition(() => {
-        router.replace(query);
+        setQuery(params.toString());
+        router.replace(next);
       });
     },
-    [router, searchParams],
+    [query, router, setQuery],
   );
 
   const handleSortChange = useCallback(
@@ -79,6 +87,23 @@ export const CandidatesTable = ({
     [updateParams],
   );
 
+  const handleSearchChange = useCallback(
+    (next: string) => {
+      // e.g. typed and erased before it was applied; navigating would reset the page
+      if (next === searchText) return;
+
+      updateParams((params) => {
+        params.delete('page');
+        if (next) {
+          params.set('q', next);
+        } else {
+          params.delete('q');
+        }
+      });
+    },
+    [searchText, updateParams],
+  );
+
   const handlePageChange = useCallback(
     (nextPage: number) => {
       updateParams((params) => params.set('page', String(nextPage)));
@@ -96,7 +121,7 @@ export const CandidatesTable = ({
       {/* search takes a full row when narrow; filter and CTA share the row below */}
       <div className='grid grid-cols-2 items-center gap-2 sm:flex sm:flex-row sm:items-center'>
         <div className='col-span-2 sm:w-[500px] sm:min-w-0'>
-          <Search />
+          <CandidatesSearch search={searchText} onSearchChange={handleSearchChange} />
         </div>
 
         <div className='justify-self-start sm:ml-auto sm:justify-self-auto'>
@@ -120,17 +145,26 @@ export const CandidatesTable = ({
           columns={getCandidatesTableColumns(sort, handleSortChange)}
           onRowClick={handleRowClick}
           isLoading={isPending}
+          emptyMessage={
+            <CandidatesEmptyState
+              search={search}
+              status={status}
+              onClearSearch={() => handleSearchChange('')}
+            />
+          }
         />
       </div>
 
-      <TablePagination
-        page={candidatesPage.page}
-        pageSize={pageSize}
-        total={candidatesPage.total}
-        totalPages={candidatesPage.totalPages}
-        onPageChange={handlePageChange}
-        disabled={isPending}
-      />
+      {candidatesPage.total > 0 && (
+        <TablePagination
+          page={candidatesPage.page}
+          pageSize={pageSize}
+          total={candidatesPage.total}
+          totalPages={candidatesPage.totalPages}
+          onPageChange={handlePageChange}
+          disabled={isPending}
+        />
+      )}
     </div>
   );
 };

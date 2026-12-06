@@ -48,6 +48,14 @@ export const parseCandidateStatus = (status?: string): CandidateStatus | undefin
   return CandidateStatus[status as keyof typeof CandidateStatus];
 };
 
+export const CANDIDATES_SEARCH_MAX_LENGTH = 100;
+
+// a repeated ?q= param arrives as an array despite the declared page prop type
+export const parseCandidatesSearch = (search?: string | string[] | null): string =>
+  typeof search === 'string'
+    ? search.trim().slice(0, CANDIDATES_SEARCH_MAX_LENGTH).trim()
+    : '';
+
 export const candidatesSortToParams = (sort: CandidatesSort, params: URLSearchParams) => {
   const isDefault =
     sort.column === CANDIDATES_DEFAULT_SORT.column &&

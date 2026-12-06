@@ -1,5 +1,5 @@
-import { Search } from '@/app/components/Search';
 import { ExploreProfiles } from '@/app/s/[tenant]/_components/profiles/ExploreProfiles';
+import { ExploreSearch } from '@/app/s/[tenant]/_components/profiles/ExploreSearch';
 import { ProfileDetailWrapper } from '@/app/s/[tenant]/_components/profiles/ProfileDetailWrapper';
 import styles from '@/app/s/[tenant]/dashboard.module.css';
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
@@ -43,7 +43,7 @@ const PublicPage = async ({
           <h1 className='text-2xl font-semibold'>Explore candidates</h1>
 
           <div className='mt-5 w-full max-w-[500px]'>
-            <Search />
+            <ExploreSearch />
           </div>
 
           <div className='mt-6 w-full'>

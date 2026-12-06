@@ -1,4 +1,3 @@
-import { db } from '@/lib/db/client';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { withCandidatesRepo } from '@/lib/repos/candidates';
 import {
@@ -10,6 +9,7 @@ import {
 } from './candidateTypes';
 import { createProfileId } from '@/lib/data/profiles/profileTransforms';
 import { decodeCandidateId, mapCandidateRowToCandidate } from './candidateTransforms';
+import { getSearchTerms, sortProfilesBySearchMatch } from './candidateSearch';
 
 export type CandidatesPage = {
   rows: CandidateWithProfiles[];
@@ -18,7 +18,11 @@ export type CandidatesPage = {
   totalPages: number;
 };
 
-const attachProfiles = async (orgId: string, candidates: Candidate[]) => {
+const attachProfiles = async (
+  orgId: string,
+  candidates: Candidate[],
+  searchTerms: string[],
+) => {
   // profiles are fetched only for the candidates on this page
   const rawCandidateIds = candidates.map((c) => decodeCandidateId(c.id)!);
   const profileRows = await withProfilesRepo(orgId, (repo) =>
@@ -34,7 +38,11 @@ const attachProfiles = async (orgId: string, candidates: Candidate[]) => {
 
   return candidates.map<CandidateWithProfiles>((candidate) => ({
     ...candidate,
-    profiles: profilesByCandidateId.get(decodeCandidateId(candidate.id)!) ?? [],
+    profiles: sortProfilesBySearchMatch(
+      profilesByCandidateId.get(decodeCandidateId(candidate.id)!) ?? [],
+      candidate,
+      searchTerms,
+    ),
   }));
 };
 
@@ -45,14 +53,23 @@ export const getCandidatesWithProfilesPage = async (
     pageSize,
     sort,
     status,
-  }: { page: number; pageSize: number; sort?: CandidatesSort; status?: CandidateStatus },
+    search,
+  }: {
+    page: number;
+    pageSize: number;
+    sort?: CandidatesSort;
+    status?: CandidateStatus;
+    search?: string;
+  },
 ) => {
+  const searchTerms = getSearchTerms(search);
   const { rows, total } = await withCandidatesRepo(orgId, (repo) =>
     repo.getPaginated({
       limit: pageSize,
       offset: (page - 1) * pageSize,
       sort,
       status,
+      searchTerms,
     }),
   );
 
@@ -60,7 +77,7 @@ export const getCandidatesWithProfilesPage = async (
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return {
-    rows: await attachProfiles(orgId, candidates),
+    rows: await attachProfiles(orgId, candidates, searchTerms),
     total,
     page,
     totalPages,
@@ -76,15 +93,4 @@ export async function getCandidateById(orgId: string, candidateUrlId: string) {
   if (!candidate) return null;
 
   return mapCandidateRowToCandidate(candidate);
-}
-
-// WIP functions below
-export async function searchCandidates(term: string) {
-  return db.query.Candidates.findMany({
-    where: (fields, ops) =>
-      ops.or(
-        ops.ilike(fields.firstName, `%${term}%`),
-        ops.ilike(fields.lastName, `%${term}%`),
-      ),
-  });
 }
