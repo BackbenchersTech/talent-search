@@ -3,7 +3,7 @@ import { NavBar } from '@/app/(marketing)/components/NavBar';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Talent | Backbenchers',
+  title: 'Cruflo',
   description:
     'Discover top-tier candidates with our private, searchable talent showcase. Browse profiles, filter by skills, and connect with professionals looking for their next opportunity.',
 };
