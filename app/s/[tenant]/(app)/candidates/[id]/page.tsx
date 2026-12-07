@@ -107,7 +107,7 @@ const CandidateDetailPage = async (props: {
       </div>
 
       <section>
-        <CandidateInfoCard className='mt-6' />
+        <CandidateInfoCard candidate={candidate} className='mt-6' />
 
         <h2 className='mt-6 mb-3 text-lg font-medium'>Job profiles</h2>
         <ProfileGrid>

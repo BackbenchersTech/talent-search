@@ -1,39 +1,83 @@
+import { Candidate } from '@/lib/data/candidates/candidateTypes';
 import { cn } from '@/lib/utils/cn';
 import { CurrencyDollarIcon, EnvelopeIcon, PhoneIcon } from '@heroicons/react/24/outline';
+import { ComponentType, ReactNode, SVGProps } from 'react';
 
-export const CandidateInfoCard = ({ className }: { className?: string }) => {
+const formatPayRate = (min?: number, max?: number) => {
+  const rates = [min, max].filter((rate) => rate !== undefined);
+
+  if (!rates.length) return undefined;
+
+  return `${rates.map((rate) => `$${rate}`).join(' – ')}/hr`;
+};
+
+const InfoItem = ({
+  icon: Icon,
+  label,
+  className,
+  children,
+}: {
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  label: string;
+  className?: string;
+  children?: ReactNode;
+}) => (
+  <div className={cn('flex min-w-0 flex-col gap-1', className)}>
+    <h3 className='flex items-center gap-1 text-sm text-gray-600'>
+      <Icon className='h-5 w-5 text-gray-500' />
+      {label}
+    </h3>
+
+    <p className='text-sm font-medium break-words'>
+      {children || <span className='font-normal text-gray-400'>Not added</span>}
+    </p>
+  </div>
+);
+
+interface CandidateInfoCardProps {
+  candidate: Pick<Candidate, 'email' | 'phone' | 'payRateMin' | 'payRateMax'>;
+  className?: string;
+}
+
+export const CandidateInfoCard = ({ candidate, className }: CandidateInfoCardProps) => {
+  const { email, phone, payRateMin, payRateMax } = candidate;
+
   return (
     <div className={cn('rounded-md bg-gray-100', className)}>
-      <h2 className='p-3 font-medium'>Personal information</h2>
+      <h2 className='flex items-center gap-1 p-3 font-medium'>
+        Internal details
+        <span className='text-sm font-normal text-gray-500'>· not shown publicly</span>
+      </h2>
 
       <div className='mx-0.5 mb-1 rounded-md bg-white p-3 shadow-sm ring-1 ring-gray-100'>
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-          <div className='flex flex-col gap-1'>
-            <h3 className='flex items-center gap-1 text-sm text-gray-600'>
-              <EnvelopeIcon className='h-5 w-5 text-gray-500' />
-              Email address
-            </h3>
+          <InfoItem icon={EnvelopeIcon} label='Email address'>
+            {email && (
+              <a href={`mailto:${email}`} className='hover:underline'>
+                {email}
+              </a>
+            )}
+          </InfoItem>
 
-            <p className='text-sm font-medium'>liam.carter@email.com</p>
-          </div>
+          <InfoItem
+            icon={PhoneIcon}
+            label='Phone number'
+            className='sm:border-l sm:border-gray-200 sm:pl-4'
+          >
+            {phone && (
+              <a href={`tel:${phone.replace(/\s/g, '')}`} className='hover:underline'>
+                {phone}
+              </a>
+            )}
+          </InfoItem>
 
-          <div className='flex flex-col gap-1 sm:border-l sm:border-gray-200 sm:pl-4 lg:border-l lg:border-gray-200 lg:pl-4'>
-            <h3 className='flex items-center gap-1 text-sm text-gray-600'>
-              <PhoneIcon className='h-5 w-5 text-gray-500' />
-              Phone number
-            </h3>
-
-            <p className='text-sm font-medium'>+1 (415) 763-9824</p>
-          </div>
-
-          <div className='flex flex-col gap-1 lg:border-l lg:border-gray-200 lg:pl-4'>
-            <h3 className='flex items-center gap-1 text-sm text-gray-600'>
-              <CurrencyDollarIcon className='h-5 w-5 text-gray-500' />
-              Pay rate
-            </h3>
-
-            <p className='text-sm font-medium'>$50/hr</p>
-          </div>
+          <InfoItem
+            icon={CurrencyDollarIcon}
+            label='Pay rate'
+            className='lg:border-l lg:border-gray-200 lg:pl-4'
+          >
+            {formatPayRate(payRateMin, payRateMax)}
+          </InfoItem>
         </div>
       </div>
     </div>
