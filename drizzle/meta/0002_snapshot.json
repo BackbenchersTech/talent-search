@@ -181,7 +181,7 @@
       "checkConstraints": {
         "candidates_status_check": {
           "name": "candidates_status_check",
-          "value": "\"candidates\".\"status\" = ANY (($1, $2))"
+          "value": "\"candidates\".\"status\" = ANY (ARRAY['ACTIVE', 'INACTIVE'])"
         }
       },
       "isRLSEnabled": false
@@ -455,11 +455,11 @@
       "checkConstraints": {
         "profiles_status_check": {
           "name": "profiles_status_check",
-          "value": "\"profiles\".\"status\" = ANY (($1, $2, $3))"
+          "value": "\"profiles\".\"status\" = ANY (ARRAY['DRAFT', 'PUBLISHED', 'ARCHIVED'])"
         },
         "profiles_visibility_check": {
           "name": "profiles_visibility_check",
-          "value": "\"profiles\".\"visibility\" = ANY (($1, $2))"
+          "value": "\"profiles\".\"visibility\" = ANY (ARRAY['PRIVATE', 'PUBLIC'])"
         }
       },
       "isRLSEnabled": false

@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { Candidates } from './candidates';
 import { Organizations } from './organizations';
+import { sqlStringList } from './sqlStringList';
 
 const statusValues = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 const visibilityValues = ['PRIVATE', 'PUBLIC'] as const;
@@ -48,10 +49,13 @@ export const Profiles = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    check('profiles_status_check', sql`${table.status} = ANY (${statusValues})`),
+    check(
+      'profiles_status_check',
+      sql`${table.status} = ANY (ARRAY[${sqlStringList(statusValues)}])`,
+    ),
     check(
       'profiles_visibility_check',
-      sql`${table.visibility} = ANY (${visibilityValues})`,
+      sql`${table.visibility} = ANY (ARRAY[${sqlStringList(visibilityValues)}])`,
     ),
     // Indexes
     index('profiles_candidate_id_idx').on(table.candidateId),

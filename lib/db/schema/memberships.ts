@@ -9,6 +9,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { Organizations } from './organizations';
+import { sqlStringList } from './sqlStringList';
 import { Users } from './users';
 
 export const membershipRoleValues = ['super_admin', 'sdr'] as const;
@@ -28,7 +29,10 @@ export const Memberships = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.orgId] }),
-    check('memberships_role_check', sql`${table.role} = ANY (${membershipRoleValues})`),
+    check(
+      'memberships_role_check',
+      sql`${table.role} = ANY (ARRAY[${sqlStringList(membershipRoleValues)}])`,
+    ),
     index('idx_memberships_user_id').on(table.userId),
     index('idx_memberships_org_id').on(table.orgId),
   ],

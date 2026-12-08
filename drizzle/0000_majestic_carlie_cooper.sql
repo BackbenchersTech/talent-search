@@ -18,7 +18,7 @@ CREATE TABLE "candidates" (
 	"organization_id" uuid NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "candidates_status_check" CHECK ("candidates"."status" = ANY (($1, $2)))
+	CONSTRAINT "candidates_status_check" CHECK ("candidates"."status" = ANY (ARRAY['ACTIVE', 'INACTIVE']))
 );
 --> statement-breakpoint
 CREATE TABLE "organizations" (
@@ -50,8 +50,8 @@ CREATE TABLE "profiles" (
 	"organization_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "profiles_status_check" CHECK ("profiles"."status" = ANY (($1, $2, $3))),
-	CONSTRAINT "profiles_visibility_check" CHECK ("profiles"."visibility" = ANY (($1, $2)))
+	CONSTRAINT "profiles_status_check" CHECK ("profiles"."status" = ANY (ARRAY['DRAFT', 'PUBLISHED', 'ARCHIVED'])),
+	CONSTRAINT "profiles_visibility_check" CHECK ("profiles"."visibility" = ANY (ARRAY['PRIVATE', 'PUBLIC']))
 );
 --> statement-breakpoint
 CREATE TABLE "users" (

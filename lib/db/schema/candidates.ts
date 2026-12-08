@@ -10,6 +10,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { Organizations } from './organizations';
+import { sqlStringList } from './sqlStringList';
 
 const statusValues = ['ACTIVE', 'INACTIVE'] as const;
 
@@ -40,7 +41,10 @@ export const Candidates = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    check('candidates_status_check', sql`${table.status} = ANY (${statusValues})`),
+    check(
+      'candidates_status_check',
+      sql`${table.status} = ANY (ARRAY[${sqlStringList(statusValues)}])`,
+    ),
     check(
       'candidates_pay_percentage_check',
       sql`${table.payPercentage} BETWEEN 1 AND 100`,
