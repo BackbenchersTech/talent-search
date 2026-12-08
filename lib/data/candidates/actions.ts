@@ -2,7 +2,11 @@
 
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { decodeCandidateId } from '@/lib/data/candidates/candidateTransforms';
-import { CandidateStatus } from '@/lib/data/candidates/candidateTypes';
+import {
+  CandidateStatus,
+  WORK_AUTHORIZATION_LABELS,
+  WorkAuthorization,
+} from '@/lib/data/candidates/candidateTypes';
 import { createProfileId } from '@/lib/data/profiles/profileTransforms';
 import { withCandidatesRepo } from '@/lib/repos/candidates';
 import { withProfilesRepo } from '@/lib/repos/profiles';
@@ -189,6 +193,107 @@ export async function updateCandidateNameAndLocation(
     message: 'Candidate updated successfully.',
     success: true,
   };
+}
+
+const isPhoneNumber = (value: string) => {
+  const digitCount = value.replace(/\D/g, '').length;
+
+  return /^\+?[\d\s().-]+$/.test(value) && digitCount >= 7 && digitCount <= 15;
+};
+
+const PayRateSchema = z
+  .number()
+  .int('Rate must be a whole number.')
+  .positive('Rate must be greater than 0.')
+  .nullish();
+
+const PERCENTAGE_RANGE_ERROR = 'Percentage must be between 1 and 100.';
+
+const CandidateInternalDetailsSchema = z
+  .object({
+    email: FormSchema.shape.email,
+    phone: z
+      .string()
+      .trim()
+      .refine((phone) => !phone || isPhoneNumber(phone), {
+        error: 'Please enter a valid phone number.',
+      })
+      .nullish(),
+    workAuthorization: z
+      .enum(Object.keys(WORK_AUTHORIZATION_LABELS) as WorkAuthorization[])
+      .nullish(),
+    payRateMin: PayRateSchema,
+    payRateMax: PayRateSchema,
+    payPercentage: z
+      .number()
+      .int('Percentage must be a whole number.')
+      .min(1, PERCENTAGE_RANGE_ERROR)
+      .max(100, PERCENTAGE_RANGE_ERROR)
+      .nullish(),
+  })
+  .refine((details) => details.payRateMax == null || details.payRateMin != null, {
+    error: 'Add a min rate. For a flat rate, fill in only the min.',
+    path: ['payRateMax'],
+  })
+  .refine(
+    (details) =>
+      details.payRateMin == null ||
+      details.payRateMax == null ||
+      details.payRateMax > details.payRateMin,
+    {
+      error: 'Max rate must be greater than min rate.',
+      path: ['payRateMax'],
+    },
+  );
+
+export type CandidateInternalDetailsInput = z.input<
+  typeof CandidateInternalDetailsSchema
+>;
+export type UpdateCandidateInternalDetailsResult = {
+  errors?: Partial<Record<keyof CandidateInternalDetailsInput, { errors?: string[] }>>;
+  error?: string;
+};
+
+export async function updateCandidateInternalDetails(
+  candidateUrlId: string,
+  input: CandidateInternalDetailsInput,
+): Promise<UpdateCandidateInternalDetailsResult> {
+  const validatedFields = CandidateInternalDetailsSchema.safeParse(input);
+  if (!validatedFields.success) {
+    return { errors: z.treeifyError(validatedFields.error).properties || {} };
+  }
+
+  const candidateId = decodeCandidateId(candidateUrlId);
+  if (!candidateId) {
+    return { error: 'Candidate not found.' };
+  }
+
+  const { email, phone, workAuthorization, payRateMin, payRateMax, payPercentage } =
+    validatedFields.data;
+
+  try {
+    const { orgId } = await getAppContext();
+    // explicit nulls so a cleared field, or the unused pay basis, is emptied
+    const updated = await withCandidatesRepo(orgId, (repo) =>
+      repo.update(candidateId, {
+        email,
+        phone: phone || null,
+        workAuthorization: workAuthorization ?? null,
+        payRateMin: payRateMin ?? null,
+        payRateMax: payRateMax ?? null,
+        payPercentage: payPercentage ?? null,
+      }),
+    );
+    if (!updated) {
+      return { error: 'Candidate not found.' };
+    }
+  } catch {
+    return { error: 'Database error: Failed to update candidate.' };
+  }
+
+  revalidateCandidateRoutes();
+
+  return {};
 }
 
 export type CandidateActionResult = {

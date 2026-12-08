@@ -57,6 +57,11 @@ export type Candidate = {
   updatedAt: Date;
 };
 
+export type CandidateInternalDetails = Pick<
+  Candidate,
+  'email' | 'phone' | 'workAuthorization' | 'payRateMin' | 'payRateMax' | 'payPercentage'
+>;
+
 export type ExploreCandidate = Pick<Candidate, 'id' | 'city' | 'state' | 'country'>;
 
 export type CandidateProfileSummary = Pick<Profile, 'id' | 'title'>;

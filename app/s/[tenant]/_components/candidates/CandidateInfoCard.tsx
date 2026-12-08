@@ -1,5 +1,6 @@
+import { EditInternalDetailsDialog } from '@/app/s/[tenant]/_components/candidates/EditInternalDetailsDialog';
 import {
-  Candidate,
+  CandidateInternalDetails,
   WORK_AUTHORIZATION_LABELS,
 } from '@/lib/data/candidates/candidateTypes';
 import { cn } from '@/lib/utils/cn';
@@ -45,15 +46,7 @@ const InfoItem = ({
 );
 
 interface CandidateInfoCardProps {
-  candidate: Pick<
-    Candidate,
-    | 'email'
-    | 'phone'
-    | 'workAuthorization'
-    | 'payRateMin'
-    | 'payRateMax'
-    | 'payPercentage'
-  >;
+  candidate: CandidateInternalDetails;
   className?: string;
 }
 
@@ -63,10 +56,23 @@ export const CandidateInfoCard = ({ candidate, className }: CandidateInfoCardPro
 
   return (
     <div className={cn('rounded-md bg-gray-100', className)}>
-      <h2 className='flex items-center gap-1 p-3 font-medium'>
-        Internal details
-        <span className='text-sm font-normal text-gray-500'>· not shown publicly</span>
-      </h2>
+      <div className='flex items-center justify-between pr-2'>
+        <h2 className='flex items-center gap-1 p-3 font-medium'>
+          Internal details
+          <span className='text-sm font-normal text-gray-500'>· not shown publicly</span>
+        </h2>
+
+        <EditInternalDetailsDialog
+          candidate={{
+            email,
+            phone,
+            workAuthorization,
+            payRateMin,
+            payRateMax,
+            payPercentage,
+          }}
+        />
+      </div>
 
       <div className='mx-0.5 mb-1 rounded-md bg-white p-3 shadow-sm ring-1 ring-gray-100'>
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>

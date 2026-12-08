@@ -8,6 +8,7 @@ import {
   CandidateStatus,
   CandidatesSort,
   CandidatesSortColumn,
+  WorkAuthorization,
 } from '@/lib/data/candidates/candidateTypes';
 import { SORT_ORDER } from '@/lib/constants/sort';
 
@@ -129,6 +130,12 @@ const createCandidatesRepo = (orgId: string) => {
         state: string | null;
         country: string | null;
         status: CandidateStatus;
+        email: string;
+        phone: string | null;
+        workAuthorization: WorkAuthorization | null;
+        payRateMin: number | null;
+        payRateMax: number | null;
+        payPercentage: number | null;
       }>,
     ) => {
       const [candidate] = await db
