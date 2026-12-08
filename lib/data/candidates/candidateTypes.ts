@@ -44,6 +44,8 @@ export type Candidate = {
   city?: string;
   state?: string;
   country?: string;
+  availableFrom?: string;
+  openToRelocation?: boolean;
   status: CandidateStatus;
   email?: string;
   phone?: string;

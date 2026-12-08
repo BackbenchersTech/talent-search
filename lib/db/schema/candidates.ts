@@ -1,7 +1,9 @@
 import type { WorkAuthorization } from '@/lib/data/candidates/candidateTypes';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
+  date,
   index,
   integer,
   pgTable,
@@ -24,6 +26,8 @@ export const Candidates = pgTable(
     city: text('city'),
     state: text('state'),
     country: text('country'),
+    availableFrom: date('available_from'),
+    openToRelocation: boolean('open_to_relocation'),
     status: text('status', { enum: statusValues }).notNull().default('INACTIVE'),
     email: text('email'),
     phone: text('phone'),
