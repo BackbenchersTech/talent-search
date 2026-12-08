@@ -1,3 +1,4 @@
+import type { WorkAuthorization } from '@/lib/data/candidates/candidateTypes';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -27,7 +28,9 @@ export const Candidates = pgTable(
     phone: text('phone'),
     payRateMin: integer('pay_rate_min'),
     payRateMax: integer('pay_rate_max'),
+    payPercentage: integer('pay_percentage'),
     payCurrency: text('pay_currency').default('USD'),
+    workAuthorization: text('work_authorization').$type<WorkAuthorization>(),
     organizationId: uuid('organization_id')
       .references(() => Organizations.id, {
         onDelete: 'cascade',
@@ -38,6 +41,14 @@ export const Candidates = pgTable(
   },
   (table) => [
     check('candidates_status_check', sql`${table.status} = ANY (${statusValues})`),
+    check(
+      'candidates_pay_percentage_check',
+      sql`${table.payPercentage} BETWEEN 1 AND 100`,
+    ),
+    check(
+      'candidates_pay_basis_check',
+      sql`${table.payPercentage} IS NULL OR (${table.payRateMin} IS NULL AND ${table.payRateMax} IS NULL)`,
+    ),
     // indexes
     index('idx_candidates_organization_id').on(table.organizationId),
     index('idx_candidates_org_id_id').on(table.organizationId, table.id),

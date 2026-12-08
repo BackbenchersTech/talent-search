@@ -1,9 +1,19 @@
-import { Candidate } from '@/lib/data/candidates/candidateTypes';
+import {
+  Candidate,
+  WORK_AUTHORIZATION_LABELS,
+} from '@/lib/data/candidates/candidateTypes';
 import { cn } from '@/lib/utils/cn';
-import { CurrencyDollarIcon, EnvelopeIcon, PhoneIcon } from '@heroicons/react/24/outline';
+import {
+  CurrencyDollarIcon,
+  EnvelopeIcon,
+  IdentificationIcon,
+  PhoneIcon,
+} from '@heroicons/react/24/outline';
 import { ComponentType, ReactNode, SVGProps } from 'react';
 
-const formatPayRate = (min?: number, max?: number) => {
+const formatPayRate = (min?: number, max?: number, percentage?: number) => {
+  if (percentage !== undefined) return `${percentage}% of bill rate`;
+
   const rates = [min, max].filter((rate) => rate !== undefined);
 
   if (!rates.length) return undefined;
@@ -35,12 +45,21 @@ const InfoItem = ({
 );
 
 interface CandidateInfoCardProps {
-  candidate: Pick<Candidate, 'email' | 'phone' | 'payRateMin' | 'payRateMax'>;
+  candidate: Pick<
+    Candidate,
+    | 'email'
+    | 'phone'
+    | 'workAuthorization'
+    | 'payRateMin'
+    | 'payRateMax'
+    | 'payPercentage'
+  >;
   className?: string;
 }
 
 export const CandidateInfoCard = ({ candidate, className }: CandidateInfoCardProps) => {
-  const { email, phone, payRateMin, payRateMax } = candidate;
+  const { email, phone, workAuthorization, payRateMin, payRateMax, payPercentage } =
+    candidate;
 
   return (
     <div className={cn('rounded-md bg-gray-100', className)}>
@@ -50,7 +69,7 @@ export const CandidateInfoCard = ({ candidate, className }: CandidateInfoCardPro
       </h2>
 
       <div className='mx-0.5 mb-1 rounded-md bg-white p-3 shadow-sm ring-1 ring-gray-100'>
-        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
           <InfoItem icon={EnvelopeIcon} label='Email address'>
             {email && (
               <a href={`mailto:${email}`} className='hover:underline'>
@@ -72,11 +91,19 @@ export const CandidateInfoCard = ({ candidate, className }: CandidateInfoCardPro
           </InfoItem>
 
           <InfoItem
-            icon={CurrencyDollarIcon}
-            label='Pay rate'
+            icon={IdentificationIcon}
+            label='Work authorization'
             className='lg:border-l lg:border-gray-200 lg:pl-4'
           >
-            {formatPayRate(payRateMin, payRateMax)}
+            {workAuthorization && WORK_AUTHORIZATION_LABELS[workAuthorization]}
+          </InfoItem>
+
+          <InfoItem
+            icon={CurrencyDollarIcon}
+            label='Pay rate'
+            className='sm:border-l sm:border-gray-200 sm:pl-4'
+          >
+            {formatPayRate(payRateMin, payRateMax, payPercentage)}
           </InfoItem>
         </div>
       </div>

@@ -23,6 +23,18 @@ export const CANDIDATES_DEFAULT_SORT: CandidatesSort = {
   order: SORT_ORDER.ASC,
 };
 
+export const WORK_AUTHORIZATION_LABELS = {
+  US_CITIZEN: 'US citizen',
+  US_GREEN_CARD: 'Green card',
+  US_H1B: 'H-1B',
+  US_OPT: 'OPT',
+  US_STEM_OPT: 'STEM OPT',
+  US_EAD: 'EAD',
+  US_TN: 'TN',
+  US_OTHER: 'Other',
+} as const;
+export type WorkAuthorization = keyof typeof WORK_AUTHORIZATION_LABELS;
+
 export type Candidate = {
   id: string;
   firstName: string;
@@ -37,7 +49,9 @@ export type Candidate = {
   phone?: string;
   payRateMin?: number;
   payRateMax?: number;
+  payPercentage?: number;
   payCurrency: string;
+  workAuthorization?: WorkAuthorization;
   education?: string;
   createdAt: Date;
   updatedAt: Date;
