@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { updateProfileSummary } from '@/lib/data/profiles/actions';
 import { MAX_BIO_LENGTH } from '@/lib/data/profiles/profileTypes';
 import { cn } from '@/lib/utils/cn';
-import { PencilSquareIcon } from '@heroicons/react/24/outline';
+import { PencilIcon } from '@heroicons/react/24/outline';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
@@ -75,7 +75,7 @@ export const SummarySection = ({
             aria-label={SUMMARY_EDITOR_LABEL}
             title={SUMMARY_EDITOR_LABEL}
           >
-            <PencilSquareIcon className='size-4' />
+            <PencilIcon className='size-4' />
           </Button>
         )}
       </div>

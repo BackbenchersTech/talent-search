@@ -13,7 +13,7 @@ import { removeProfileEducation } from '@/lib/data/profiles/actions';
 import { DEGREE_LABELS, Education } from '@/lib/data/education/educationTypes';
 import {
   ChevronUpDownIcon,
-  PencilSquareIcon,
+  PencilIcon,
   PlusIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
@@ -169,7 +169,7 @@ export const EducationSection = ({
                       aria-label={EDIT_EDUCATION_LABEL}
                       title={EDIT_EDUCATION_LABEL}
                     >
-                      <PencilSquareIcon className='size-4' />
+                      <PencilIcon className='size-4' />
                     </Button>
 
                     <Button

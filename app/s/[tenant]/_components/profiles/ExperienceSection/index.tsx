@@ -12,7 +12,7 @@ import {
 import { removeProfileExperience } from '@/lib/data/profiles/actions';
 import { LOCATION_TYPE_LABELS, Experience } from '@/lib/data/experiences/experienceTypes';
 import { formatDateRange, formatTenure } from '@/app/s/[tenant]/_utils/experienceFormat';
-import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { ExperienceDialog } from './ExperienceDialog';
@@ -160,7 +160,7 @@ export const ExperienceSection = ({
                       aria-label={EDIT_EXPERIENCE_LABEL}
                       title={EDIT_EXPERIENCE_LABEL}
                     >
-                      <PencilSquareIcon className='size-4' />
+                      <PencilIcon className='size-4' />
                     </Button>
 
                     <Button
