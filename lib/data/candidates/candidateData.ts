@@ -8,6 +8,7 @@ import {
   CandidatesSort,
 } from './candidateTypes';
 import { createProfileId } from '@/lib/data/profiles/profileTransforms';
+import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { decodeCandidateId, mapCandidateRowToCandidate } from './candidateTransforms';
 import { getSearchTerms, sortProfilesBySearchMatch } from './candidateSearch';
 
@@ -94,3 +95,15 @@ export async function getCandidateById(orgId: string, candidateUrlId: string) {
 
   return mapCandidateRowToCandidate(candidate);
 }
+
+// only an existing date is protected, so the other fields stay editable without one
+export const isAvailabilityInUse = async (orgId: string, candidateId: string) => {
+  const candidate = await withCandidatesRepo(orgId, (repo) => repo.getById(candidateId));
+  if (!candidate?.availableFrom) return false;
+
+  const profiles = await withProfilesRepo(orgId, (repo) =>
+    repo.getByCandidateId(candidateId),
+  );
+
+  return profiles.some((profile) => profile.status === ProfileStatus.PUBLISHED);
+};

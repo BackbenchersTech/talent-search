@@ -5,11 +5,14 @@ import { withCandidatesRepo } from '@/lib/repos/candidates';
 import { withEducationRepo } from '@/lib/repos/education';
 import { withExperiencesRepo } from '@/lib/repos/experiences';
 import { withProfilesRepo } from '@/lib/repos/profiles';
+import { isAvailabilityInUse } from '@/lib/data/candidates/candidateData';
 import {
-  MAX_BIO_LENGTH,
-  ProfileAvailability,
-  ProfileStatus,
-} from '@/lib/data/profiles/profileTypes';
+  AVAILABILITY_IN_USE_ERROR,
+  LocationAndAvailabilitySchema,
+  revalidateLocationAndAvailabilityPages,
+  toLocationAndAvailabilityValues,
+} from '@/lib/data/candidates/locationAndAvailability';
+import { MAX_BIO_LENGTH, ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { getProfilesPage, ProfilesPage } from './profileData';
 import { EXPLORE_PAGE_SIZE } from './profileTypes';
@@ -251,7 +254,6 @@ const ProfileDetailsSchema = z
       .min(1, { error: 'Please enter a title.' })
       .max(200, { error: 'Title must be 200 characters or fewer.' }),
     // null means "cleared" (set the column to null); absent means "don't touch".
-    availability: z.enum(ProfileAvailability).nullish(),
     billRateMin: z
       .number()
       .int('Rate must be a whole number.')
@@ -262,6 +264,11 @@ const ProfileDetailsSchema = z
       .int('Rate must be a whole number.')
       .positive('Rate must be greater than 0.')
       .nullish(),
+    ...LocationAndAvailabilitySchema.shape,
+  })
+  .refine((details) => details.billRateMax == null || details.billRateMin != null, {
+    error: 'Add a min rate. For a flat rate, fill in only the min.',
+    path: ['billRateMax'],
   })
   .refine(
     (details) =>
@@ -309,23 +316,38 @@ export async function updateProfileDetails(
       return existing;
     }
 
+    const { title, billRateMin, billRateMax, ...locationAndAvailability } =
+      validatedFields.data;
+    const { candidateId } = existing.profile;
+
+    if (
+      !locationAndAvailability.availableFrom &&
+      (await isAvailabilityInUse(existing.orgId, candidateId))
+    ) {
+      return { errors: { availableFrom: AVAILABILITY_IN_USE_ERROR } };
+    }
+
     // `undefined` keys are dropped by the repo's Partial update; expand them to
     // explicit nulls so a field the dialog always sends is cleared, not kept.
-    const { title, availability, billRateMin, billRateMax } = validatedFields.data;
-
     await withProfilesRepo(existing.orgId, (repo) =>
       repo.update(existing.profileId, {
         title,
-        availability: availability ?? null,
         billRateMin: billRateMin ?? null,
         billRateMax: billRateMax ?? null,
       }),
     );
+
+    const updatedCandidate = await withCandidatesRepo(existing.orgId, (repo) =>
+      repo.update(candidateId, toLocationAndAvailabilityValues(locationAndAvailability)),
+    );
+    if (!updatedCandidate) {
+      return { error: 'Candidate not found.' };
+    }
   } catch {
     return { error: 'Database error: Failed to update profile details.' };
   }
 
-  revalidateProfileRoutes(profileUrlId);
+  revalidateLocationAndAvailabilityPages();
 
   return {};
 }

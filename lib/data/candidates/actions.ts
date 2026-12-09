@@ -1,14 +1,20 @@
 'use server';
 
 import { getAppContext } from '@/lib/auth/getAppContext';
+import { isAvailabilityInUse } from '@/lib/data/candidates/candidateData';
 import { decodeCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import {
   CandidateStatus,
   WORK_AUTHORIZATION_LABELS,
   WorkAuthorization,
 } from '@/lib/data/candidates/candidateTypes';
+import {
+  AVAILABILITY_IN_USE_ERROR,
+  LocationAndAvailabilitySchema,
+  revalidateLocationAndAvailabilityPages,
+  toLocationAndAvailabilityValues,
+} from '@/lib/data/candidates/locationAndAvailability';
 import { createProfileId } from '@/lib/data/profiles/profileTransforms';
-import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { withCandidatesRepo } from '@/lib/repos/candidates';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
@@ -101,32 +107,15 @@ const revalidateCandidateRoutes = () => {
 };
 
 // Name is required; location fields are optional and cleared when left empty.
-const CandidateBasicsSchema = z.object({
+const CandidateBasicsSchema = LocationAndAvailabilitySchema.extend({
   firstName: FormSchema.shape.firstName,
   lastName: FormSchema.shape.lastName,
-  city: z.string().trim(),
-  state: z.string().trim(),
-  country: z.string().trim(),
-  openToRelocation: z.boolean().nullable(),
-  availableFrom: z.iso.date({ error: 'Please enter a valid date.' }).nullable(),
 });
 
 export type CandidateBasicsInput = z.input<typeof CandidateBasicsSchema>;
 export type UpdateCandidateBasicsResult = {
   errors?: Partial<Record<keyof CandidateBasicsInput, { errors?: string[] }>>;
   error?: string;
-};
-
-// only an existing date is protected, so the other fields stay editable without one
-const isAvailabilityInUse = async (orgId: string, candidateId: string) => {
-  const candidate = await withCandidatesRepo(orgId, (repo) => repo.getById(candidateId));
-  if (!candidate?.availableFrom) return false;
-
-  const profiles = await withProfilesRepo(orgId, (repo) =>
-    repo.getByCandidateId(candidateId),
-  );
-
-  return profiles.some((profile) => profile.status === ProfileStatus.PUBLISHED);
 };
 
 export async function updateCandidateBasics(
@@ -143,29 +132,23 @@ export async function updateCandidateBasics(
     return { error: 'Candidate not found.' };
   }
 
-  const { firstName, lastName, city, state, country, openToRelocation, availableFrom } =
-    validatedFields.data;
+  const { firstName, lastName, ...locationAndAvailability } = validatedFields.data;
 
   try {
     const { orgId } = await getAppContext();
 
-    if (!availableFrom && (await isAvailabilityInUse(orgId, candidateId))) {
-      const message =
-        'A published profile needs this date. Unpublish it before clearing the date.';
-
-      return { errors: { availableFrom: { errors: [message] } } };
+    if (
+      !locationAndAvailability.availableFrom &&
+      (await isAvailabilityInUse(orgId, candidateId))
+    ) {
+      return { errors: { availableFrom: { errors: [AVAILABILITY_IN_USE_ERROR] } } };
     }
 
     const updated = await withCandidatesRepo(orgId, (repo) =>
       repo.update(candidateId, {
         firstName,
         lastName,
-        // empty string -> null so the columns actually clear in postgres
-        city: city || null,
-        state: state || null,
-        country: country || null,
-        openToRelocation,
-        availableFrom,
+        ...toLocationAndAvailabilityValues(locationAndAvailability),
       }),
     );
     if (!updated) {
@@ -175,9 +158,7 @@ export async function updateCandidateBasics(
     return { error: 'Database error: Failed to update candidate.' };
   }
 
-  revalidateCandidateRoutes();
-  revalidatePath(tenantRoutePattern('/candidates/[id]/profiles/[profileId]'), 'page');
-  revalidatePath(tenantRoutePattern(), 'page');
+  revalidateLocationAndAvailabilityPages();
 
   return {};
 }

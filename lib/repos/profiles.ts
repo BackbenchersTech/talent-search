@@ -3,7 +3,7 @@ import {
   decodeProfileCursor,
   encodeProfileCursor,
 } from '@/lib/data/profiles/profileTransforms';
-import { ProfileAvailability, ProfileStatus } from '@/lib/data/profiles/profileTypes';
+import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { Candidates, Profiles } from '@/lib/db/schema';
 import { and, asc, count, desc, eq, getTableColumns, inArray, lt, or } from 'drizzle-orm';
 
@@ -123,7 +123,6 @@ export const createProfilesRepo = (orgId: string) => {
       id: string,
       values: Partial<{
         title: string;
-        availability: ProfileAvailability | null;
         billRateMin: number | null;
         billRateMax: number | null;
         bio: string | null;

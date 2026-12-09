@@ -1,13 +1,16 @@
-import { Candidate } from '@/lib/data/candidates/candidateTypes';
-import { PROFILE_AVAILABILITY_LABELS, Profile } from '@/lib/data/profiles/profileTypes';
-import { MapPinIcon } from '@heroicons/react/24/outline';
+import { LocationAndAvailabilityLine } from '@/app/s/[tenant]/_components/candidates/LocationAndAvailabilityLine';
+import { formatBillRate } from '@/app/s/[tenant]/_utils/billRate';
+import { Profile } from '@/lib/data/profiles/profileTypes';
 import { ReactNode } from 'react';
-import { EditProfileDetailsDialog } from './EditProfileDetailsDialog';
+import {
+  EditableProfileCandidate,
+  EditProfileDetailsDialog,
+} from './EditProfileDetailsDialog';
 import { ProfileStatusBadge } from './ProfileStatusBadge';
 
 interface ProfileHeaderProps {
   profile: Profile;
-  candidate?: Pick<Candidate, 'city' | 'state' | 'country'>;
+  candidate?: EditableProfileCandidate;
   editable?: boolean;
   /** Left-aligned actions slot */
   actions?: ReactNode;
@@ -22,8 +25,8 @@ export const ProfileHeader = ({
   actions,
   endActions,
 }: ProfileHeaderProps) => {
-  const { title, billRateMin, billRateMax, availability, status } = profile;
-  const { city, state, country } = candidate || {};
+  const { title, status } = profile;
+  const billRate = formatBillRate(profile);
 
   return (
     <div className='flex flex-col gap-4'>
@@ -37,41 +40,40 @@ export const ProfileHeader = ({
 
               <ProfileStatusBadge status={status} />
 
-              {editable && <EditProfileDetailsDialog profile={profile} />}
+              {editable && candidate && (
+                <EditProfileDetailsDialog profile={profile} candidate={candidate} />
+              )}
             </div>
 
-            <h2 className='text-xl font-medium sm:hidden'>
-              {`$${billRateMin}${billRateMax ? ` - ${billRateMax}` : ''} / hour`}
-            </h2>
-          </div>
-
-          <div className='flex flex-wrap items-center gap-1'>
-            <span className='flex items-center gap-1 text-gray-600'>
-              <MapPinIcon className='size-4' />
-
-              <span className='text-sm'>
-                {city ? `${city}` : ''}
-                {state ? `, ${state}` : ''}
-                {country && country !== 'USA' ? `, ${country}` : ''}
-              </span>
-            </span>
-            {city && <span>·</span>}
-            {availability && (
-              <span className='text-sm text-gray-600'>
-                {PROFILE_AVAILABILITY_LABELS[availability]}
-              </span>
+            {billRate && (
+              <h2 className='text-xl font-medium sm:hidden'>{`${billRate} / hour`}</h2>
             )}
           </div>
+
+          {candidate && (
+            <LocationAndAvailabilityLine
+              candidate={candidate}
+              addAvailability={
+                editable && (
+                  <EditProfileDetailsDialog
+                    profile={profile}
+                    candidate={candidate}
+                    trigger='addAvailability'
+                  />
+                )
+              }
+            />
+          )}
         </div>
 
-        <div className='flex flex-col items-end max-sm:hidden'>
-          <h2 className='text-[26px] font-semibold max-sm:text-2xl'>
-            {`$${billRateMin}${billRateMax ? ` - ${billRateMax}` : ''}`}
-          </h2>
+        {billRate && (
+          <div className='flex flex-col items-end max-sm:hidden'>
+            <h2 className='text-[26px] font-semibold max-sm:text-2xl'>{billRate}</h2>
 
-          {/* TODO: need a rate range descriptor that we can get from an enum */}
-          <div className='text-[14px] text-gray-500'>per hour</div>
-        </div>
+            {/* TODO: need a rate range descriptor that we can get from an enum */}
+            <div className='text-[14px] text-gray-500'>per hour</div>
+          </div>
+        )}
       </div>
 
       {(actions || endActions) && (
