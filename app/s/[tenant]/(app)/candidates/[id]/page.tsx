@@ -1,7 +1,8 @@
 import { CandidateActionsMenu } from '@/app/s/[tenant]/_components/candidates/CandidateActionsMenu';
 import { CandidateInfoCard } from '@/app/s/[tenant]/_components/candidates/CandidateInfoCard';
 import { CandidateStatusBadge } from '@/app/s/[tenant]/_components/candidates/CandidateStatusBadge';
-import { EditNameAndLocationDialog } from '@/app/s/[tenant]/_components/candidates/EditNameAndLocationDialog';
+import { EditCandidateDialog } from '@/app/s/[tenant]/_components/candidates/EditCandidateDialog';
+import { LocationAndAvailabilityLine } from '@/app/s/[tenant]/_components/candidates/LocationAndAvailabilityLine';
 import { NotFoundState } from '@/app/s/[tenant]/_components/NotFoundState';
 import { PageContainer } from '@/app/s/[tenant]/_components/PageContainer';
 import { AddProfileCard } from '@/app/s/[tenant]/_components/profiles/AddProfileCard';
@@ -12,7 +13,7 @@ import { getAppContext } from '@/lib/auth/getAppContext';
 import { getCandidateById } from '@/lib/data/candidates/candidateData';
 import { getCandidateProfiles } from '@/lib/data/profiles/profileData';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
-import { ArrowLeftIcon, MapPinIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { tenantPath } from '@/lib/tenancy/paths';
 
@@ -47,8 +48,7 @@ const CandidateDetailPage = async (props: {
     },
   }));
 
-  const { firstName, lastName, city, state, country, profileImageUrl, status } =
-    candidate;
+  const { firstName, lastName, profileImageUrl, status } = candidate;
 
   return (
     <PageContainer>
@@ -79,20 +79,15 @@ const CandidateDetailPage = async (props: {
 
               <CandidateStatusBadge status={status} />
 
-              <EditNameAndLocationDialog
-                candidate={{ firstName, lastName, city, state, country }}
-              />
+              <EditCandidateDialog candidate={candidate} />
             </div>
 
-            <span className='flex items-center gap-1 text-gray-600'>
-              <MapPinIcon className='size-4' />
-
-              <span className='text-sm'>
-                {city ? `${city}` : ''}
-                {state ? `, ${state}` : ''}
-                {country && country !== 'USA' ? `, ${country}` : ''}
-              </span>
-            </span>
+            <LocationAndAvailabilityLine
+              candidate={candidate}
+              addAvailability={
+                <EditCandidateDialog candidate={candidate} trigger='addAvailability' />
+              }
+            />
           </div>
         </div>
 

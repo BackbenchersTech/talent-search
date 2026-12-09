@@ -129,6 +129,8 @@ const createCandidatesRepo = (orgId: string) => {
         city: string | null;
         state: string | null;
         country: string | null;
+        availableFrom: string | null;
+        openToRelocation: boolean | null;
         status: CandidateStatus;
         email: string;
         phone: string | null;

@@ -64,6 +64,11 @@ export type CandidateInternalDetails = Pick<
   'email' | 'phone' | 'workAuthorization' | 'payRateMin' | 'payRateMax' | 'payPercentage'
 >;
 
+export type CandidateLocationAndAvailability = Pick<
+  Candidate,
+  'city' | 'state' | 'country' | 'availableFrom' | 'openToRelocation'
+>;
+
 export type ExploreCandidate = Pick<Candidate, 'id' | 'city' | 'state' | 'country'>;
 
 export type CandidateProfileSummary = Pick<Profile, 'id' | 'title'>;

@@ -8,6 +8,7 @@ import {
   WorkAuthorization,
 } from '@/lib/data/candidates/candidateTypes';
 import { createProfileId } from '@/lib/data/profiles/profileTransforms';
+import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { withCandidatesRepo } from '@/lib/repos/candidates';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
@@ -52,19 +53,6 @@ export type State = {
 
 const CreateCandidate = FormSchema.omit({ id: true });
 
-// Name is required; location fields are optional and cleared when left empty.
-const UpdateNameAndLocationSchema = z.object({
-  firstName: z.string().trim().min(1, {
-    error: 'Please enter a first name.',
-  }),
-  lastName: z.string().trim().min(1, {
-    error: 'Please enter a last name.',
-  }),
-  city: z.string().trim().optional(),
-  state: z.string().trim().optional(),
-  country: z.string().trim().optional(),
-});
-
 export async function createCandidate(prevState: State, formData: FormData) {
   const rawFormData = {
     firstName: formData.get('firstName'),
@@ -105,22 +93,6 @@ export async function createCandidate(prevState: State, formData: FormData) {
   }
 }
 
-export type UpdateNameAndLocationState = {
-  errors?: {
-    firstName?: { errors?: string[] };
-    lastName?: { errors?: string[] };
-  };
-  message?: string | null;
-  fields?: {
-    firstName?: string;
-    lastName?: string;
-    city?: string;
-    state?: string;
-    country?: string;
-  };
-  success?: boolean;
-};
-
 // Invalidate every route this candidate can render on — the detail page and
 // the candidates table — without needing the concrete URL segments.
 const revalidateCandidateRoutes = () => {
@@ -128,71 +100,86 @@ const revalidateCandidateRoutes = () => {
   revalidatePath(tenantRoutePattern('/candidates'), 'page');
 };
 
-export async function updateCandidateNameAndLocation(
-  tenant: string,
-  candidateUrlId: string,
-  prevState: UpdateNameAndLocationState,
-  formData: FormData,
-) {
-  const rawFormData = {
-    firstName: formData.get('firstName'),
-    lastName: formData.get('lastName'),
-    city: formData.get('city'),
-    state: formData.get('state'),
-    country: formData.get('country'),
-  };
+// Name is required; location fields are optional and cleared when left empty.
+const CandidateBasicsSchema = z.object({
+  firstName: FormSchema.shape.firstName,
+  lastName: FormSchema.shape.lastName,
+  city: z.string().trim(),
+  state: z.string().trim(),
+  country: z.string().trim(),
+  openToRelocation: z.boolean().nullable(),
+  availableFrom: z.iso.date({ error: 'Please enter a valid date.' }).nullable(),
+});
 
-  const validatedFields = UpdateNameAndLocationSchema.safeParse(rawFormData);
+export type CandidateBasicsInput = z.input<typeof CandidateBasicsSchema>;
+export type UpdateCandidateBasicsResult = {
+  errors?: Partial<Record<keyof CandidateBasicsInput, { errors?: string[] }>>;
+  error?: string;
+};
+
+// only an existing date is protected, so the other fields stay editable without one
+const isAvailabilityInUse = async (orgId: string, candidateId: string) => {
+  const candidate = await withCandidatesRepo(orgId, (repo) => repo.getById(candidateId));
+  if (!candidate?.availableFrom) return false;
+
+  const profiles = await withProfilesRepo(orgId, (repo) =>
+    repo.getByCandidateId(candidateId),
+  );
+
+  return profiles.some((profile) => profile.status === ProfileStatus.PUBLISHED);
+};
+
+export async function updateCandidateBasics(
+  candidateUrlId: string,
+  input: CandidateBasicsInput,
+): Promise<UpdateCandidateBasicsResult> {
+  const validatedFields = CandidateBasicsSchema.safeParse(input);
   if (!validatedFields.success) {
-    return {
-      errors: z.treeifyError(validatedFields.error).properties || {},
-      message: 'Please correct the errors in the form.',
-      fields: {
-        firstName: rawFormData.firstName?.toString() ?? '',
-        lastName: rawFormData.lastName?.toString() ?? '',
-        city: rawFormData.city?.toString() ?? '',
-        state: rawFormData.state?.toString() ?? '',
-        country: rawFormData.country?.toString() ?? '',
-      },
-      success: false,
-    };
+    return { errors: z.treeifyError(validatedFields.error).properties || {} };
   }
 
-  const { firstName, lastName } = validatedFields.data;
-  // empty string -> null so the columns actually clear in postgres
-  const location = {
-    city: validatedFields.data.city || null,
-    state: validatedFields.data.state || null,
-    country: validatedFields.data.country || null,
-  };
+  const candidateId = decodeCandidateId(candidateUrlId);
+  if (!candidateId) {
+    return { error: 'Candidate not found.' };
+  }
+
+  const { firstName, lastName, city, state, country, openToRelocation, availableFrom } =
+    validatedFields.data;
 
   try {
     const { orgId } = await getAppContext();
-    const candidateId = decodeCandidateId(candidateUrlId);
 
-    if (!candidateId) {
-      return { message: 'Candidate not found.', success: false };
+    if (!availableFrom && (await isAvailabilityInUse(orgId, candidateId))) {
+      const message =
+        'A published profile needs this date. Unpublish it before clearing the date.';
+
+      return { errors: { availableFrom: { errors: [message] } } };
     }
 
     const updated = await withCandidatesRepo(orgId, (repo) =>
-      repo.update(candidateId, { firstName, lastName, ...location }),
+      repo.update(candidateId, {
+        firstName,
+        lastName,
+        // empty string -> null so the columns actually clear in postgres
+        city: city || null,
+        state: state || null,
+        country: country || null,
+        openToRelocation,
+        availableFrom,
+      }),
     );
     if (!updated) {
-      return { message: 'Candidate not found.', success: false };
+      return { error: 'Candidate not found.' };
     }
   } catch {
-    return {
-      message: 'Database error: Failed to update candidate.',
-      success: false,
-    };
+    return { error: 'Database error: Failed to update candidate.' };
   }
 
   revalidateCandidateRoutes();
+  revalidatePath(tenantRoutePattern('/candidates/[id]/profiles/[profileId]'), 'page');
+  revalidatePath(tenantRoutePattern(), 'page');
 
-  return {
-    message: 'Candidate updated successfully.',
-    success: true,
-  };
+  return {};
 }
 
 const isPhoneNumber = (value: string) => {
