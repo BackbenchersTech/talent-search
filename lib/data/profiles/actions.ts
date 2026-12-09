@@ -14,7 +14,8 @@ import {
 } from '@/lib/data/candidates/locationAndAvailability';
 import { MAX_BIO_LENGTH, ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
-import { getProfilesPage, ProfilesPage } from './profileData';
+import { getFullProfileDetails, getProfilesPage, ProfilesPage } from './profileData';
+import { getMissingPublishRequirements } from './publishRules';
 import { EXPLORE_PAGE_SIZE } from './profileTypes';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
@@ -360,6 +361,25 @@ export async function setProfileStatus(
     const existing = await getProfileForUpdate(profileUrlId);
     if ('error' in existing) {
       return existing;
+    }
+
+    if (status === ProfileStatus.PUBLISHED) {
+      if (existing.profile.status !== ProfileStatus.DRAFT) {
+        revalidateProfileRoutes(profileUrlId);
+        return { error: 'Only draft profiles can be published.' };
+      }
+
+      const { profile, candidate, experiences } = await getFullProfileDetails(
+        existing.orgId,
+        profileUrlId,
+      );
+      if (
+        !profile ||
+        getMissingPublishRequirements({ profile, candidate, experiences }).length
+      ) {
+        revalidateProfileRoutes(profileUrlId);
+        return { error: 'This profile is missing details it needs to be published.' };
+      }
     }
 
     await withProfilesRepo(existing.orgId, (repo) =>
