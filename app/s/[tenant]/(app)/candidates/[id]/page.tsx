@@ -45,6 +45,8 @@ const CandidateDetailPage = async (props: {
       city: candidate.city,
       state: candidate.state,
       country: candidate.country,
+      availableFrom: candidate.availableFrom,
+      openToRelocation: candidate.openToRelocation,
     },
   }));
 

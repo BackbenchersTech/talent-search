@@ -1,12 +1,9 @@
 'use client';
 
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import {
-  ProfileWithCandidate,
-  ProfileAvailability,
-} from '@/lib/data/profiles/profileTypes';
+import { formatAvailability } from '@/app/s/[tenant]/_utils/availability';
+import { formatBillRate } from '@/app/s/[tenant]/_utils/billRate';
+import { ProfileWithCandidate } from '@/lib/data/profiles/profileTypes';
 import { ArrowUpRightIcon } from '@heroicons/react/24/outline';
-import Image from 'next/image';
 import Link from 'next/link';
 import { ProfileStatusBadge } from './ProfileStatusBadge';
 
@@ -23,12 +20,11 @@ export const ProfileCard = ({
 }: ProfileCardProps) => {
   const {
     title,
-    billRateMin,
-    billRateMax,
-    availability,
     status,
-    candidate: { city, state, country },
+    candidate: { city, state, country, availableFrom },
   } = profileWithCandidate;
+  const billRate = formatBillRate(profileWithCandidate);
+  const location = [city, state, country].filter((x) => !!x).join(', ');
 
   return (
     <Link
@@ -55,51 +51,15 @@ export const ProfileCard = ({
         </p>
 
         {/* Rate */}
-        <p className='text-[15px] text-gray-600'>
-          {`$${billRateMin}${billRateMax ? ` - ${billRateMax}` : ''} / hour`}
-        </p>
+        {billRate && <p className='text-[15px] text-gray-600'>{`${billRate} / hour`}</p>}
 
-        {/* Location with timezone */}
-        <p className='my-[2px] text-sm text-gray-500'>
-          {[city, state, country].filter((x) => !!x).join(', ')} (UTC+5:30)
-        </p>
+        {/* Location */}
+        {location && <p className='my-[2px] text-sm text-gray-500'>{location}</p>}
 
         {/* Availability */}
-        <p className='text-sm text-gray-500'>
-          Available
-          {availability === ProfileAvailability.AVAILABLE_NOW
-            ? ' immediately'
-            : ` in ${availability}`}
-        </p>
-
-        <section className='mt-6 flex items-center justify-between'>
-          <div className='flex items-center gap-2'>
-            <div className='flex -space-x-1'>
-              <Avatar className='size-6 border-2 border-white'>
-                <AvatarImage src='https://www.github.com/apiedy.png' alt='@apiedy' />
-              </Avatar>
-
-              <Avatar className='size-6 border-2 border-white'>
-                <AvatarImage src='https://www.github.com/shadcn.png' alt='@shadcn' />
-              </Avatar>
-
-              <Avatar className='size-6 border-2 border-white'>
-                {/* intentionally failing url */}
-                <AvatarImage src='/default-avatar' alt='@default' />
-                <AvatarFallback>
-                  <Image
-                    src='/default-avatar.svg'
-                    width={24}
-                    height={24}
-                    alt='Default Profile Image'
-                  />
-                </AvatarFallback>
-              </Avatar>
-            </div>
-
-            <span className='text-xs text-gray-500'>3 projects completed</span>
-          </div>
-        </section>
+        {availableFrom && (
+          <p className='text-sm text-gray-500'>{formatAvailability(availableFrom)}</p>
+        )}
       </article>
     </Link>
   );

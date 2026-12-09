@@ -2,7 +2,7 @@
 
 import { NotFoundState } from '@/app/s/[tenant]/_components/NotFoundState';
 import { Button } from '@/components/ui/button';
-import { Candidate } from '@/lib/data/candidates/candidateTypes';
+import { CandidateLocationAndAvailability } from '@/lib/data/candidates/candidateTypes';
 import { Education } from '@/lib/data/education/educationTypes';
 import { Experience } from '@/lib/data/experiences/experienceTypes';
 import { Profile } from '@/lib/data/profiles/profileTypes';
@@ -29,7 +29,7 @@ export const ProfileDetailClient = ({
   experiences,
 }: {
   profile?: Profile;
-  candidate?: Pick<Candidate, 'city' | 'state' | 'country'>;
+  candidate?: CandidateLocationAndAvailability;
   education: Education[];
   experiences: Experience[];
 }) => {

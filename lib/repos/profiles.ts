@@ -22,6 +22,8 @@ export const createProfilesRepo = (orgId: string) => {
       city: Candidates.city,
       state: Candidates.state,
       country: Candidates.country,
+      availableFrom: Candidates.availableFrom,
+      openToRelocation: Candidates.openToRelocation,
     },
   };
 
