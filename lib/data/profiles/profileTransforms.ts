@@ -9,6 +9,7 @@ import { InferSelectModel } from 'drizzle-orm';
 export const PROFILE_ID_PREFIX = 'prof_';
 export const createProfileId = (id: string) => `${PROFILE_ID_PREFIX}${encodeUUID(id)}`;
 export const decodeProfileId = createUrlIdDecoder(PROFILE_ID_PREFIX);
+const createRefCode = (id: string) => id.slice(-6).toUpperCase();
 
 // Opaque keyset cursor: ms-precision ISO timestamp + '_' + encoded uuid.
 // Neither side contains '_' so the split is unambiguous.
@@ -42,6 +43,7 @@ export function mapProfileRowToProfileWithCandidate(
   return {
     id: createProfileId(id),
     candidateId: createCandidateId(candidateId),
+    refCode: createRefCode(id),
     ...normalize(profileFields),
     candidate: {
       ...normalize(candidateFields),
@@ -56,6 +58,7 @@ export const mapProfileRowToProfile = (row: InferSelectModel<typeof Profiles>) =
   return {
     id: createProfileId(id),
     candidateId: createCandidateId(candidateId),
+    refCode: createRefCode(id),
     ...normalize(profileFields),
   };
 };

@@ -14,6 +14,7 @@ export type ProfileStatus = keyof typeof ProfileStatus;
 export type Profile = {
   id: string;
   candidateId: string;
+  refCode: string;
   title: string;
   status: ProfileStatus;
   billRateMin?: number;

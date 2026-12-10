@@ -27,7 +27,7 @@ export const ProfileHeader = ({
   actions,
   endActions,
 }: ProfileHeaderProps) => {
-  const { title, status } = profile;
+  const { title, refCode, status } = profile;
   const billRate = formatBillRate(profile);
 
   return (
@@ -46,6 +46,8 @@ export const ProfileHeader = ({
                 <EditProfileDetailsButton profile={profile} candidate={candidate} />
               )}
             </div>
+
+            <p className='text-sm text-gray-500'>Ref: {refCode}</p>
 
             {billRate && (
               <h2 className='text-xl font-medium sm:hidden'>{`${billRate} / hour`}</h2>
