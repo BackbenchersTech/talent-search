@@ -37,6 +37,7 @@ const ProfileDetailPage = async (props: {
   }
 
   const { firstName, lastName } = candidate || {};
+  const isArchived = profile.status === ProfileStatus.ARCHIVED;
   const missingRequirements = getMissingPublishRequirements({
     profile,
     candidate,
@@ -68,7 +69,7 @@ const ProfileDetailPage = async (props: {
         <ProfileHeader
           profile={profile}
           candidate={headerCandidate}
-          editable
+          editable={!isArchived}
           actions={
             <>
               <Button variant='outline' size='sm' className='shadow-none'>
@@ -96,11 +97,15 @@ const ProfileDetailPage = async (props: {
           }
         />
 
+        {isArchived && (
+          <p className='mt-4 text-sm text-gray-500'>Restore to draft to make changes.</p>
+        )}
+
         <ProfileDetailContent
           profile={profile}
           education={education}
           experiences={experiences}
-          editable
+          editable={!isArchived}
         />
       </article>
     </PageContainer>

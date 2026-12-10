@@ -80,7 +80,7 @@ export const SummarySection = ({
         )}
       </div>
 
-      {isEditing ? (
+      {isEditing && editable ? (
         <div>
           <Textarea
             autoFocus={true}

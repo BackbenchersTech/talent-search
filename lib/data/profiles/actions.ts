@@ -143,6 +143,25 @@ const getProfileForUpdate = async (profileUrlId: string) => {
   return { orgId, profileId, profile } as const;
 };
 
+const ARCHIVED_PROFILE_ERROR =
+  'This profile is archived. Restore it to draft to make changes.';
+
+// only content edits use this: setProfileStatus and deleteProfile call
+// getProfileForUpdate, so they still work on archived profiles
+const getEditableProfile = async (profileUrlId: string) => {
+  const existing = await getProfileForUpdate(profileUrlId);
+  if ('error' in existing) {
+    return existing;
+  }
+
+  if (existing.profile.status === ProfileStatus.ARCHIVED) {
+    revalidateProfileRoutes(profileUrlId);
+    return { error: ARCHIVED_PROFILE_ERROR } as const;
+  }
+
+  return existing;
+};
+
 const BioSchema = z.string().max(MAX_BIO_LENGTH, {
   error: `Summary must be ${MAX_BIO_LENGTH} characters or fewer.`,
 });
@@ -163,7 +182,7 @@ export async function updateProfileSummary(
   }
 
   try {
-    const existing = await getProfileForUpdate(profileUrlId);
+    const existing = await getEditableProfile(profileUrlId);
     if ('error' in existing) {
       return existing;
     }
@@ -202,7 +221,7 @@ export async function addProfileSkills(
   }
 
   try {
-    const existing = await getProfileForUpdate(profileUrlId);
+    const existing = await getEditableProfile(profileUrlId);
     if ('error' in existing) {
       return existing;
     }
@@ -227,7 +246,7 @@ export async function removeProfileSkill(
   skill: string,
 ): Promise<UpdateSkillsResult> {
   try {
-    const existing = await getProfileForUpdate(profileUrlId);
+    const existing = await getEditableProfile(profileUrlId);
     if ('error' in existing) {
       return existing;
     }
@@ -315,7 +334,7 @@ export async function updateProfileDetails(
   }
 
   try {
-    const existing = await getProfileForUpdate(profileUrlId);
+    const existing = await getEditableProfile(profileUrlId);
     if ('error' in existing) {
       return existing;
     }
@@ -477,7 +496,7 @@ export async function addProfileEducation(
   }
 
   try {
-    const existing = await getProfileForUpdate(profileUrlId);
+    const existing = await getEditableProfile(profileUrlId);
     if ('error' in existing) {
       return existing;
     }
@@ -515,7 +534,7 @@ export async function updateProfileEducation(
   }
 
   try {
-    const existing = await getProfileForUpdate(profileUrlId);
+    const existing = await getEditableProfile(profileUrlId);
     if ('error' in existing) {
       return existing;
     }
@@ -547,7 +566,7 @@ export async function removeProfileEducation(
   educationId: string,
 ): Promise<EducationMutationResult> {
   try {
-    const existing = await getProfileForUpdate(profileUrlId);
+    const existing = await getEditableProfile(profileUrlId);
     if ('error' in existing) {
       return existing;
     }
@@ -574,7 +593,7 @@ export async function reorderProfileEducation(
   profileUrlId: string,
   educationIds: string[],
 ): Promise<EducationMutationResult> {
-  const existing = await getProfileForUpdate(profileUrlId);
+  const existing = await getEditableProfile(profileUrlId);
   if ('error' in existing) {
     return existing;
   }
@@ -704,7 +723,7 @@ export async function addProfileExperience(
   }
 
   try {
-    const existing = await getProfileForUpdate(profileUrlId);
+    const existing = await getEditableProfile(profileUrlId);
     if ('error' in existing) {
       return existing;
     }
@@ -746,7 +765,7 @@ export async function updateProfileExperience(
   }
 
   try {
-    const existing = await getProfileForUpdate(profileUrlId);
+    const existing = await getEditableProfile(profileUrlId);
     if ('error' in existing) {
       return existing;
     }
@@ -782,7 +801,7 @@ export async function removeProfileExperience(
   experienceId: string,
 ): Promise<ExperienceMutationResult> {
   try {
-    const existing = await getProfileForUpdate(profileUrlId);
+    const existing = await getEditableProfile(profileUrlId);
     if ('error' in existing) {
       return existing;
     }
