@@ -31,8 +31,8 @@ export const CandidatesSearch = ({ search, onSearchChange }: CandidatesSearchPro
 
   return (
     <Search
-      aria-label='Search candidates by name or title'
-      placeholder='Search by name or title'
+      aria-label='Search candidates by name, title or ref code'
+      placeholder='Search by name, title or ref code'
       maxLength={CANDIDATES_SEARCH_MAX_LENGTH}
       value={draft ?? search}
       onChange={(e) => setDraft(e.target.value)}

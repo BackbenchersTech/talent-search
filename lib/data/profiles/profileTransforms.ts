@@ -5,11 +5,12 @@ import { decodeUUID, encodeUUID } from '@/lib/utils/base62';
 import { createUrlIdDecoder } from '@/lib/utils/createUrlIdDecoder';
 import { normalize } from '@/lib/utils/normalize';
 import { InferSelectModel } from 'drizzle-orm';
+import { REF_CODE_LENGTH } from './profileTypes';
 
 export const PROFILE_ID_PREFIX = 'prof_';
 export const createProfileId = (id: string) => `${PROFILE_ID_PREFIX}${encodeUUID(id)}`;
 export const decodeProfileId = createUrlIdDecoder(PROFILE_ID_PREFIX);
-const createRefCode = (id: string) => id.slice(-6).toUpperCase();
+export const createRefCode = (id: string) => id.slice(-REF_CODE_LENGTH).toUpperCase();
 
 // Opaque keyset cursor: ms-precision ISO timestamp + '_' + encoded uuid.
 // Neither side contains '_' so the split is unambiguous.

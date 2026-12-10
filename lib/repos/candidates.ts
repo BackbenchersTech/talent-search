@@ -1,7 +1,8 @@
 import { db } from '@/lib/db/client';
 import { Candidates, Profiles } from '@/lib/db/schema';
-import { and, asc, count, desc, eq, exists, ilike, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, ilike, or, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
+import { isRefCode } from '@/lib/data/candidates/candidateSearch';
 import {
   CANDIDATES_DEFAULT_SORT,
   CANDIDATES_SORT_COLUMN,
@@ -28,7 +29,12 @@ const SORT_COLUMNS: Record<CandidatesSortColumn, readonly PgColumn[]> = {
 
 const toContainsPattern = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
 
-// every term must match; those that rely on titles have to match the same profile
+// a ref code is the end of the profile id; only a whole code is matched against it
+const matchesRefCode = (term: string) =>
+  isRefCode(term) ? ilike(sql`${Profiles.id}::text`, `%${term}`) : undefined;
+
+// every term must match; those that rely on titles or ref codes have to match the same
+// profile
 const matchesSearch = (orgId: string, searchTerms: string[]) => {
   if (!searchTerms.length) return undefined;
 
@@ -47,8 +53,12 @@ const matchesSearch = (orgId: string, searchTerms: string[]) => {
           and(
             eq(Profiles.organizationId, orgId),
             eq(Profiles.candidateId, Candidates.id),
-            ...patterns.map((pattern) =>
-              or(matchesName(pattern), ilike(Profiles.title, pattern)),
+            ...patterns.map((pattern, index) =>
+              or(
+                matchesName(pattern),
+                ilike(Profiles.title, pattern),
+                matchesRefCode(searchTerms[index]),
+              ),
             ),
           ),
         ),

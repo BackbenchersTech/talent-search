@@ -7,7 +7,7 @@ import {
   CandidateProfileSummary,
   CandidatesSort,
 } from './candidateTypes';
-import { createProfileId } from '@/lib/data/profiles/profileTransforms';
+import { createProfileId, createRefCode } from '@/lib/data/profiles/profileTransforms';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { decodeCandidateId, mapCandidateRowToCandidate } from './candidateTransforms';
 import { getSearchTerms, sortProfilesBySearchMatch } from './candidateSearch';
@@ -32,9 +32,9 @@ const attachProfiles = async (
 
   const profilesByCandidateId = new Map<string, CandidateProfileSummary[]>();
   for (const { id, candidateId, title } of profileRows) {
-    const summaries = profilesByCandidateId.get(candidateId) ?? [];
-    summaries.push({ id: createProfileId(id), title });
-    profilesByCandidateId.set(candidateId, summaries);
+    const profileSummaries = profilesByCandidateId.get(candidateId) ?? [];
+    profileSummaries.push({ id: createProfileId(id), title, refCode: createRefCode(id) });
+    profilesByCandidateId.set(candidateId, profileSummaries);
   }
 
   return candidates.map<CandidateWithProfiles>((candidate) => ({

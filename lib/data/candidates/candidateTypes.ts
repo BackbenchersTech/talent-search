@@ -11,7 +11,8 @@ export const CANDIDATES_SORT_COLUMN = {
   NAME: 'name',
   CREATED_AT: 'createdAt',
 } as const;
-export type CandidatesSortColumn = (typeof CANDIDATES_SORT_COLUMN)[keyof typeof CANDIDATES_SORT_COLUMN];
+export type CandidatesSortColumn =
+  (typeof CANDIDATES_SORT_COLUMN)[keyof typeof CANDIDATES_SORT_COLUMN];
 
 export type CandidatesSort = {
   column: CandidatesSortColumn;
@@ -71,7 +72,7 @@ export type CandidateLocationAndAvailability = Pick<
 
 export type ExploreCandidate = Pick<Candidate, 'id'> & CandidateLocationAndAvailability;
 
-export type CandidateProfileSummary = Pick<Profile, 'id' | 'title'>;
+export type CandidateProfileSummary = Pick<Profile, 'id' | 'title' | 'refCode'>;
 
 export type CandidateWithProfiles = Candidate & {
   profiles: CandidateProfileSummary[];
