@@ -1,7 +1,5 @@
-import { ProfileAvailability } from '@/lib/data/profiles/profileTypes';
 import { sql } from 'drizzle-orm';
 import {
-  boolean,
   check,
   index,
   integer,
@@ -15,7 +13,6 @@ import { Organizations } from './organizations';
 import { sqlStringList } from './sqlStringList';
 
 const statusValues = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
-const visibilityValues = ['PRIVATE', 'PUBLIC'] as const;
 
 export const Profiles = pgTable(
   'profiles',
@@ -24,24 +21,15 @@ export const Profiles = pgTable(
     candidateId: uuid('candidate_id')
       .notNull()
       .references(() => Candidates.id, { onDelete: 'cascade' }),
-    availability: text('availability').$type<ProfileAvailability>(),
     title: text('title').notNull(),
-    industry: text('industry'),
-    seniority: text('seniority'),
     status: text('status', { enum: statusValues }).notNull().default('DRAFT'),
-    visibility: text('visibility', { enum: visibilityValues })
-      .notNull()
-      .default('PRIVATE'),
     billRateMin: integer('bill_rate_min'),
     billRateMax: integer('bill_rate_max'),
-    openForRelocation: boolean('open_for_relocation').notNull().default(false),
-    headline: text('headline'),
     bio: text('bio'),
     skills: text('skills')
       .array()
       .notNull()
       .default(sql`'{}'`),
-    viewCount: integer('view_count').notNull().default(0),
     organizationId: uuid('organization_id').references(() => Organizations.id, {
       onDelete: 'cascade',
     }),
@@ -52,10 +40,6 @@ export const Profiles = pgTable(
     check(
       'profiles_status_check',
       sql`${table.status} = ANY (ARRAY[${sqlStringList(statusValues)}])`,
-    ),
-    check(
-      'profiles_visibility_check',
-      sql`${table.visibility} = ANY (ARRAY[${sqlStringList(visibilityValues)}])`,
     ),
     // Indexes
     index('profiles_candidate_id_idx').on(table.candidateId),
