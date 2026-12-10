@@ -5,6 +5,7 @@ import { formatBillRate } from '@/app/s/[tenant]/_utils/billRate';
 import { ProfileWithCandidate } from '@/lib/data/profiles/profileTypes';
 import { ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
+import { ProfileCardSkills } from './ProfileCardSkills';
 import { ProfileStatusBadge } from './ProfileStatusBadge';
 
 interface ProfileCardProps {
@@ -21,6 +22,7 @@ export const ProfileCard = ({
   const {
     title,
     status,
+    skills,
     candidate: { city, state, country, availableFrom },
   } = profileWithCandidate;
   const billRate = formatBillRate(profileWithCandidate);
@@ -60,6 +62,8 @@ export const ProfileCard = ({
         {availableFrom && (
           <p className='text-sm text-gray-500'>{formatAvailability(availableFrom)}</p>
         )}
+
+        <ProfileCardSkills skills={skills} />
       </article>
     </Link>
   );
