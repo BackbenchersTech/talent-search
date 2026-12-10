@@ -80,6 +80,7 @@ export const ProfileDetailClient = ({
           <ProfileHeader
             profile={profile}
             candidate={candidate}
+            hideStatus
             actions={
               <>
                 <Button>

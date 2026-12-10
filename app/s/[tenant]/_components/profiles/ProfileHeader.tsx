@@ -12,6 +12,7 @@ interface ProfileHeaderProps {
   profile: Profile;
   candidate?: EditableProfileCandidate;
   editable?: boolean;
+  hideStatus?: boolean;
   /** Left-aligned actions slot */
   actions?: ReactNode;
   /** Right-aligned actions slot */
@@ -22,6 +23,7 @@ export const ProfileHeader = ({
   profile,
   candidate,
   editable = false,
+  hideStatus = false,
   actions,
   endActions,
 }: ProfileHeaderProps) => {
@@ -38,7 +40,7 @@ export const ProfileHeader = ({
                 {title}
               </h1>
 
-              <ProfileStatusBadge status={status} />
+              {!hideStatus && <ProfileStatusBadge status={status} />}
 
               {editable && candidate && (
                 <EditProfileDetailsButton profile={profile} candidate={candidate} />
