@@ -27,4 +27,5 @@ export type Profile = {
 
 export type ProfileWithCandidate = Profile & {
   candidate: ExploreCandidate;
+  yearsOfExperience: number;
 };

@@ -23,17 +23,26 @@ export const ProfileCard = ({
     title,
     status,
     skills,
+    yearsOfExperience,
     candidate: { city, state, country, availableFrom },
   } = profileWithCandidate;
   const billRate = formatBillRate(profileWithCandidate);
   const location = [city, state, country].filter((x) => !!x).join(', ');
+  const details = [
+    yearsOfExperience > 0 &&
+      `${yearsOfExperience} ${yearsOfExperience === 1 ? 'yr' : 'yrs'} exp`,
+    location,
+    availableFrom && formatAvailability(availableFrom, { short: true }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Link
       href={href}
       className='group block rounded-md bg-white p-3 shadow ring-1 ring-gray-200 transition-all hover:bg-gray-100/70 hover:shadow-md hover:ring-2 hover:ring-gray-600 active:shadow-none'
     >
-      <article className='relative p-1'>
+      <article className='relative flex h-full flex-col p-1'>
         {showStatus && (
           <section className='mb-0.5'>
             <ProfileStatusBadge status={status} />
@@ -52,18 +61,13 @@ export const ProfileCard = ({
           <ArrowUpRightIcon className='size-3' />
         </p>
 
-        {/* Rate */}
         {billRate && <p className='text-[15px] text-gray-600'>{`${billRate} / hour`}</p>}
 
-        {/* Location */}
-        {location && <p className='my-[2px] text-sm text-gray-500'>{location}</p>}
+        <div className='mt-auto pt-8'>
+          {details && <p className='text-sm text-gray-500'>{details}</p>}
 
-        {/* Availability */}
-        {availableFrom && (
-          <p className='text-sm text-gray-500'>{formatAvailability(availableFrom)}</p>
-        )}
-
-        <ProfileCardSkills skills={skills} />
+          <ProfileCardSkills skills={skills} />
+        </div>
       </article>
     </Link>
   );

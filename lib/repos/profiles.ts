@@ -4,7 +4,7 @@ import {
   encodeProfileCursor,
 } from '@/lib/data/profiles/profileTransforms';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
-import { Candidates, Profiles } from '@/lib/db/schema';
+import { Candidates, Experiences, Profiles } from '@/lib/db/schema';
 import { and, asc, count, desc, eq, getTableColumns, inArray, lt, or } from 'drizzle-orm';
 
 type GetAllOptions = {
@@ -39,6 +39,18 @@ export const createProfilesRepo = (orgId: string) => {
             .from(Profiles)
             .where(and(baseFilter, inArray(Profiles.candidateId, candidateIds)))
             .orderBy(asc(Profiles.createdAt))
+        : [],
+    getExperienceDates: async (profileIds: string[]) =>
+      profileIds.length
+        ? await db
+            .select({
+              profileId: Experiences.profileId,
+              startDate: Experiences.startDate,
+              endDate: Experiences.endDate,
+            })
+            .from(Experiences)
+            .innerJoin(Profiles, eq(Experiences.profileId, Profiles.id))
+            .where(and(baseFilter, inArray(Experiences.profileId, profileIds)))
         : [],
     // Used in public page, only lists published profiles.
     getAllWithCandidate: async ({ limit = 20, cursor }: GetAllOptions = {}) => {

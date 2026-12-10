@@ -8,7 +8,7 @@ const toDateValue = (date: Date) =>
 // UTC, so the server and the browser agree on which dates have passed
 const getUtcToday = () => new Date().toISOString().slice(0, 10);
 
-export const formatAvailability = (availableFrom: string) => {
+export const formatAvailability = (availableFrom: string, { short = false } = {}) => {
   const today = getUtcToday();
   if (availableFrom <= today) return 'Available now';
 
@@ -19,7 +19,7 @@ export const formatAvailability = (availableFrom: string) => {
     year: availableFrom.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
   });
 
-  return `Available from ${date}`;
+  return short ? `Available ${date}` : `Available from ${date}`;
 };
 
 const getNow = () => {

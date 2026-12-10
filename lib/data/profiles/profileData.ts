@@ -4,6 +4,7 @@ import {
 } from '@/lib/data/candidates/candidateTransforms';
 import { mapEducationRowToEducation } from '@/lib/data/education/educationTransforms';
 import { mapExperienceRowToExperience } from '@/lib/data/experiences/experienceTransforms';
+import { getYearsOfExperience } from '@/lib/data/experiences/yearsOfExperience';
 import { withCandidatesRepo } from '@/lib/repos/candidates';
 import { withEducationRepo } from '@/lib/repos/education';
 import { withExperiencesRepo } from '@/lib/repos/experiences';
@@ -21,6 +22,23 @@ export type ProfilesPage = {
   total: number;
 };
 
+const mapWithYearsOfExperience = async <Row extends { id: string }, Mapped>(
+  orgId: string,
+  rows: Row[],
+  mapRow: (row: Row) => Mapped,
+) => {
+  const experiences = await withProfilesRepo(orgId, (repo) =>
+    repo.getExperienceDates(rows.map((row) => row.id)),
+  );
+
+  return rows.map((row) => ({
+    ...mapRow(row),
+    yearsOfExperience: getYearsOfExperience(
+      experiences.filter((experience) => experience.profileId === row.id),
+    ),
+  }));
+};
+
 export async function getProfilesPage(
   orgId: string,
   { cursor, limit = 24 }: { cursor?: string | null; limit?: number } = {},
@@ -35,7 +53,11 @@ export async function getProfilesPage(
   });
 
   return {
-    rows: rows.map(mapProfileRowToProfileWithCandidate),
+    rows: await mapWithYearsOfExperience(
+      orgId,
+      rows,
+      mapProfileRowToProfileWithCandidate,
+    ),
     nextCursor,
     total,
   };
@@ -45,9 +67,11 @@ export async function getCandidateProfiles(orgId: string, candidateUrlId: string
   const candidateId = decodeCandidateId(candidateUrlId);
   if (!candidateId) return [];
 
-  return (
-    await withProfilesRepo(orgId, (repo) => repo.getByCandidateId(candidateId))
-  ).map(mapProfileRowToProfile);
+  const rows = await withProfilesRepo(orgId, (repo) =>
+    repo.getByCandidateId(candidateId),
+  );
+
+  return mapWithYearsOfExperience(orgId, rows, mapProfileRowToProfile);
 }
 
 export async function getFullProfileDetails(

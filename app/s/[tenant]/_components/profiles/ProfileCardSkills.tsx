@@ -36,7 +36,7 @@ export const ProfileCardSkills = ({ skills }: ProfileCardSkillsProps) => {
   if (!skills.length) return null;
 
   return (
-    <div className='relative mt-4'>
+    <div className='relative mt-2'>
       <div
         ref={listRef}
         className='mr-8 flex h-5.5 flex-wrap content-start gap-1.5 overflow-hidden'
