@@ -1,7 +1,6 @@
 'use client';
 
 import { FormField, fieldId } from '@/app/s/[tenant]/_components/forms/FormField';
-import { SELECT_CLASS } from '@/app/s/[tenant]/_components/profiles/ExperienceSection/ExperienceDialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -14,6 +13,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   UpdateCandidateInternalDetailsResult,
   updateCandidateInternalDetails,
@@ -185,7 +185,7 @@ const EditInternalDetailsForm = ({
           label='Work authorization'
           error={errors?.workAuthorization?.errors?.[0]}
         >
-          <select
+          <NativeSelect
             id={fieldId('candidate-work-authorization')}
             value={draft.workAuthorization}
             onChange={(e) =>
@@ -195,7 +195,6 @@ const EditInternalDetailsForm = ({
               })
             }
             disabled={isSaving}
-            className={SELECT_CLASS}
           >
             <option value=''>Not specified</option>
             {WORK_AUTHORIZATION_OPTIONS.map(([value, label]) => (
@@ -203,7 +202,7 @@ const EditInternalDetailsForm = ({
                 {label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </FormField>
 
         <fieldset className='grid gap-2'>

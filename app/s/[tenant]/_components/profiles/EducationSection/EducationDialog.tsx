@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { FormField, fieldId } from '@/app/s/[tenant]/_components/forms/FormField';
 import {
   addProfileEducation,
@@ -22,9 +23,6 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 const DEGREE_OPTIONS = Object.entries(DEGREE_LABELS) as [Education['degree'], string][];
-
-const SELECT_CLASS =
-  'border-input bg-background dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50';
 
 const emptyDraft: EducationInput = {
   school: '',
@@ -128,21 +126,20 @@ export const EducationDialog = ({
               required
               error={errors?.degree}
             >
-              <select
+              <NativeSelect
                 id={fieldId('education-degree')}
                 value={draft.degree}
                 onChange={(e) =>
                   setDraft({ ...draft, degree: e.target.value as Education['degree'] })
                 }
                 disabled={isSaving}
-                className={SELECT_CLASS}
               >
                 {DEGREE_OPTIONS.map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </FormField>
 
             <FormField

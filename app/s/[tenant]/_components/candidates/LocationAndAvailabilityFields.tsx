@@ -1,10 +1,10 @@
 'use client';
 
 import { FormField, fieldId } from '@/app/s/[tenant]/_components/forms/FormField';
-import { SELECT_CLASS } from '@/app/s/[tenant]/_components/profiles/ExperienceSection/ExperienceDialog';
 import { AVAILABILITY_PICKS } from '@/app/s/[tenant]/_utils/availability';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { CandidateLocationAndAvailability } from '@/lib/data/candidates/candidateTypes';
 
 type RelocationChoice = '' | 'yes' | 'no';
@@ -91,19 +91,18 @@ export const LocationAndAvailabilityFields = ({
     </div>
 
     <FormField name='candidate-relocation' label='Open to relocation'>
-      <select
+      <NativeSelect
         id={fieldId('candidate-relocation')}
         value={draft.openToRelocation}
         onChange={(e) =>
           onChange({ ...draft, openToRelocation: e.target.value as RelocationChoice })
         }
         disabled={disabled}
-        className={SELECT_CLASS}
       >
         <option value=''>Not specified</option>
         <option value='yes'>Yes</option>
         <option value='no'>No</option>
-      </select>
+      </NativeSelect>
     </FormField>
 
     <FormField

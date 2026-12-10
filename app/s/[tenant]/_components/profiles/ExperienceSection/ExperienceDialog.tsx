@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { FormField, fieldId } from '@/app/s/[tenant]/_components/forms/FormField';
 import { MONTH_OPTIONS, YEAR_OPTIONS } from '@/lib/constants/dates';
@@ -30,9 +31,6 @@ import {
 } from '@/app/s/[tenant]/_utils/experienceFormat';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
-
-export const SELECT_CLASS =
-  'border-input bg-background dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50';
 
 const LOCATION_TYPE_OPTIONS = Object.entries(LOCATION_TYPE_LABELS) as [
   LocationType,
@@ -70,12 +68,11 @@ const MonthYearSelect = ({
     className='content-start'
     style={hidden ? { visibility: 'hidden' } : undefined}
   >
-    <select
+    <NativeSelect
       id={fieldId(name)}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}
-      className={SELECT_CLASS}
       aria-invalid={invalid || undefined}
     >
       <option value=''></option>
@@ -84,7 +81,7 @@ const MonthYearSelect = ({
           {optionLabel}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   </FormField>
 );
 
@@ -234,19 +231,17 @@ export const ExperienceDialog = ({
               </FormField>
 
               <FormField name='experience-location-type' label='Location type'>
-                <select
+                <NativeSelect
                   id={fieldId('experience-location-type')}
                   value={draft.locationType ?? ''}
                   onChange={(e) =>
                     setDraft({
                       ...draft,
                       locationType: (e.target.value || undefined) as
-                        | LocationType
-                        | undefined,
+                        LocationType | undefined,
                     })
                   }
                   disabled={isSaving}
-                  className={SELECT_CLASS}
                 >
                   <option value=''></option>
                   {LOCATION_TYPE_OPTIONS.map(([value, label]) => (
@@ -254,11 +249,11 @@ export const ExperienceDialog = ({
                       {label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </FormField>
             </div>
 
-            <div className='grid grid-cols-4 gap-2'>
+            <div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
               <MonthYearSelect
                 label='Start month'
                 name='experience-start-month'
