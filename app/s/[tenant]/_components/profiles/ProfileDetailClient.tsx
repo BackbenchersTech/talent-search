@@ -6,11 +6,7 @@ import { CandidateLocationAndAvailability } from '@/lib/data/candidates/candidat
 import { Education } from '@/lib/data/education/educationTypes';
 import { Experience } from '@/lib/data/experiences/experienceTypes';
 import { Profile } from '@/lib/data/profiles/profileTypes';
-import {
-  ArrowDownTrayIcon,
-  ChevronDoubleRightIcon,
-  PlusIcon,
-} from '@heroicons/react/24/outline';
+import { ChevronDoubleRightIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ReactNode } from 'react';
 import { ProfileDetailContent } from './ProfileDetailContent';
@@ -82,14 +78,9 @@ export const ProfileDetailClient = ({
             candidate={candidate}
             hideStatus
             actions={
-              <>
-                <Button>
-                  <PlusIcon className='size-4' /> Shortlist
-                </Button>
-                <Button variant='outline' className='shadow-none'>
-                  <ArrowDownTrayIcon className='size-4' /> Download resume
-                </Button>
-              </>
+              <Button>
+                <PlusIcon className='size-4' /> Shortlist
+              </Button>
             }
           />
         </div>
