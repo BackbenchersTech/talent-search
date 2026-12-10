@@ -142,6 +142,12 @@ export const EducationSection = ({
         )}
       </div>
 
+      {editable && (
+        <p className='text-xs text-gray-500'>
+          Shared across all of this candidate&apos;s profiles
+        </p>
+      )}
+
       {education.length > 0 ? (
         <ul className='mt-2'>
           {education.map((edu) => {

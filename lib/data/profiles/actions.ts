@@ -291,6 +291,9 @@ export type UpdateProfileDetailsResult = {
   error?: string;
 };
 
+const BILL_RATE_IN_USE_ERROR =
+  'A published profile needs a bill rate. Unpublish it before clearing the rate.';
+
 export async function updateProfileDetails(
   profileUrlId: string,
   input: ProfileDetailsInput,
@@ -320,6 +323,15 @@ export async function updateProfileDetails(
     const { title, billRateMin, billRateMax, ...locationAndAvailability } =
       validatedFields.data;
     const { candidateId } = existing.profile;
+
+    if (
+      existing.profile.status === ProfileStatus.PUBLISHED &&
+      existing.profile.billRateMin != null &&
+      billRateMin == null
+    ) {
+      revalidateProfileRoutes(profileUrlId);
+      return { errors: { billRateMin: BILL_RATE_IN_USE_ERROR } };
+    }
 
     if (
       !locationAndAvailability.availableFrom &&
@@ -762,6 +774,9 @@ export async function updateProfileExperience(
   return {};
 }
 
+const LAST_EXPERIENCE_ERROR =
+  'A published profile needs at least one experience. Add another or unpublish it first.';
+
 export async function removeProfileExperience(
   profileUrlId: string,
   experienceId: string,
@@ -770,6 +785,17 @@ export async function removeProfileExperience(
     const existing = await getProfileForUpdate(profileUrlId);
     if ('error' in existing) {
       return existing;
+    }
+
+    if (existing.profile.status === ProfileStatus.PUBLISHED) {
+      const experiences = await withExperiencesRepo(existing.profileId, (repo) =>
+        repo.getAll(),
+      );
+
+      if (experiences.length <= 1) {
+        revalidateProfileRoutes(profileUrlId);
+        return { error: LAST_EXPERIENCE_ERROR };
+      }
     }
 
     const removed = await withExperiencesRepo(existing.profileId, (repo) =>
