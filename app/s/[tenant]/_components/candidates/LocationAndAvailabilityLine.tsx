@@ -3,12 +3,6 @@ import { CandidateLocationAndAvailability } from '@/lib/data/candidates/candidat
 import { MapPinIcon } from '@heroicons/react/24/outline';
 import { ReactNode } from 'react';
 
-const formatRelocation = (openToRelocation?: boolean) => {
-  if (openToRelocation === undefined) return null;
-
-  return openToRelocation ? 'Open to relocation' : 'Not open to relocation';
-};
-
 export const LocationAndAvailabilityLine = ({
   candidate,
   addAvailability,
@@ -22,7 +16,7 @@ export const LocationAndAvailabilityLine = ({
   const location = [city, state, country !== 'USA' && country].filter(Boolean).join(', ');
   const facts = [
     location,
-    formatRelocation(openToRelocation),
+    openToRelocation && 'Open to relocation',
     availableFrom && formatAvailability(availableFrom),
   ]
     .filter(Boolean)
