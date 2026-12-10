@@ -4,7 +4,7 @@ import { Profile } from '@/lib/data/profiles/profileTypes';
 import { ReactNode } from 'react';
 import {
   EditableProfileCandidate,
-  EditProfileDetailsDialog,
+  EditProfileDetailsButton,
 } from './EditProfileDetailsDialog';
 import { ProfileStatusBadge } from './ProfileStatusBadge';
 
@@ -41,7 +41,7 @@ export const ProfileHeader = ({
               <ProfileStatusBadge status={status} />
 
               {editable && candidate && (
-                <EditProfileDetailsDialog profile={profile} candidate={candidate} />
+                <EditProfileDetailsButton profile={profile} candidate={candidate} />
               )}
             </div>
 
@@ -55,7 +55,7 @@ export const ProfileHeader = ({
               candidate={candidate}
               addAvailability={
                 editable && (
-                  <EditProfileDetailsDialog
+                  <EditProfileDetailsButton
                     profile={profile}
                     candidate={candidate}
                     trigger='addAvailability'

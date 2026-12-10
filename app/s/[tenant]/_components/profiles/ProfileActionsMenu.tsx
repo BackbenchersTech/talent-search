@@ -25,34 +25,6 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { tenantPath } from '@/lib/tenancy/paths';
 
-const STATUS_TOASTS: Record<ProfileStatus, string> = {
-  DRAFT: 'Profile moved to draft',
-  PUBLISHED: 'Profile published',
-  ARCHIVED: 'Profile archived',
-};
-
-interface StatusItem {
-  label: string;
-  nextStatus: ProfileStatus;
-}
-
-const statusItemsFor = (status: ProfileStatus): StatusItem[] => {
-  switch (status) {
-    case ProfileStatus.DRAFT:
-      return [
-        { label: 'Publish', nextStatus: ProfileStatus.PUBLISHED },
-        { label: 'Archive', nextStatus: ProfileStatus.ARCHIVED },
-      ];
-    case ProfileStatus.PUBLISHED:
-      return [
-        { label: 'Unpublish', nextStatus: ProfileStatus.DRAFT },
-        { label: 'Archive', nextStatus: ProfileStatus.ARCHIVED },
-      ];
-    case ProfileStatus.ARCHIVED:
-      return [{ label: 'Restore to draft', nextStatus: ProfileStatus.DRAFT }];
-  }
-};
-
 interface ProfileActionsMenuProps {
   profile: Profile;
 }
@@ -76,8 +48,8 @@ export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
     });
   };
 
-  const handleStatus = (nextStatus: ProfileStatus) =>
-    run(() => setProfileStatus(profile.id, nextStatus), STATUS_TOASTS[nextStatus]);
+  const handleArchive = () =>
+    run(() => setProfileStatus(profile.id, ProfileStatus.ARCHIVED), 'Profile archived');
 
   const handleDelete = () =>
     run(async () => {
@@ -105,18 +77,16 @@ export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
           </Button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align='start'>
-          {statusItemsFor(profile.status).map((item) => (
-            <DropdownMenuItem
-              key={item.label}
-              disabled={isPending}
-              onSelect={() => handleStatus(item.nextStatus)}
-            >
-              {item.label}
-            </DropdownMenuItem>
-          ))}
+        <DropdownMenuContent align='end'>
+          {profile.status !== ProfileStatus.ARCHIVED && (
+            <>
+              <DropdownMenuItem disabled={isPending} onSelect={handleArchive}>
+                Archive
+              </DropdownMenuItem>
 
-          <DropdownMenuSeparator />
+              <DropdownMenuSeparator />
+            </>
+          )}
 
           <DropdownMenuItem
             variant='destructive'

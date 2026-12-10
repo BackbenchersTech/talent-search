@@ -3,9 +3,12 @@ import { PageContainer } from '@/app/s/[tenant]/_components/PageContainer';
 import { ProfileActionsMenu } from '@/app/s/[tenant]/_components/profiles/ProfileActionsMenu';
 import { ProfileDetailContent } from '@/app/s/[tenant]/_components/profiles/ProfileDetailContent';
 import { ProfileHeader } from '@/app/s/[tenant]/_components/profiles/ProfileHeader';
+import { ProfileStatusButton } from '@/app/s/[tenant]/_components/profiles/ProfileStatusButton';
 import { Button } from '@/components/ui/button';
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { getFullProfileDetails } from '@/lib/data/profiles/profileData';
+import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
+import { getMissingPublishRequirements } from '@/lib/data/profiles/publishRules';
 import { ArrowLeftIcon, EyeIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { tenantPath } from '@/lib/tenancy/paths';
@@ -34,6 +37,20 @@ const ProfileDetailPage = async (props: {
   }
 
   const { firstName, lastName } = candidate || {};
+  const missingRequirements = getMissingPublishRequirements({
+    profile,
+    candidate,
+    experiences,
+  });
+  // client components get only what they show, not the whole candidate record
+  const headerCandidate = candidate && {
+    firstName,
+    city: candidate.city,
+    state: candidate.state,
+    country: candidate.country,
+    openToRelocation: candidate.openToRelocation,
+    availableFrom: candidate.availableFrom,
+  };
 
   return (
     <PageContainer>
@@ -50,14 +67,33 @@ const ProfileDetailPage = async (props: {
       <article className='max-w-3xl'>
         <ProfileHeader
           profile={profile}
-          candidate={candidate}
+          candidate={headerCandidate}
           editable
           actions={
-            <Button>
-              <EyeIcon className='size-4' /> Preview Resume
-            </Button>
+            <>
+              <Button variant='outline' size='sm' className='shadow-none'>
+                <EyeIcon className='size-4' /> Preview resume
+              </Button>
+
+              {profile.status === ProfileStatus.PUBLISHED && (
+                <Button asChild variant='outline' size='sm' className='shadow-none'>
+                  <Link href={`${tenantPath(tenant)}?profileId=${profile.id}`}>
+                    View public page
+                  </Link>
+                </Button>
+              )}
+            </>
           }
-          endActions={<ProfileActionsMenu profile={profile} />}
+          endActions={
+            <>
+              <ProfileActionsMenu profile={profile} />
+              <ProfileStatusButton
+                profile={profile}
+                candidate={headerCandidate}
+                missingRequirements={missingRequirements}
+              />
+            </>
+          }
         />
 
         <ProfileDetailContent

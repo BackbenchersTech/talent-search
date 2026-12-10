@@ -28,7 +28,7 @@ import {
 } from '@/lib/data/profiles/actions';
 import { Profile } from '@/lib/data/profiles/profileTypes';
 import { PencilIcon } from '@heroicons/react/24/outline';
-import { useState, useTransition } from 'react';
+import { ReactNode, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 const EDIT_LABEL = 'Edit profile details';
@@ -38,6 +38,8 @@ const RATE_RANGE_ERROR =
 
 export type EditableProfileCandidate = CandidateLocationAndAvailability &
   Partial<Pick<Candidate, 'firstName'>>;
+
+export type ProfileDetailsFocus = 'title' | 'billRate' | 'availableFrom';
 
 type DetailsDraft = {
   title: string;
@@ -63,12 +65,12 @@ const toNumber = (value: string) => (value ? Number(value) : null);
 const EditProfileDetailsForm = ({
   profile,
   candidate,
-  focusDate,
+  focus,
   onSuccess,
 }: {
   profile: Profile;
   candidate: EditableProfileCandidate;
-  focusDate: boolean;
+  focus: ProfileDetailsFocus;
   onSuccess: () => void;
 }) => {
   const [draft, setDraft] = useState<DetailsDraft>(() => toDraft(profile));
@@ -129,7 +131,7 @@ const EditProfileDetailsForm = ({
           <FormField name='profile-title' label='Title' required error={errors?.title}>
             <Input
               id={fieldId('profile-title')}
-              autoFocus={!focusDate}
+              autoFocus={focus === 'title'}
               value={draft.title}
               onChange={(e) => setDraft({ ...draft, title: e.target.value })}
               placeholder='Senior Backend Engineer'
@@ -149,6 +151,7 @@ const EditProfileDetailsForm = ({
               <Input
                 id={fieldId('profile-bill-rate-min')}
                 type='number'
+                autoFocus={focus === 'billRate'}
                 min={1}
                 value={draft.billRateMin}
                 onChange={(e) => setDraft({ ...draft, billRateMin: e.target.value })}
@@ -187,7 +190,7 @@ const EditProfileDetailsForm = ({
             onChange={setFacts}
             availableFromError={errors?.availableFrom}
             disabled={isSaving}
-            focusDate={focusDate}
+            focusDate={focus === 'availableFrom'}
           />
         </section>
 
@@ -209,7 +212,46 @@ const EditProfileDetailsForm = ({
   );
 };
 
+interface EditProfileDetailsDialogProps {
+  profile: Profile;
+  candidate: EditableProfileCandidate;
+  focus?: ProfileDetailsFocus;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** A `DialogTrigger`, when the dialog has its own button */
+  children?: ReactNode;
+}
+
 export const EditProfileDetailsDialog = ({
+  profile,
+  candidate,
+  focus = 'title',
+  open,
+  onOpenChange,
+  children,
+}: EditProfileDetailsDialogProps) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    {children}
+
+    <DialogContent className='max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[425px]'>
+      <DialogHeader>
+        <DialogTitle>Edit profile details</DialogTitle>
+        <DialogDescription>
+          Update the profile and the candidate details shown on it.
+        </DialogDescription>
+      </DialogHeader>
+
+      <EditProfileDetailsForm
+        profile={profile}
+        candidate={candidate}
+        focus={focus}
+        onSuccess={() => onOpenChange(false)}
+      />
+    </DialogContent>
+  </Dialog>
+);
+
+export const EditProfileDetailsButton = ({
   profile,
   candidate,
   trigger = 'pencil',
@@ -221,7 +263,13 @@ export const EditProfileDetailsDialog = ({
   const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <EditProfileDetailsDialog
+      profile={profile}
+      candidate={candidate}
+      focus={trigger === 'addAvailability' ? 'availableFrom' : 'title'}
+      open={open}
+      onOpenChange={setOpen}
+    >
       <DialogTrigger asChild>
         {trigger === 'pencil' ? (
           <Button
@@ -239,22 +287,6 @@ export const EditProfileDetailsDialog = ({
           </Button>
         )}
       </DialogTrigger>
-
-      <DialogContent className='max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[425px]'>
-        <DialogHeader>
-          <DialogTitle>Edit profile details</DialogTitle>
-          <DialogDescription>
-            Update the profile and the candidate details shown on it.
-          </DialogDescription>
-        </DialogHeader>
-
-        <EditProfileDetailsForm
-          profile={profile}
-          candidate={candidate}
-          focusDate={trigger === 'addAvailability'}
-          onSuccess={() => setOpen(false)}
-        />
-      </DialogContent>
-    </Dialog>
+    </EditProfileDetailsDialog>
   );
 };

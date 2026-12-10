@@ -14,7 +14,6 @@ import {
   revalidateLocationAndAvailabilityPages,
   toLocationAndAvailabilityValues,
 } from '@/lib/data/candidates/locationAndAvailability';
-import { createProfileId } from '@/lib/data/profiles/profileTransforms';
 import { withCandidatesRepo } from '@/lib/repos/candidates';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
@@ -277,7 +276,7 @@ export async function setCandidateStatus(
     return { error: 'Candidate not found.' };
   }
 
-  let unpublishedProfileUrlIds: string[] = [];
+  let unpublishedCount = 0;
 
   try {
     const { orgId } = await getAppContext();
@@ -293,21 +292,16 @@ export async function setCandidateStatus(
       const profileIds = await withProfilesRepo(orgId, (repo) =>
         repo.unpublishByCandidateId(candidateId),
       );
-      unpublishedProfileUrlIds = profileIds.map(createProfileId);
+      unpublishedCount = profileIds.length;
     }
   } catch {
     return { error: 'Failed to update candidate status.' };
   }
 
   revalidateCandidateRoutes();
-  unpublishedProfileUrlIds.forEach((profileUrlId) => {
-    revalidatePath(
-      tenantRoutePattern(`/candidates/[id]/profiles/${profileUrlId}`),
-      'page',
-    );
-  });
+  revalidatePath(tenantRoutePattern('/candidates/[id]/profiles/[profileId]'), 'page');
 
-  if (unpublishedProfileUrlIds.length) {
+  if (unpublishedCount) {
     revalidatePath(tenantRoutePattern(), 'page');
   }
 
