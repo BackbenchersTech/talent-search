@@ -65,6 +65,16 @@ export type CandidateInternalDetails = Pick<
   'email' | 'phone' | 'workAuthorization' | 'payRateMin' | 'payRateMax' | 'payPercentage'
 >;
 
+export type SdrOption = {
+  userId: string;
+  label: string;
+};
+
+export type CandidateSdr = {
+  userId: string | null;
+  options: SdrOption[];
+};
+
 export type CandidateLocationAndAvailability = Pick<
   Candidate,
   'city' | 'state' | 'country' | 'availableFrom' | 'openToRelocation'

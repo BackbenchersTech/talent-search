@@ -16,6 +16,7 @@ import {
 } from '@/lib/data/candidates/locationAndAvailability';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
 import { withCandidatesRepo } from '@/lib/repos/candidates';
+import { withCandidateSdrsRepo } from '@/lib/repos/candidateSdrs';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
 import { revalidatePath } from 'next/cache';
@@ -306,6 +307,29 @@ export async function setCandidateStatus(
   if (unpublishedCount) {
     revalidatePath(tenantRoutePattern(), 'page');
   }
+
+  return {};
+}
+
+export async function updateCandidateSdr(
+  candidateUrlId: string,
+  sdrUserId: string | null,
+): Promise<CandidateActionResult> {
+  const candidateId = decodeCandidateId(candidateUrlId);
+  if (!candidateId) {
+    return { error: 'Candidate not found.' };
+  }
+
+  try {
+    const { orgId } = await getAppContext();
+    await withCandidateSdrsRepo(orgId, (repo) =>
+      sdrUserId ? repo.set(candidateId, sdrUserId) : repo.remove(candidateId),
+    );
+  } catch {
+    return { error: 'Failed to update the SDR.' };
+  }
+
+  revalidateCandidateRoutes();
 
   return {};
 }

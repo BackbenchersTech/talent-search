@@ -1,7 +1,10 @@
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { withCandidatesRepo } from '@/lib/repos/candidates';
+import { withCandidateSdrsRepo } from '@/lib/repos/candidateSdrs';
+import { withMembershipsRepo } from '@/lib/repos/memberships';
 import {
   Candidate,
+  CandidateSdr,
   CandidateStatus,
   CandidateWithProfiles,
   CandidateProfileSummary,
@@ -95,6 +98,23 @@ export async function getCandidateById(orgId: string, candidateUrlId: string) {
 
   return mapCandidateRowToCandidate(candidate);
 }
+
+export const getCandidateSdr = async (
+  orgId: string,
+  candidateUrlId: string,
+): Promise<CandidateSdr> => {
+  const candidateId = decodeCandidateId(candidateUrlId)!;
+  const [userId, members] = await Promise.all([
+    withCandidateSdrsRepo(orgId, (repo) => repo.getUserId(candidateId)),
+    withMembershipsRepo(orgId, (repo) => repo.listWithUsers()),
+  ]);
+
+  const options = members
+    .map(({ userId, name, email }) => ({ userId, label: name || email }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+  return { userId, options };
+};
 
 // only an existing date is protected, so the other fields stay editable without one
 export const isAvailabilityInUse = async (orgId: string, candidateId: string) => {

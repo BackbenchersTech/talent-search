@@ -25,6 +25,12 @@ const createMembershipsRepo = (orgId: string) => {
 
       return Boolean(membership);
     },
+    listWithUsers: async () =>
+      await db
+        .select({ userId: Memberships.userId, name: Users.name, email: Users.email })
+        .from(Memberships)
+        .innerJoin(Users, eq(Memberships.userId, Users.id))
+        .where(baseFilter),
     remove: async (userId: string) => {
       await db.delete(Memberships).where(and(baseFilter, eq(Memberships.userId, userId)));
     },
