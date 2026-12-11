@@ -14,6 +14,7 @@ import {
   revalidateLocationAndAvailabilityPages,
   toLocationAndAvailabilityValues,
 } from '@/lib/data/candidates/locationAndAvailability';
+import { getOrCreateUserId } from '@/lib/data/users/userData';
 import { withCandidatesRepo } from '@/lib/repos/candidates';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
@@ -81,9 +82,10 @@ export async function createCandidate(prevState: State, formData: FormData) {
   const { firstName, lastName, email } = validatedFields.data;
 
   try {
-    const { orgId } = await getAppContext();
+    const { clerkUserId, orgId } = await getAppContext();
+    const userId = await getOrCreateUserId(clerkUserId);
     await withCandidatesRepo(orgId, (repo) =>
-      repo.create({ firstName, lastName, email }),
+      repo.create({ firstName, lastName, email, sdrUserId: userId }),
     );
 
     // TODO: work on refreshing when using the path instead of subdomain

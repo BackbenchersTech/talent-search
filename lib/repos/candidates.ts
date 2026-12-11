@@ -1,5 +1,5 @@
 import { db } from '@/lib/db/client';
-import { Candidates, Profiles } from '@/lib/db/schema';
+import { CandidateSdrs, Candidates, Profiles } from '@/lib/db/schema';
 import { and, asc, count, desc, eq, exists, ilike, or, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import { isRefCode } from '@/lib/data/candidates/candidateSearch';
@@ -114,23 +114,30 @@ const createCandidatesRepo = (orgId: string) => {
       firstName,
       lastName,
       email,
+      sdrUserId,
     }: {
       firstName: string;
       lastName: string;
       email: string;
-    }) => {
-      const [candidate] = await db
-        .insert(Candidates)
-        .values({
-          firstName,
-          lastName,
-          email,
-          organizationId: orgId,
-        })
-        .returning();
+      sdrUserId: string;
+    }) =>
+      await db.transaction(async (tx) => {
+        const [candidate] = await tx
+          .insert(Candidates)
+          .values({
+            firstName,
+            lastName,
+            email,
+            organizationId: orgId,
+          })
+          .returning();
 
-      return candidate;
-    },
+        await tx
+          .insert(CandidateSdrs)
+          .values({ candidateId: candidate.id, userId: sdrUserId, orgId });
+
+        return candidate;
+      }),
     update: async (
       id: string,
       values: Partial<{
