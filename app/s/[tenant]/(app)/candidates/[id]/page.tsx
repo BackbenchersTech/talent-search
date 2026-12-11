@@ -10,7 +10,7 @@ import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
 import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getAppContext } from '@/lib/auth/getAppContext';
-import { getCandidateById } from '@/lib/data/candidates/candidateData';
+import { getCandidateById, getCandidateSdr } from '@/lib/data/candidates/candidateData';
 import { getCandidateProfiles } from '@/lib/data/profiles/profileData';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
@@ -37,6 +37,8 @@ const CandidateDetailPage = async (props: {
       </PageContainer>
     );
   }
+
+  const sdr = await getCandidateSdr(orgId, id);
 
   const profilesWithCandidate = jobProfiles.map((jp) => ({
     ...jp,
@@ -104,7 +106,7 @@ const CandidateDetailPage = async (props: {
       </div>
 
       <section>
-        <CandidateInfoCard candidate={candidate} className='mt-6' />
+        <CandidateInfoCard candidate={candidate} sdr={sdr} className='mt-6' />
 
         <h2 className='mt-6 mb-3 text-lg font-medium'>Job profiles</h2>
         <ProfileGrid>

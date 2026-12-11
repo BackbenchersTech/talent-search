@@ -1,6 +1,8 @@
+import { CandidateSdrSelect } from '@/app/s/[tenant]/_components/candidates/CandidateSdrSelect';
 import { EditInternalDetailsDialog } from '@/app/s/[tenant]/_components/candidates/EditInternalDetailsDialog';
 import {
   CandidateInternalDetails,
+  CandidateSdr,
   WORK_AUTHORIZATION_LABELS,
 } from '@/lib/data/candidates/candidateTypes';
 import { cn } from '@/lib/utils/cn';
@@ -9,6 +11,7 @@ import {
   EnvelopeIcon,
   IdentificationIcon,
   PhoneIcon,
+  UserIcon,
 } from '@heroicons/react/24/outline';
 import { ComponentType, ReactNode, SVGProps } from 'react';
 
@@ -39,18 +42,23 @@ const InfoItem = ({
       {label}
     </h3>
 
-    <p className='text-sm font-medium break-words'>
+    <div className='text-sm font-medium break-words'>
       {children || <span className='font-normal text-gray-400'>Not added</span>}
-    </p>
+    </div>
   </div>
 );
 
 interface CandidateInfoCardProps {
   candidate: CandidateInternalDetails;
+  sdr: CandidateSdr;
   className?: string;
 }
 
-export const CandidateInfoCard = ({ candidate, className }: CandidateInfoCardProps) => {
+export const CandidateInfoCard = ({
+  candidate,
+  sdr,
+  className,
+}: CandidateInfoCardProps) => {
   const { email, phone, workAuthorization, payRateMin, payRateMax, payPercentage } =
     candidate;
 
@@ -112,6 +120,14 @@ export const CandidateInfoCard = ({ candidate, className }: CandidateInfoCardPro
             {formatPayRate(payRateMin, payRateMax, payPercentage)}
           </InfoItem>
         </div>
+
+        <InfoItem
+          icon={UserIcon}
+          label='SDR'
+          className='mt-3 border-t border-gray-200 pt-3'
+        >
+          <CandidateSdrSelect sdr={sdr} />
+        </InfoItem>
       </div>
     </div>
   );
