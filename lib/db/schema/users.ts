@@ -6,4 +6,4 @@ export const Users = pgTable('users', {
   email: text('email').unique().notNull(),
   name: text('name'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();

@@ -36,4 +36,4 @@ export const Memberships = pgTable(
     index('idx_memberships_user_id').on(table.userId),
     index('idx_memberships_org_id').on(table.orgId),
   ],
-);
+).enableRLS();

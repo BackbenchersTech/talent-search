@@ -63,4 +63,4 @@ export const Candidates = pgTable(
     index('idx_candidates_organization_id').on(table.organizationId),
     index('idx_candidates_org_id_id').on(table.organizationId, table.id),
   ],
-);
+).enableRLS();

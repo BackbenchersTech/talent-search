@@ -23,4 +23,4 @@ export const Education = pgTable(
       sql`${table.degree} = ANY (ARRAY['BACHELORS', 'MASTERS'])`,
     ),
   ],
-);
+).enableRLS();

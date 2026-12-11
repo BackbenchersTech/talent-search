@@ -7,4 +7,4 @@ export const Organizations = pgTable('organizations', {
   plan: text('plan').notNull().default('free'),
   slug: varchar('slug', { length: 255 }).notNull().unique(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();

@@ -87,4 +87,4 @@ export const Experiences = pgTable(
       desc(table.startDate),
     ),
   ],
-);
+).enableRLS();
