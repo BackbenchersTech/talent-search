@@ -1,4 +1,5 @@
 export * from './candidates';
+export * from './candidateSdrs';
 export * from './education';
 export * from './experiences';
 export * from './memberships';

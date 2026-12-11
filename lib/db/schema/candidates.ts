@@ -9,6 +9,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { Organizations } from './organizations';
@@ -57,6 +58,7 @@ export const Candidates = pgTable(
       'candidates_pay_basis_check',
       sql`${table.payPercentage} IS NULL OR (${table.payRateMin} IS NULL AND ${table.payRateMax} IS NULL)`,
     ),
+    unique('candidates_id_organization_id_unique').on(table.id, table.organizationId),
     // indexes
     index('idx_candidates_organization_id').on(table.organizationId),
     index('idx_candidates_org_id_id').on(table.organizationId, table.id),

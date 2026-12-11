@@ -78,6 +78,13 @@
       "when": 1796865912143,
       "tag": "0010_slim_quicksilver",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796966105253,
+      "tag": "0011_add_candidate_sdrs",
+      "breakpoints": true
     }
   ]
 }
