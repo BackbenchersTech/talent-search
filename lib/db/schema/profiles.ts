@@ -6,6 +6,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { Candidates } from './candidates';
@@ -41,6 +42,7 @@ export const Profiles = pgTable(
       'profiles_status_check',
       sql`${table.status} = ANY (ARRAY[${sqlStringList(statusValues)}])`,
     ),
+    unique('profiles_id_organization_id_unique').on(table.id, table.organizationId),
     // Indexes
     index('profiles_candidate_id_idx').on(table.candidateId),
     index('idx_profiles_organization_id').on(table.organizationId),

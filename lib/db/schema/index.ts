@@ -5,4 +5,6 @@ export * from './experiences';
 export * from './memberships';
 export * from './organizations';
 export * from './profiles';
+export * from './requestProfiles';
+export * from './requests';
 export * from './users';
