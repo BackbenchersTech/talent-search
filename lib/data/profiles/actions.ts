@@ -12,7 +12,11 @@ import {
   revalidateLocationAndAvailabilityPages,
   toLocationAndAvailabilityValues,
 } from '@/lib/data/candidates/locationAndAvailability';
-import { MAX_BIO_LENGTH, ProfileStatus } from '@/lib/data/profiles/profileTypes';
+import {
+  MAX_BIO_LENGTH,
+  MAX_TITLE_LENGTH,
+  ProfileStatus,
+} from '@/lib/data/profiles/profileTypes';
 import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import {
   getFullProfileDetails,
@@ -33,8 +37,14 @@ import { decodeCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { createProfileId, decodeProfileId } from './profileTransforms';
 import { tenantPath, tenantRoute, tenantRoutePattern } from '@/lib/tenancy/paths';
 
+const TITLE_TOO_LONG_ERROR = `Title must be ${MAX_TITLE_LENGTH} characters or fewer.`;
+
 const FormSchema = z.object({
-  title: z.string().trim().min(1, { error: 'Please enter a title.' }),
+  title: z
+    .string()
+    .trim()
+    .min(1, { error: 'Please enter a title.' })
+    .max(MAX_TITLE_LENGTH, { error: TITLE_TOO_LONG_ERROR }),
 });
 
 const COPY_SOURCE_NOT_FOUND = 'The profile to copy was not found.';
@@ -357,7 +367,7 @@ const ProfileDetailsSchema = z
       .string()
       .trim()
       .min(1, { error: 'Please enter a title.' })
-      .max(200, { error: 'Title must be 200 characters or fewer.' }),
+      .max(MAX_TITLE_LENGTH, { error: TITLE_TOO_LONG_ERROR }),
     // null means "cleared" (set the column to null); absent means "don't touch".
     billRateMin: z
       .number()
