@@ -21,7 +21,7 @@ const text = (maxLength: number) =>
     .max(maxLength, { error: `Please use ${maxLength} characters or fewer.` });
 
 const RequestSchema = z.object({
-  profileId: z.string(),
+  profileId: z.string().optional(),
   name: text(REQUEST_MAX_LENGTHS.name).min(1, { error: 'Please enter your name.' }),
   email: text(REQUEST_MAX_LENGTHS.email)
     .min(1, { error: 'Please enter your email address.' })
@@ -64,18 +64,21 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
     notFound();
   }
 
-  const profileId = decodeProfileId(profileUrlId);
-  if (!profileId) {
+  // no profile means "Contact us"
+  const profileId = profileUrlId ? decodeProfileId(profileUrlId) : null;
+  if (profileUrlId && !profileId) {
     return { error: PROFILE_UNAVAILABLE_ERROR };
   }
 
   try {
-    // it may have been unpublished since the visitor opened it
-    const profile = await withProfilesRepo(orgId, (repo) =>
-      repo.getById(profileId, { status: ProfileStatus.PUBLISHED }),
-    );
-    if (!profile) {
-      return { error: PROFILE_UNAVAILABLE_ERROR };
+    if (profileId) {
+      // it may have been unpublished since the visitor opened it
+      const profile = await withProfilesRepo(orgId, (repo) =>
+        repo.getById(profileId, { status: ProfileStatus.PUBLISHED }),
+      );
+      if (!profile) {
+        return { error: PROFILE_UNAVAILABLE_ERROR };
+      }
     }
 
     const recentCount = await withRequestsRepo(orgId, (repo) => repo.countFromLastHour());
@@ -89,7 +92,7 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
         email,
         company: company || null,
         note: note || null,
-        profileIds: [profileId],
+        profileIds: profileId ? [profileId] : [],
       }),
     );
   } catch {

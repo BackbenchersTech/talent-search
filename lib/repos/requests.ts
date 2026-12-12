@@ -30,11 +30,16 @@ export const createRequestsRepo = (orgId: string) => {
           .values({ ...values, orgId })
           .returning();
 
-        await tx
-          .insert(RequestProfiles)
-          .values(
-            profileIds.map((profileId) => ({ requestId: request.id, profileId, orgId })),
+        // Drizzle refuses to insert an empty list (a request with no profile)
+        if (profileIds.length > 0) {
+          await tx.insert(RequestProfiles).values(
+            profileIds.map((profileId) => ({
+              requestId: request.id,
+              profileId,
+              orgId,
+            })),
           );
+        }
 
         return request;
       }),
