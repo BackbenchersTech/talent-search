@@ -156,6 +156,70 @@ export const createProfilesRepo = (orgId: string) => {
 
       return profile;
     },
+    // Copies the profile's rate, summary, skills and experiences as a new draft on the
+    // same candidate; undefined when the source isn't one of that candidate's profiles.
+    // It lives here because Experiences has no organizationId: only the profile lookup
+    // checks that the source belongs to this org.
+    copy: async (
+      sourceId: string,
+      { candidateId, title }: { candidateId: string; title: string },
+    ) =>
+      await db.transaction(async (tx) => {
+        const [source] = await tx
+          .select()
+          .from(Profiles)
+          .where(
+            and(
+              baseFilter,
+              eq(Profiles.id, sourceId),
+              eq(Profiles.candidateId, candidateId),
+            ),
+          );
+
+        if (!source) {
+          return undefined;
+        }
+
+        const [profile] = await tx
+          .insert(Profiles)
+          .values({
+            candidateId,
+            title,
+            billRateMin: source.billRateMin,
+            billRateMax: source.billRateMax,
+            bio: source.bio,
+            skills: source.skills,
+            organizationId: orgId,
+          })
+          .returning();
+
+        const experiences = await tx
+          .select()
+          .from(Experiences)
+          .where(eq(Experiences.profileId, source.id));
+
+        if (experiences.length) {
+          await tx.insert(Experiences).values(
+            experiences.map((experience) => ({
+              profileId: profile.id,
+              title: experience.title,
+              company: experience.company,
+              startDate: experience.startDate,
+              endDate: experience.endDate,
+              isCurrent: experience.isCurrent,
+              description: experience.description,
+              locationText: experience.locationText,
+              city: experience.city,
+              state: experience.state,
+              country: experience.country,
+              locationType: experience.locationType,
+              source: experience.source,
+            })),
+          );
+        }
+
+        return profile;
+      }),
     update: async (
       id: string,
       values: Partial<{

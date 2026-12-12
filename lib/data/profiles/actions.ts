@@ -196,6 +196,38 @@ const getEditableProfile = async (profileUrlId: string) => {
   return existing;
 };
 
+export async function duplicateProfile(
+  profileUrlId: string,
+): Promise<{ profileId?: string; error?: string }> {
+  let candidateUrlId: string;
+  let duplicateProfileId: string;
+
+  try {
+    const existing = await getProfileForUpdate(profileUrlId);
+    if ('error' in existing) {
+      return existing;
+    }
+
+    const { candidateId, title } = existing.profile;
+
+    const duplicate = await withProfilesRepo(existing.orgId, (repo) =>
+      repo.copy(existing.profileId, { candidateId, title: `${title} (copy)` }),
+    );
+    if (!duplicate) {
+      return { error: 'Profile not found.' };
+    }
+
+    candidateUrlId = createCandidateId(candidateId);
+    duplicateProfileId = createProfileId(duplicate.id);
+  } catch {
+    return { error: 'Database error: Failed to duplicate profile.' };
+  }
+
+  revalidatePath(tenantRoutePattern(`/candidates/${candidateUrlId}`), 'page');
+
+  return { profileId: duplicateProfileId };
+}
+
 const BioSchema = z.string().max(MAX_BIO_LENGTH, {
   error: `Summary must be ${MAX_BIO_LENGTH} characters or fewer.`,
 });

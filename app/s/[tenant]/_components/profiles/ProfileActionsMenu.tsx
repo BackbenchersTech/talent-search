@@ -17,7 +17,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { deleteProfile, setProfileStatus } from '@/lib/data/profiles/actions';
+import {
+  deleteProfile,
+  duplicateProfile,
+  setProfileStatus,
+} from '@/lib/data/profiles/actions';
 import { Profile, ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useParams, useRouter } from 'next/navigation';
@@ -47,6 +51,22 @@ export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
       toast.success(successToast);
     });
   };
+
+  const handleDuplicate = () =>
+    run(async () => {
+      const result = await duplicateProfile(profile.id);
+
+      if (result.profileId) {
+        router.push(
+          tenantPath(
+            tenant,
+            `/candidates/${profile.candidateId}/profiles/${result.profileId}`,
+          ),
+        );
+      }
+
+      return result;
+    }, 'Profile duplicated');
 
   const handleArchive = () =>
     run(() => setProfileStatus(profile.id, ProfileStatus.ARCHIVED), 'Profile archived');
@@ -78,15 +98,17 @@ export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align='end'>
-          {profile.status !== ProfileStatus.ARCHIVED && (
-            <>
-              <DropdownMenuItem disabled={isPending} onSelect={handleArchive}>
-                Archive
-              </DropdownMenuItem>
+          <DropdownMenuItem disabled={isPending} onSelect={handleDuplicate}>
+            Duplicate
+          </DropdownMenuItem>
 
-              <DropdownMenuSeparator />
-            </>
+          {profile.status !== ProfileStatus.ARCHIVED && (
+            <DropdownMenuItem disabled={isPending} onSelect={handleArchive}>
+              Archive
+            </DropdownMenuItem>
           )}
+
+          <DropdownMenuSeparator />
 
           <DropdownMenuItem
             variant='destructive'
