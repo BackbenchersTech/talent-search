@@ -37,6 +37,8 @@ const FormSchema = z.object({
   title: z.string().trim().min(1, { error: 'Please enter a title.' }),
 });
 
+const COPY_SOURCE_NOT_FOUND = 'The profile to copy was not found.';
+
 export type State = {
   errors?: {
     title?: { errors?: string[] };
@@ -122,6 +124,12 @@ export async function createProfile(
 
   const { title } = validatedFields.data;
 
+  const copyFromUrlId = formData.get('copyFromProfileId')?.toString();
+  const copyFromId = copyFromUrlId ? decodeProfileId(copyFromUrlId) : undefined;
+  if (copyFromUrlId && !copyFromId) {
+    return { message: COPY_SOURCE_NOT_FOUND, success: false };
+  }
+
   let createdProfileId: string | undefined;
 
   try {
@@ -134,11 +142,22 @@ export async function createProfile(
       return { message: 'Candidate not found.', success: false };
     }
 
-    const profile = await withProfilesRepo(orgId, (repo) =>
-      repo.create({ candidateId, title }),
-    );
+    if (copyFromId) {
+      const copy = await withProfilesRepo(orgId, (repo) =>
+        repo.copy(copyFromId, { candidateId, title }),
+      );
+      if (!copy) {
+        return { message: COPY_SOURCE_NOT_FOUND, success: false };
+      }
 
-    createdProfileId = createProfileId(profile.id);
+      createdProfileId = createProfileId(copy.id);
+    } else {
+      const profile = await withProfilesRepo(orgId, (repo) =>
+        repo.create({ candidateId, title }),
+      );
+
+      createdProfileId = createProfileId(profile.id);
+    }
   } catch {
     return {
       message: 'Database error: Failed to create profile.',

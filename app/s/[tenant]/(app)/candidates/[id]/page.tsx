@@ -118,7 +118,9 @@ const CandidateDetailPage = async (props: {
               showStatus
             />
           ))}
-          <AddProfileCard />
+          <AddProfileCard
+            profiles={jobProfiles.map(({ id, title, status }) => ({ id, title, status }))}
+          />
         </ProfileGrid>
       </section>
     </PageContainer>

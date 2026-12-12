@@ -1,12 +1,18 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { ProfileOption } from '@/lib/data/profiles/profileTypes';
 import { cn } from '@/lib/utils/cn';
 import { ArrowUpTrayIcon } from '@heroicons/react/24/outline';
 import { useRef, useState } from 'react';
 import { CreateProfileDialog } from './CreateProfileDialog';
 
-export const AddProfileCard = () => {
+interface AddProfileCardProps {
+  /** The candidate's existing profiles, offered as a starting point for a new one. */
+  profiles: ProfileOption[];
+}
+
+export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -56,7 +62,7 @@ export const AddProfileCard = () => {
             Upload
           </Button>
 
-          <CreateProfileDialog>
+          <CreateProfileDialog profiles={profiles}>
             <button
               type='button'
               className='cursor-pointer text-sm text-gray-600 underline-offset-2 transition-colors hover:text-gray-900 hover:underline'

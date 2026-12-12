@@ -13,6 +13,12 @@ export const ProfileStatus = {
 } as const;
 export type ProfileStatus = keyof typeof ProfileStatus;
 
+export const PROFILE_STATUS_LABELS: Record<ProfileStatus, string> = {
+  DRAFT: 'Draft',
+  PUBLISHED: 'Published',
+  ARCHIVED: 'Archived',
+};
+
 export type Profile = {
   id: string;
   candidateId: string;
@@ -26,6 +32,8 @@ export type Profile = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+export type ProfileOption = Pick<Profile, 'id' | 'title' | 'status'>;
 
 export type ProfileWithCandidate = Profile & {
   candidate: ExploreCandidate;

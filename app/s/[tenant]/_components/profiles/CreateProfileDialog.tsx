@@ -1,37 +1,25 @@
 'use client';
 
-import { FormField, fieldId } from '@/app/s/[tenant]/_components/forms/FormField';
-import { Button } from '@/components/ui/button';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { createProfile, State } from '@/lib/data/profiles/actions';
+import { ProfileOption } from '@/lib/data/profiles/profileTypes';
 import { ReactNode } from 'react';
-import { useActionState } from 'react';
-import { useParams } from 'next/navigation';
+import { CreateProfileForm } from './CreateProfileForm';
 
 interface CreateProfileDialogProps {
   /** Element that opens the dialog (button, link, etc.). */
   children: ReactNode;
+  /** The candidate's existing profiles, offered as a starting point. */
+  profiles: ProfileOption[];
 }
 
-export const CreateProfileDialog = ({ children }: CreateProfileDialogProps) => {
-  const { tenant, id } = useParams<{ tenant: string; id: string }>();
-  const initialState: State = { message: null, errors: {} };
-  const createProfileBound = createProfile.bind(null, id, tenant);
-  const [state, formAction, isPending] = useActionState(createProfileBound, initialState);
-
-  // On success the action redirects to the new profile, which unmounts this
-  // dialog — no explicit close handling needed.
-
+export const CreateProfileDialog = ({ children, profiles }: CreateProfileDialogProps) => {
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
@@ -45,36 +33,7 @@ export const CreateProfileDialog = ({ children }: CreateProfileDialogProps) => {
           </DialogDescription>
         </DialogHeader>
 
-        <form action={formAction}>
-          <div className='grid gap-4'>
-            <FormField
-              name='title'
-              label='Title'
-              required
-              error={state.errors?.title?.errors?.[0]}
-            >
-              <Input
-                id={fieldId('title')}
-                name='title'
-                placeholder='Senior Backend Engineer'
-                defaultValue={state.fields?.title ?? ''}
-                disabled={isPending}
-                autoFocus={true}
-                aria-invalid={Boolean(state.errors?.title) || undefined}
-              />
-            </FormField>
-
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant='outline'>Cancel</Button>
-              </DialogClose>
-
-              <Button type='submit' disabled={isPending}>
-                Create
-              </Button>
-            </DialogFooter>
-          </div>
-        </form>
+        <CreateProfileForm profiles={profiles} />
       </DialogContent>
     </Dialog>
   );
