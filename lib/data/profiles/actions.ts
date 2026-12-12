@@ -14,9 +14,15 @@ import {
 } from '@/lib/data/candidates/locationAndAvailability';
 import { MAX_BIO_LENGTH, ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
-import { getFullProfileDetails, getProfilesPage, ProfilesPage } from './profileData';
+import {
+  getFullProfileDetails,
+  getProfilesPage,
+  getPublishedProfilesByIds,
+  ProfilesPage,
+} from './profileData';
 import { getMissingPublishRequirements } from './publishRules';
-import { EXPLORE_PAGE_SIZE } from './profileTypes';
+import { EXPLORE_PAGE_SIZE, ProfileWithCandidate } from './profileTypes';
+import { MAX_REQUEST_PROFILES } from '@/lib/data/requests/requestTypes';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
@@ -57,6 +63,34 @@ export async function loadMoreProfiles(
   }
 
   return getProfilesPage(orgId, { cursor, limit });
+}
+
+// Public: the cards for a visitor's shortlist, which lives in their browser. Ids that
+// aren't valid, aren't published any more or belong to another agency are left out.
+export async function loadShortlistProfiles(
+  profileUrlIds: string[],
+): Promise<ProfileWithCandidate[]> {
+  const tenant = (await headers()).get(TENANT_HEADER);
+  const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
+
+  if (!orgId) {
+    notFound();
+  }
+
+  const profileIds = [
+    ...new Set(
+      profileUrlIds
+        .slice(0, MAX_REQUEST_PROFILES)
+        .map(decodeProfileId)
+        .filter((id): id is string => !!id),
+    ),
+  ];
+  const rows = await getPublishedProfilesByIds(orgId, profileIds);
+
+  // in the order the visitor shortlisted them
+  return profileIds.flatMap(
+    (id) => rows.find((row) => row.id === createProfileId(id)) ?? [],
+  );
 }
 
 export async function createProfile(

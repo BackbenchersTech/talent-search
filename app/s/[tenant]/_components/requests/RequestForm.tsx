@@ -12,12 +12,17 @@ import {
 } from '@/lib/data/requests/actions';
 import { REQUEST_MAX_LENGTHS } from '@/lib/data/requests/requestTypes';
 import { useState, useTransition } from 'react';
-import { toast } from 'sonner';
+
+export interface SentRequest {
+  email: string;
+  // profiles that couldn't be found, so weren't included
+  unavailableCount: number;
+}
 
 interface RequestFormProps {
-  profileId?: string;
+  profileIds?: string[];
   notePlaceholder: string;
-  onSuccess: () => void;
+  onSuccess: (sent: SentRequest) => void;
 }
 
 /**
@@ -26,12 +31,11 @@ interface RequestFormProps {
  * form after an action, so a failed send would clear what the visitor typed.
  */
 export const RequestForm = ({
-  profileId,
+  profileIds,
   notePlaceholder,
   onSuccess,
 }: RequestFormProps) => {
-  const [draft, setDraft] = useState<RequestInput>({
-    profileId,
+  const [draft, setDraft] = useState<Omit<RequestInput, 'profileIds'>>({
     name: '',
     email: '',
     company: '',
@@ -45,20 +49,24 @@ export const RequestForm = ({
     setResult({});
 
     startTransition(async () => {
-      try {
-        const sent = await createRequest(draft);
+      let sent: CreateRequestResult;
 
-        if (sent.errors || sent.error) {
-          setResult(sent);
-          return;
-        }
+      try {
+        sent = await createRequest({ ...draft, profileIds });
       } catch {
         setResult({ error: 'Something went wrong. Please try again.' });
         return;
       }
 
-      toast.success('Request sent');
-      onSuccess();
+      if (sent.errors || sent.error) {
+        setResult(sent);
+        return;
+      }
+
+      onSuccess({
+        email: draft.email.trim(),
+        unavailableCount: sent.unavailableCount ?? 0,
+      });
     });
   };
 

@@ -1,6 +1,10 @@
 'use client';
 
-import { RequestForm } from '@/app/s/[tenant]/_components/requests/RequestForm';
+import {
+  RequestForm,
+  SentRequest,
+} from '@/app/s/[tenant]/_components/requests/RequestForm';
+import { RequestSent } from '@/app/s/[tenant]/_components/requests/RequestSent';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -27,9 +31,16 @@ export const RequestInterviewDialog = ({
   className?: string;
 }) => {
   const [open, setOpen] = useState(false);
+  const [sent, setSent] = useState<SentRequest | null>(null);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setSent(null);
+      }}
+    >
       <DialogTrigger asChild>
         <Button className={className}>
           <EnvelopeIcon className='size-4' />
@@ -38,18 +49,24 @@ export const RequestInterviewDialog = ({
       </DialogTrigger>
 
       <DialogContent className='sm:max-w-[425px]'>
-        <DialogHeader>
-          <DialogTitle>{TITLE}</DialogTitle>
-          <DialogDescription>
-            {title} · Ref: {refCode}
-          </DialogDescription>
-        </DialogHeader>
+        {sent ? (
+          <RequestSent {...sent} />
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>{TITLE}</DialogTitle>
+              <DialogDescription>
+                {title} · Ref: {refCode}
+              </DialogDescription>
+            </DialogHeader>
 
-        <RequestForm
-          profileId={profileId}
-          notePlaceholder='Share any details about the role and hiring timeline'
-          onSuccess={() => setOpen(false)}
-        />
+            <RequestForm
+              profileIds={[profileId]}
+              notePlaceholder='Share any details about the role and hiring timeline'
+              onSuccess={setSent}
+            />
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

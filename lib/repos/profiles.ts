@@ -84,6 +84,31 @@ export const createProfilesRepo = (orgId: string) => {
             : null,
       };
     },
+    // Any status: which of these profiles exist in this agency.
+    getExistingIds: async (ids: string[]) =>
+      ids.length
+        ? (
+            await db
+              .select({ id: Profiles.id })
+              .from(Profiles)
+              .where(and(baseFilter, inArray(Profiles.id, ids)))
+          ).map((row) => row.id)
+        : [],
+    // Used in public page, only lists published profiles.
+    getPublishedWithCandidateByIds: async (ids: string[]) =>
+      ids.length
+        ? await db
+            .select(withCandidateColumns)
+            .from(Profiles)
+            .leftJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
+            .where(
+              and(
+                baseFilter,
+                eq(Profiles.status, ProfileStatus.PUBLISHED),
+                inArray(Profiles.id, ids),
+              ),
+            )
+        : [],
     countAll: async () => {
       const [{ total }] = await db
         .select({ total: count() })
