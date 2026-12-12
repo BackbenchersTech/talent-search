@@ -22,16 +22,19 @@ export type CandidatesPage = {
   totalPages: number;
 };
 
-const attachProfiles = async (
+const attachProfilesAndSdrs = async (
   orgId: string,
   candidates: Candidate[],
   searchTerms: string[],
 ) => {
   // profiles are fetched only for the candidates on this page
   const rawCandidateIds = candidates.map((c) => decodeCandidateId(c.id)!);
-  const profileRows = await withProfilesRepo(orgId, (repo) =>
-    repo.getByCandidateIds(rawCandidateIds),
-  );
+  const [profileRows, sdrRows] = await Promise.all([
+    withProfilesRepo(orgId, (repo) => repo.getByCandidateIds(rawCandidateIds)),
+    withCandidateSdrsRepo(orgId, (repo) =>
+      repo.getWithUsersByCandidateIds(rawCandidateIds),
+    ),
+  ]);
 
   const profilesByCandidateId = new Map<string, CandidateProfileSummary[]>();
   for (const { id, candidateId, title } of profileRows) {
@@ -40,6 +43,10 @@ const attachProfiles = async (
     profilesByCandidateId.set(candidateId, profileSummaries);
   }
 
+  const sdrLabelByCandidateId = new Map(
+    sdrRows.map(({ candidateId, name, email }) => [candidateId, name || email]),
+  );
+
   return candidates.map<CandidateWithProfiles>((candidate) => ({
     ...candidate,
     profiles: sortProfilesBySearchMatch(
@@ -47,6 +54,7 @@ const attachProfiles = async (
       candidate,
       searchTerms,
     ),
+    sdrLabel: sdrLabelByCandidateId.get(decodeCandidateId(candidate.id)!),
   }));
 };
 
@@ -81,7 +89,7 @@ export const getCandidatesWithProfilesPage = async (
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return {
-    rows: await attachProfiles(orgId, candidates, searchTerms),
+    rows: await attachProfilesAndSdrs(orgId, candidates, searchTerms),
     total,
     page,
     totalPages,

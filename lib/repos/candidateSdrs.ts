@@ -1,6 +1,6 @@
 import { db } from '@/lib/db/client';
-import { CandidateSdrs } from '@/lib/db/schema';
-import { and, eq } from 'drizzle-orm';
+import { CandidateSdrs, Users } from '@/lib/db/schema';
+import { and, eq, inArray } from 'drizzle-orm';
 
 const createCandidateSdrsRepo = (orgId: string) => {
   const baseFilter = eq(CandidateSdrs.orgId, orgId);
@@ -17,6 +17,18 @@ const createCandidateSdrsRepo = (orgId: string) => {
 
       return sdr?.userId ?? null;
     },
+    getWithUsersByCandidateIds: async (candidateIds: string[]) =>
+      candidateIds.length
+        ? await db
+            .select({
+              candidateId: CandidateSdrs.candidateId,
+              name: Users.name,
+              email: Users.email,
+            })
+            .from(CandidateSdrs)
+            .innerJoin(Users, eq(CandidateSdrs.userId, Users.id))
+            .where(and(baseFilter, inArray(CandidateSdrs.candidateId, candidateIds)))
+        : [],
     set: async (candidateId: string, userId: string) => {
       await db
         .insert(CandidateSdrs)

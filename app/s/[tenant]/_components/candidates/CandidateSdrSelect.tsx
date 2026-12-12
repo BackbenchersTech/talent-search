@@ -30,13 +30,13 @@ export const CandidateSdrSelect = ({ sdr }: { sdr: CandidateSdr }) => {
         return;
       }
 
-      toast.success('SDR updated');
+      toast.success('Assignment updated');
     });
   };
 
   return (
     <NativeSelect
-      aria-label='SDR'
+      aria-label='Assigned to'
       // reads as a value like its neighbors; the negative margins keep its text aligned
       className={cn(
         '-my-1 -ml-[9px] w-fit max-w-full',

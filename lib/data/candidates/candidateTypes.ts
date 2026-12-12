@@ -86,4 +86,5 @@ export type CandidateProfileSummary = Pick<Profile, 'id' | 'title' | 'refCode'>;
 
 export type CandidateWithProfiles = Candidate & {
   profiles: CandidateProfileSummary[];
+  sdrLabel?: string;
 };

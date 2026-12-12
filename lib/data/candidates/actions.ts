@@ -326,7 +326,7 @@ export async function updateCandidateSdr(
       sdrUserId ? repo.set(candidateId, sdrUserId) : repo.remove(candidateId),
     );
   } catch {
-    return { error: 'Failed to update the SDR.' };
+    return { error: 'Failed to update the assignment.' };
   }
 
   revalidateCandidateRoutes();

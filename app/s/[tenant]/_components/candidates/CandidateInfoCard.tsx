@@ -123,7 +123,7 @@ export const CandidateInfoCard = ({
 
         <InfoItem
           icon={UserIcon}
-          label='SDR'
+          label='Assigned to'
           className='mt-3 border-t border-gray-200 pt-3'
         >
           <CandidateSdrSelect sdr={sdr} />

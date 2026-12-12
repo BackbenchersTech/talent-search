@@ -132,6 +132,19 @@ export const getCandidatesTableColumns = (
     },
   },
   {
+    id: 'sdr',
+    header: 'Assigned to',
+    cell: ({ row }) => {
+      const { sdrLabel } = row.original;
+
+      return sdrLabel ? (
+        <span>{sdrLabel}</span>
+      ) : (
+        <span className='text-gray-400'>-</span>
+      );
+    },
+  },
+  {
     id: 'createdOn',
     header: () => (
       <SortHeader
