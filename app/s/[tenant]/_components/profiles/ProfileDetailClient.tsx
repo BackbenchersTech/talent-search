@@ -13,11 +13,11 @@ import { ReactNode } from 'react';
 import { ProfileDetailContent } from './ProfileDetailContent';
 import { ProfileHeader } from './ProfileHeader';
 
+// top-14 matches the height of the public header (h-14 in the (public) layout), so the
+// header's buttons stay visible and clickable while the panel is open.
 const Panel = ({ children, footer }: { children: ReactNode; footer?: ReactNode }) => (
-  <aside className='fixed top-0 right-0 z-30 flex h-full w-full flex-col bg-white lg:w-1/2'>
-    <div className='min-h-0 flex-1 overflow-y-auto px-8 pt-16 pb-6 sm:pt-5'>
-      {children}
-    </div>
+  <aside className='fixed top-14 right-0 bottom-0 z-30 flex w-full flex-col bg-white lg:w-1/2'>
+    <div className='min-h-0 flex-1 overflow-y-auto px-8 pt-5 pb-6'>{children}</div>
 
     {footer && <div className='shrink-0 border-t px-8 py-4'>{footer}</div>}
   </aside>
