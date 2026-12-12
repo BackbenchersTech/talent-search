@@ -1,6 +1,7 @@
 'use client';
 
 import { NotFoundState } from '@/app/s/[tenant]/_components/NotFoundState';
+import { RequestInterviewDialog } from '@/app/s/[tenant]/_components/requests/RequestInterviewDialog';
 import { Button } from '@/components/ui/button';
 import { CandidateLocationAndAvailability } from '@/lib/data/candidates/candidateTypes';
 import { Education } from '@/lib/data/education/educationTypes';
@@ -12,9 +13,13 @@ import { ReactNode } from 'react';
 import { ProfileDetailContent } from './ProfileDetailContent';
 import { ProfileHeader } from './ProfileHeader';
 
-const Panel = ({ children }: { children: ReactNode }) => (
-  <aside className='fixed top-0 right-0 z-30 h-full w-full overflow-y-auto bg-white px-8 pt-16 sm:pt-5 lg:w-1/2'>
-    {children}
+const Panel = ({ children, footer }: { children: ReactNode; footer?: ReactNode }) => (
+  <aside className='fixed top-0 right-0 z-30 flex h-full w-full flex-col bg-white lg:w-1/2'>
+    <div className='min-h-0 flex-1 overflow-y-auto px-8 pt-16 pb-6 sm:pt-5'>
+      {children}
+    </div>
+
+    {footer && <div className='shrink-0 border-t px-8 py-4'>{footer}</div>}
   </aside>
 );
 
@@ -60,7 +65,21 @@ export const ProfileDetailClient = ({
   }
 
   return (
-    <Panel>
+    <Panel
+      footer={
+        <div className='flex items-center gap-3'>
+          <RequestInterviewDialog
+            className='flex-1'
+            profileId={profile.id}
+            title={profile.title}
+            refCode={profile.refCode}
+          />
+          <Button variant='outline'>
+            <PlusIcon className='size-4' /> Shortlist
+          </Button>
+        </div>
+      }
+    >
       <div className='flex items-center'>
         <Button
           variant='ghost'
@@ -73,16 +92,7 @@ export const ProfileDetailClient = ({
 
       <article>
         <div className='lg:pt-8'>
-          <ProfileHeader
-            profile={profile}
-            candidate={candidate}
-            hideStatus
-            actions={
-              <Button>
-                <PlusIcon className='size-4' /> Shortlist
-              </Button>
-            }
-          />
+          <ProfileHeader profile={profile} candidate={candidate} hideStatus />
         </div>
 
         <ProfileDetailContent
