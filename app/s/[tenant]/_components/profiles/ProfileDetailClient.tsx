@@ -2,12 +2,13 @@
 
 import { NotFoundState } from '@/app/s/[tenant]/_components/NotFoundState';
 import { RequestInterviewDialog } from '@/app/s/[tenant]/_components/requests/RequestInterviewDialog';
+import { ShortlistToggleButton } from '@/app/s/[tenant]/_components/shortlist/ShortlistToggleButton';
 import { Button } from '@/components/ui/button';
 import { CandidateLocationAndAvailability } from '@/lib/data/candidates/candidateTypes';
 import { Education } from '@/lib/data/education/educationTypes';
 import { Experience } from '@/lib/data/experiences/experienceTypes';
 import { Profile } from '@/lib/data/profiles/profileTypes';
-import { ChevronDoubleRightIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { ChevronDoubleRightIcon } from '@heroicons/react/24/outline';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ReactNode } from 'react';
 import { ProfileDetailContent } from './ProfileDetailContent';
@@ -74,9 +75,7 @@ export const ProfileDetailClient = ({
             title={profile.title}
             refCode={profile.refCode}
           />
-          <Button variant='outline'>
-            <PlusIcon className='size-4' /> Shortlist
-          </Button>
+          <ShortlistToggleButton profileId={profile.id} />
         </div>
       }
     >

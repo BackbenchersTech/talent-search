@@ -1,4 +1,6 @@
 import { ContactUsDialog } from '@/app/s/[tenant]/_components/requests/ContactUsDialog';
+import { ShortlistButton } from '@/app/s/[tenant]/_components/shortlist/ShortlistButton';
+import { ShortlistProvider } from '@/app/s/[tenant]/_components/shortlist/ShortlistProvider';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { tenantPath } from '@/lib/tenancy/paths';
@@ -15,22 +17,26 @@ const PublicLayout = async ({
 
   return (
     <>
-      <div className='flex h-full flex-col'>
-        <header className='flex h-14 shrink-0 items-center justify-end gap-6 border-b px-6'>
-          <Link
-            href={tenantPath(tenant, '/home')}
-            className='text-sm font-semibold text-black hover:text-indigo-600 hover:underline'
-          >
-            Sign in
-          </Link>
+      <ShortlistProvider tenant={tenant}>
+        <div className='flex h-full flex-col'>
+          <header className='flex h-14 shrink-0 items-center justify-end gap-4 border-b px-6 sm:gap-6'>
+            <Link
+              href={tenantPath(tenant, '/home')}
+              className='text-sm font-semibold text-black hover:text-indigo-600 hover:underline'
+            >
+              Sign in
+            </Link>
 
-          <ContactUsDialog>
-            <Button>Contact us</Button>
-          </ContactUsDialog>
-        </header>
+            <ShortlistButton />
 
-        <main className='no-scrollbar min-h-0 flex-1 overflow-auto'>{children}</main>
-      </div>
+            <ContactUsDialog>
+              <Button>Contact us</Button>
+            </ContactUsDialog>
+          </header>
+
+          <main className='no-scrollbar min-h-0 flex-1 overflow-auto'>{children}</main>
+        </div>
+      </ShortlistProvider>
 
       <Toaster />
     </>
