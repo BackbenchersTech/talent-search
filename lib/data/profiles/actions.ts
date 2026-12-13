@@ -50,6 +50,8 @@ const FormSchema = z.object({
 
 const COPY_SOURCE_NOT_FOUND = 'The profile to copy was not found.';
 
+const ADD_INACTIVE_CANDIDATE_ERROR = 'Activate the candidate before adding a profile.';
+
 export type State = {
   errors?: {
     title?: { errors?: string[] };
@@ -153,6 +155,10 @@ export async function createProfile(
       return { message: 'Candidate not found.', success: false };
     }
 
+    if (candidate.status !== CandidateStatus.ACTIVE) {
+      return { message: ADD_INACTIVE_CANDIDATE_ERROR, success: false };
+    }
+
     if (copyFromId) {
       const copy = await withProfilesRepo(orgId, (repo) =>
         repo.copy(copyFromId, { candidateId, title }),
@@ -226,6 +232,12 @@ const getEditableProfile = async (profileUrlId: string) => {
   return existing;
 };
 
+const isCandidateActive = async (orgId: string, candidateId: string) => {
+  const candidate = await withCandidatesRepo(orgId, (repo) => repo.getById(candidateId));
+
+  return candidate?.status === CandidateStatus.ACTIVE;
+};
+
 export async function duplicateProfile(
   profileUrlId: string,
 ): Promise<{ profileId?: string; error?: string }> {
@@ -239,6 +251,10 @@ export async function duplicateProfile(
     }
 
     const { candidateId, title } = existing.profile;
+
+    if (!(await isCandidateActive(existing.orgId, candidateId))) {
+      return { error: ADD_INACTIVE_CANDIDATE_ERROR };
+    }
 
     const duplicate = await withProfilesRepo(existing.orgId, (repo) =>
       repo.copy(existing.profileId, { candidateId, title: `${title} (copy)` }),
@@ -497,10 +513,7 @@ export async function setProfileStatus(
       status === ProfileStatus.DRAFT &&
       existing.profile.status === ProfileStatus.ARCHIVED
     ) {
-      const candidate = await withCandidatesRepo(existing.orgId, (repo) =>
-        repo.getById(existing.profile.candidateId),
-      );
-      if (candidate?.status !== CandidateStatus.ACTIVE) {
+      if (!(await isCandidateActive(existing.orgId, existing.profile.candidateId))) {
         revalidateProfileRoutes(profileUrlId);
         return { error: RESTORE_INACTIVE_CANDIDATE_ERROR };
       }
