@@ -2,7 +2,7 @@
 
 import { SharePageDialog } from '@/app/s/[tenant]/_components/sharePages/SharePageDialog';
 import { Button } from '@/components/ui/button';
-import { SharePageSettings } from '@/lib/data/sharePages/shareTypes';
+import { SharePageSettings } from '@/lib/data/sharePages/sharePageTypes';
 import { PencilIcon } from '@heroicons/react/24/outline';
 
 const EDIT_LABEL = 'Edit share page';

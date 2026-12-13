@@ -1,5 +1,5 @@
 import { slugify } from '@/lib/tenancy/slug';
-import { SHARE_SLUG_MAX_LENGTH, SHARE_SLUG_MIN_LENGTH } from './shareTypes';
+import { SHARE_SLUG_MAX_LENGTH, SHARE_SLUG_MIN_LENGTH } from './sharePageTypes';
 
 const SHARE_SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 

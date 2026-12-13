@@ -7,7 +7,7 @@ import {
   SHARE_ACCESS_LABELS,
   ShareAccess,
   SharePage,
-} from '@/lib/data/sharePages/shareTypes';
+} from '@/lib/data/sharePages/sharePageTypes';
 import { KeyIcon, LinkIcon, LockClosedIcon, UserIcon } from '@heroicons/react/24/outline';
 
 interface SharePageSettingsCardProps {

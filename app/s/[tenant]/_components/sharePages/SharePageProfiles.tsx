@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { removeSharePageProfile } from '@/lib/data/sharePages/actions';
-import { SharePageProfile } from '@/lib/data/sharePages/shareTypes';
+import { SharePageProfile } from '@/lib/data/sharePages/sharePageTypes';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
 

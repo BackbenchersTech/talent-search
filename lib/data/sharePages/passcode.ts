@@ -1,6 +1,6 @@
 import { randomInt, timingSafeEqual } from 'node:crypto';
-import { normalizePasscode } from './shareTransforms';
-import { PASSCODE_ALPHABET, PASSCODE_LENGTH } from './shareTypes';
+import { normalizePasscode } from './sharePageTransforms';
+import { PASSCODE_ALPHABET, PASSCODE_LENGTH } from './sharePageTypes';
 
 export const generatePasscode = () =>
   Array.from(

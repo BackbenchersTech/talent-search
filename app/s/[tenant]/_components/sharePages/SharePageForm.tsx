@@ -14,13 +14,16 @@ import {
   updateSharePage,
 } from '@/lib/data/sharePages/actions';
 import { sharePageAddressPrefix } from '@/lib/data/sharePages/shareAddress';
-import { getShareSlugError, slugifyShareTitle } from '@/lib/data/sharePages/shareSlug';
+import {
+  getShareSlugError,
+  slugifyShareTitle,
+} from '@/lib/data/sharePages/sharePageSlug';
 import {
   SHARE_ACCESS_LABELS,
   SHARE_TITLE_MAX_LENGTH,
   ShareAccess,
   SharePageSettings,
-} from '@/lib/data/sharePages/shareTypes';
+} from '@/lib/data/sharePages/sharePageTypes';
 import { tenantPath } from '@/lib/tenancy/paths';
 import { useParams, useRouter } from 'next/navigation';
 import { SubmitEvent, useState, useTransition } from 'react';

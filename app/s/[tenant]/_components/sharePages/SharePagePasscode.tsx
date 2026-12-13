@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { regenerateSharePagePasscode } from '@/lib/data/sharePages/actions';
-import { formatPasscode } from '@/lib/data/sharePages/shareTransforms';
+import { formatPasscode } from '@/lib/data/sharePages/sharePageTransforms';
 import { ArrowPathIcon, ClipboardIcon } from '@heroicons/react/24/outline';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';

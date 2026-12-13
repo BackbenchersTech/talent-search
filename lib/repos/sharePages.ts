@@ -1,6 +1,9 @@
 import { generatePasscode } from '@/lib/data/sharePages/passcode';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
-import { MAX_SHARE_PAGE_PROFILES, ShareAccess } from '@/lib/data/sharePages/shareTypes';
+import {
+  MAX_SHARE_PAGE_PROFILES,
+  ShareAccess,
+} from '@/lib/data/sharePages/sharePageTypes';
 import { db } from '@/lib/db/client';
 import {
   Candidates,

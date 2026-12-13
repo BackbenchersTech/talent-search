@@ -1,7 +1,7 @@
 import { PageContainer } from '@/app/s/[tenant]/_components/PageContainer';
 import { SharePagesTable } from '@/app/s/[tenant]/_components/sharePages/SharePagesTable';
 import { getAppContext } from '@/lib/auth/getAppContext';
-import { getSharePages } from '@/lib/data/sharePages/shareData';
+import { getSharePages } from '@/lib/data/sharePages/sharePageData';
 
 const SharePagesPage = async () => {
   const { orgId } = await getAppContext();

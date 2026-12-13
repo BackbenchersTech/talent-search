@@ -1,6 +1,9 @@
 'use client';
 
-import { SHARE_ACCESS_LABELS, SharePageListItem } from '@/lib/data/sharePages/shareTypes';
+import {
+  SHARE_ACCESS_LABELS,
+  SharePageListItem,
+} from '@/lib/data/sharePages/sharePageTypes';
 import { ColumnDef } from '@tanstack/react-table';
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {

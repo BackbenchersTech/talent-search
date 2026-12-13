@@ -7,9 +7,9 @@ import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { getShareSlugError } from './shareSlug';
-import { createSharePageId, decodeSharePageId } from './shareTransforms';
-import { SHARE_TITLE_MAX_LENGTH, ShareAccess } from './shareTypes';
+import { getShareSlugError } from './sharePageSlug';
+import { createSharePageId, decodeSharePageId } from './sharePageTransforms';
+import { SHARE_TITLE_MAX_LENGTH, ShareAccess } from './sharePageTypes';
 
 const SharePageSchema = z.object({
   title: z

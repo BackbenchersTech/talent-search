@@ -4,7 +4,7 @@ import { SharePageActionsMenu } from '@/app/s/[tenant]/_components/sharePages/Sh
 import { SharePageProfiles } from '@/app/s/[tenant]/_components/sharePages/SharePageProfiles';
 import { SharePageSettingsCard } from '@/app/s/[tenant]/_components/sharePages/SharePageSettingsCard';
 import { getAppContext } from '@/lib/auth/getAppContext';
-import { getSharePageWithProfiles } from '@/lib/data/sharePages/shareData';
+import { getSharePageWithProfiles } from '@/lib/data/sharePages/sharePageData';
 import { tenantPath } from '@/lib/tenancy/paths';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';

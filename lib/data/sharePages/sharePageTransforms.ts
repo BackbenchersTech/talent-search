@@ -8,7 +8,7 @@ import {
   SharePage,
   SharePageListItem,
   SharePageProfile,
-} from './shareTypes';
+} from './sharePageTypes';
 
 export const SHARE_PAGE_ID_PREFIX = 'page_';
 export const createSharePageId = (id: string) =>

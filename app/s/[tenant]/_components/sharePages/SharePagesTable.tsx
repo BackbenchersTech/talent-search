@@ -3,7 +3,7 @@
 import { DataTable } from '@/app/s/[tenant]/_components/candidates/DataTable';
 import { CreateSharePageButton } from '@/app/s/[tenant]/_components/sharePages/CreateSharePageButton';
 import { SHARE_PAGES_TABLE_COLUMNS } from '@/app/s/[tenant]/_components/sharePages/SharePagesTableColumns';
-import { SharePageListItem } from '@/lib/data/sharePages/shareTypes';
+import { SharePageListItem } from '@/lib/data/sharePages/sharePageTypes';
 import { tenantPath } from '@/lib/tenancy/paths';
 import { useParams, useRouter } from 'next/navigation';
 

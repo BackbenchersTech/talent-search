@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { SharePageSettings } from '@/lib/data/sharePages/shareTypes';
+import { SharePageSettings } from '@/lib/data/sharePages/sharePageTypes';
 import { ReactNode, useState } from 'react';
 
 const CREATE_DESCRIPTION =

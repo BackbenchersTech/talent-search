@@ -4,7 +4,7 @@ import {
   mapSharePageListRow,
   mapSharePageProfileRow,
   mapSharePageRowToSharePage,
-} from './shareTransforms';
+} from './sharePageTransforms';
 
 export const getSharePages = async (orgId: string) =>
   (await withSharePagesRepo(orgId, (repo) => repo.getAll())).map(mapSharePageListRow);
