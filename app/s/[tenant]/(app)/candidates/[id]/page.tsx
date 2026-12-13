@@ -98,8 +98,8 @@ const CandidateDetailPage = async (props: {
         <div>
           <CandidateActionsMenu
             candidate={candidate}
-            publishedProfiles={jobProfiles
-              .filter((p) => p.status === ProfileStatus.PUBLISHED)
+            profilesToArchive={jobProfiles
+              .filter((p) => p.status !== ProfileStatus.ARCHIVED)
               .map((p) => ({ id: p.id, title: p.title }))}
           />
         </div>

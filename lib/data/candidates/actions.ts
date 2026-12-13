@@ -279,7 +279,7 @@ export async function setCandidateStatus(
     return { error: 'Candidate not found.' };
   }
 
-  let unpublishedCount = 0;
+  let archivedCount = 0;
 
   try {
     const { orgId } = await getAppContext();
@@ -293,9 +293,9 @@ export async function setCandidateStatus(
     // Deactivating a candidate unpublishes their published profiles.
     if (status === CandidateStatus.INACTIVE) {
       const profileIds = await withProfilesRepo(orgId, (repo) =>
-        repo.unpublishByCandidateId(candidateId),
+        repo.archiveByCandidateId(candidateId),
       );
-      unpublishedCount = profileIds.length;
+      archivedCount = profileIds.length;
     }
   } catch {
     return { error: 'Failed to update candidate status.' };
@@ -304,7 +304,7 @@ export async function setCandidateStatus(
   revalidateCandidateRoutes();
   revalidatePath(tenantRoutePattern('/candidates/[id]/profiles/[profileId]'), 'page');
 
-  if (unpublishedCount) {
+  if (archivedCount) {
     revalidatePath(tenantRoutePattern(), 'page');
   }
 

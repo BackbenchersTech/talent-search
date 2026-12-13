@@ -28,12 +28,12 @@ import { tenantPath } from '@/lib/tenancy/paths';
 
 interface CandidateActionsMenuProps {
   candidate: Candidate;
-  publishedProfiles: { id: string; title: string }[];
+  profilesToArchive: { id: string; title: string }[];
 }
 
 export const CandidateActionsMenu = ({
   candidate,
-  publishedProfiles,
+  profilesToArchive,
 }: CandidateActionsMenuProps) => {
   const router = useRouter();
   const { tenant } = useParams<{ tenant: string }>();
@@ -70,8 +70,8 @@ export const CandidateActionsMenu = ({
   const handleDeactivate = () =>
     run(
       () => setCandidateStatus(candidateId, nextStatus),
-      publishedProfiles.length
-        ? 'Candidate deactivated. Published profiles moved to draft.'
+      profilesToArchive.length
+        ? 'Candidate deactivated. Their profiles were archived.'
         : 'Candidate deactivated',
       () => setIsDeactivateOpen(false),
     );
@@ -155,14 +155,14 @@ export const CandidateActionsMenu = ({
           <DialogHeader>
             <DialogTitle>Deactivate candidate</DialogTitle>
             <DialogDescription>
-              Deactivating {firstName} {lastName} unpublishes any published profiles,
-              moving them back to draft.
+              Deactivating {firstName} {lastName} archives all of their profiles. Any that
+              are published come off the public page.
             </DialogDescription>
           </DialogHeader>
 
-          {publishedProfiles.length > 0 && (
+          {profilesToArchive.length > 0 && (
             <div className='flex flex-col gap-1'>
-              {publishedProfiles.map((profile) => (
+              {profilesToArchive.map((profile) => (
                 <Link
                   key={profile.id}
                   href={tenantPath(

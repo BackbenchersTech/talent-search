@@ -5,7 +5,18 @@ import {
 } from '@/lib/data/profiles/profileTransforms';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { Candidates, Experiences, Profiles, SharePageProfiles } from '@/lib/db/schema';
-import { and, asc, count, desc, eq, getTableColumns, inArray, lt, or } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  lt,
+  ne,
+  or,
+} from 'drizzle-orm';
 
 type GetAllOptions = {
   limit?: number;
@@ -268,16 +279,16 @@ export const createProfilesRepo = (orgId: string) => {
     // Deactivating a candidate pulls their published profiles from the public page and
     // from every share page; returns the ids so callers can revalidate those profile
     // routes.
-    unpublishByCandidateId: async (candidateId: string) =>
+    archiveByCandidateId: async (candidateId: string) =>
       await db.transaction(async (tx) => {
         const rows = await tx
           .update(Profiles)
-          .set({ status: ProfileStatus.DRAFT })
+          .set({ status: ProfileStatus.ARCHIVED })
           .where(
             and(
               baseFilter,
               eq(Profiles.candidateId, candidateId),
-              eq(Profiles.status, ProfileStatus.PUBLISHED),
+              ne(Profiles.status, ProfileStatus.ARCHIVED),
             ),
           )
           .returning({ id: Profiles.id });
