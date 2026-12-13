@@ -26,7 +26,7 @@ export const createNavItems = (tenant: string): NavItem[] => [
   { key: NavKeys.ANALYTICS, label: 'Analytics', href: tenantPath(tenant, '/analytics') },
   {
     key: NavKeys.SHARE_PAGES,
-    label: 'Share pages',
+    label: 'Share Pages',
     href: tenantPath(tenant, '/share-pages'),
   },
 ];
