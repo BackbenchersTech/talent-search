@@ -2,9 +2,9 @@ import { SharePages } from '@/lib/db/schema';
 import { encodeUUID } from '@/lib/utils/base62';
 import { createUrlIdDecoder } from '@/lib/utils/createUrlIdDecoder';
 import { InferSelectModel } from 'drizzle-orm';
-import { PASSCODE_LENGTH, SharePage } from './shareTypes';
+import { PASSCODE_LENGTH, SharePage, SharePageListItem } from './shareTypes';
 
-export const SHARE_PAGE_ID_PREFIX = 'share_';
+export const SHARE_PAGE_ID_PREFIX = 'page_';
 export const createSharePageId = (id: string) =>
   `${SHARE_PAGE_ID_PREFIX}${encodeUUID(id)}`;
 export const decodeSharePageId = createUrlIdDecoder(SHARE_PAGE_ID_PREFIX);
@@ -27,4 +27,25 @@ export const mapSharePageRowToSharePage = (
   passcode: row.passcode ?? undefined,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
+});
+
+export const mapSharePageListRow = ({
+  page,
+  profileCount,
+  creatorName,
+  creatorEmail,
+}: {
+  page: InferSelectModel<typeof SharePages>;
+  profileCount: number;
+  creatorName: string | null;
+  creatorEmail: string | null;
+}): SharePageListItem => ({
+  id: createSharePageId(page.id),
+  title: page.title,
+  slug: page.slug,
+  showCandidateNames: page.showCandidateNames,
+  access: page.access,
+  updatedAt: page.updatedAt,
+  profileCount,
+  creatorLabel: creatorName || creatorEmail || undefined,
 });

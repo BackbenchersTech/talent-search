@@ -29,3 +29,8 @@ export type SharePage = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+export type SharePageListItem = Omit<SharePage, 'passcode' | 'createdAt'> & {
+  profileCount: number;
+  creatorLabel?: string;
+};
