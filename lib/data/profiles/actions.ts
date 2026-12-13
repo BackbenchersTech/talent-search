@@ -18,6 +18,7 @@ import {
   ProfileStatus,
 } from '@/lib/data/profiles/profileTypes';
 import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
+import { CandidateStatus } from '@/lib/data/candidates/candidateTypes';
 import {
   getFullProfileDetails,
   getProfilesPage,
@@ -479,6 +480,9 @@ export async function updateProfileDetails(
   return {};
 }
 
+const RESTORE_INACTIVE_CANDIDATE_ERROR =
+  'Activate the candidate before restoring this profile.';
+
 export async function setProfileStatus(
   profileUrlId: string,
   status: ProfileStatus,
@@ -487,6 +491,19 @@ export async function setProfileStatus(
     const existing = await getProfileForUpdate(profileUrlId);
     if ('error' in existing) {
       return existing;
+    }
+
+    if (
+      status === ProfileStatus.DRAFT &&
+      existing.profile.status === ProfileStatus.ARCHIVED
+    ) {
+      const candidate = await withCandidatesRepo(existing.orgId, (repo) =>
+        repo.getById(existing.profile.candidateId),
+      );
+      if (candidate?.status !== CandidateStatus.ACTIVE) {
+        revalidateProfileRoutes(profileUrlId);
+        return { error: RESTORE_INACTIVE_CANDIDATE_ERROR };
+      }
     }
 
     if (status === ProfileStatus.PUBLISHED) {
