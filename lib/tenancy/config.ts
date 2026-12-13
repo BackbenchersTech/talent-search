@@ -41,6 +41,7 @@ export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
   'qa',
   'test',
   'demo',
+  'share',
   // content
   'blog',
   'careers',
