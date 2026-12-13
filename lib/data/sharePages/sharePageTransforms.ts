@@ -1,3 +1,4 @@
+import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { createProfileId, createRefCode } from '@/lib/data/profiles/profileTransforms';
 import { SharePages } from '@/lib/db/schema';
 import { encodeUUID } from '@/lib/utils/base62';
@@ -37,16 +38,19 @@ export const mapSharePageRowToSharePage = (
 
 export const mapSharePageProfileRow = ({
   id,
+  candidateId,
   title,
   firstName,
   lastName,
 }: {
   id: string;
+  candidateId: string;
   title: string;
   firstName: string;
   lastName: string;
 }): SharePageProfile => ({
   id: createProfileId(id),
+  candidateId: createCandidateId(candidateId),
   title,
   refCode: createRefCode(id),
   candidateName: `${firstName} ${lastName}`,

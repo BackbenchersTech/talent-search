@@ -8,8 +8,14 @@ import { tenantRoutePattern } from '@/lib/tenancy/paths';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getShareSlugError } from './sharePageSlug';
+import { searchSelectableProfiles } from './sharePageData';
 import { createSharePageId, decodeSharePageId } from './sharePageTransforms';
-import { SHARE_TITLE_MAX_LENGTH, ShareAccess } from './sharePageTypes';
+import {
+  SelectableSharePageProfilesPage,
+  MAX_SHARE_PAGE_PROFILES,
+  SHARE_TITLE_MAX_LENGTH,
+  ShareAccess,
+} from './sharePageTypes';
 
 const SharePageSchema = z.object({
   title: z
@@ -159,6 +165,72 @@ export async function deleteSharePage(
   revalidateSharePageRoutes();
 
   return {};
+}
+
+export async function searchSharePageProfiles(
+  sharePageUrlId: string,
+  search: string,
+  offset: number,
+): Promise<SelectableSharePageProfilesPage | { error: string }> {
+  const { orgId } = await getAppContext();
+
+  try {
+    const page = await searchSelectableProfiles(orgId, sharePageUrlId, {
+      search,
+      offset: Math.max(0, Math.trunc(offset) || 0),
+    });
+
+    return page ?? { error: PAGE_NOT_FOUND_ERROR };
+  } catch {
+    return { error: 'Database error: Failed to load the profiles.' };
+  }
+}
+
+export async function updateSharePageProfiles(
+  sharePageUrlId: string,
+  { add, remove }: { add: string[]; remove: string[] },
+): Promise<{ added: number; removed: number; skipped: number } | { error: string }> {
+  const sharePageId = decodeSharePageId(sharePageUrlId);
+  if (!sharePageId) {
+    return { error: PAGE_NOT_FOUND_ERROR };
+  }
+
+  // anything over the page limit is refused whatever it contains, so the rest is not read
+  const requested = add.slice(0, MAX_SHARE_PAGE_PROFILES + 1);
+  const addIds = requested
+    .map(decodeProfileId)
+    .filter((profileId): profileId is string => !!profileId);
+  const removeIds = remove
+    .slice(0, MAX_SHARE_PAGE_PROFILES)
+    .map(decodeProfileId)
+    .filter((profileId): profileId is string => !!profileId);
+
+  const { orgId } = await getAppContext();
+
+  try {
+    const result = await withSharePagesRepo(orgId, (repo) =>
+      repo.updateProfiles(sharePageId, { add: addIds, remove: removeIds }),
+    );
+
+    if ('error' in result) {
+      return {
+        error:
+          result.error === 'limit'
+            ? `A share page can have at most ${MAX_SHARE_PAGE_PROFILES} profiles.`
+            : PAGE_NOT_FOUND_ERROR,
+      };
+    }
+
+    revalidateSharePageRoutes();
+
+    return {
+      added: result.added,
+      removed: result.removed,
+      skipped: result.skipped + (requested.length - addIds.length),
+    };
+  } catch {
+    return { error: 'Database error: Failed to update the profiles.' };
+  }
 }
 
 export async function removeSharePageProfile(

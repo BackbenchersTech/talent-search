@@ -12,6 +12,7 @@ import {
   SharePages,
   Users,
 } from '@/lib/db/schema';
+import { matchesProfileTerms } from '@/lib/repos/profileSearch';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 type SharePageRow = typeof SharePages.$inferSelect;
@@ -65,6 +66,85 @@ export const createSharePagesRepo = (orgId: string) => {
     where ${SharePageProfiles.sharePageId} = ${SharePages.id}
   )`;
 
+  // Removals and additions are one change, so the limit counts what the page holds
+  // afterwards (swapping profiles on a full page works) and a refused change removes
+  // nothing.
+  const updateProfiles = async (
+    id: string,
+    { add, remove }: { add: string[]; remove: string[] },
+  ) =>
+    await db.transaction(async (tx) => {
+      const [page] = await tx
+        .select({ id: SharePages.id })
+        .from(SharePages)
+        .where(pageFilter(id))
+        .for('update');
+
+      if (!page) {
+        return { error: 'not_found' } as const;
+      }
+
+      const requested = [...new Set(add)];
+      const published = requested.length
+        ? (
+            await tx
+              .select({ id: Profiles.id })
+              .from(Profiles)
+              .where(
+                and(
+                  eq(Profiles.organizationId, orgId),
+                  eq(Profiles.status, ProfileStatus.PUBLISHED),
+                  inArray(Profiles.id, requested),
+                ),
+              )
+          ).map((row) => row.id)
+        : [];
+
+      const onPage = new Set(
+        (
+          await tx
+            .select({ profileId: SharePageProfiles.profileId })
+            .from(SharePageProfiles)
+            .where(eq(SharePageProfiles.sharePageId, id))
+        ).map((row) => row.profileId),
+      );
+
+      const toAdd = published.filter((profileId) => !onPage.has(profileId));
+      const toRemove = [...new Set(remove)].filter((profileId) => onPage.has(profileId));
+
+      if (onPage.size - toRemove.length + toAdd.length > MAX_SHARE_PAGE_PROFILES) {
+        return { error: 'limit' } as const;
+      }
+
+      if (toRemove.length) {
+        await tx
+          .delete(SharePageProfiles)
+          .where(
+            and(
+              eq(SharePageProfiles.orgId, orgId),
+              eq(SharePageProfiles.sharePageId, id),
+              inArray(SharePageProfiles.profileId, toRemove),
+            ),
+          );
+      }
+
+      if (toAdd.length) {
+        await tx
+          .insert(SharePageProfiles)
+          .values(toAdd.map((profileId) => ({ sharePageId: id, profileId, orgId })));
+      }
+
+      if (toRemove.length || toAdd.length) {
+        await touchPage(tx, id);
+      }
+
+      return {
+        added: toAdd.length,
+        removed: toRemove.length,
+        skipped: requested.length - published.length,
+      };
+    });
+
   return {
     getAll: async () =>
       await db
@@ -108,6 +188,7 @@ export const createSharePagesRepo = (orgId: string) => {
       await db
         .select({
           id: Profiles.id,
+          candidateId: Profiles.candidateId,
           title: Profiles.title,
           firstName: Candidates.firstName,
           lastName: Candidates.lastName,
@@ -125,6 +206,48 @@ export const createSharePagesRepo = (orgId: string) => {
           and(eq(SharePageProfiles.orgId, orgId), eq(SharePageProfiles.sharePageId, id)),
         )
         .orderBy(SharePageProfiles.addedAt, SharePageProfiles.profileId),
+    // Published profiles of the agency, by candidate name, with whether each is already
+    // on this page.
+    searchPublishedProfiles: async (
+      id: string,
+      {
+        searchTerms,
+        limit,
+        offset,
+      }: { searchTerms: string[]; limit: number; offset: number },
+    ) =>
+      await db
+        .select({
+          id: Profiles.id,
+          candidateId: Profiles.candidateId,
+          title: Profiles.title,
+          firstName: Candidates.firstName,
+          lastName: Candidates.lastName,
+          onPage: sql<boolean>`exists (
+            select 1
+            from ${SharePageProfiles}
+            where ${SharePageProfiles.orgId} = ${orgId}
+              and ${SharePageProfiles.sharePageId} = ${id}
+              and ${SharePageProfiles.profileId} = ${Profiles.id}
+          )`,
+        })
+        .from(Profiles)
+        .innerJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
+        .where(
+          and(
+            eq(Profiles.organizationId, orgId),
+            eq(Profiles.status, ProfileStatus.PUBLISHED),
+            matchesProfileTerms(searchTerms),
+          ),
+        )
+        .orderBy(
+          Candidates.firstName,
+          Candidates.lastName,
+          Profiles.createdAt,
+          Profiles.id,
+        )
+        .limit(limit)
+        .offset(offset),
     create: async ({ userId, ...values }: PageValues & { userId: string }) =>
       await catchSlugTaken(async () => {
         const [page] = await db
@@ -182,61 +305,12 @@ export const createSharePagesRepo = (orgId: string) => {
     delete: async (id: string) => {
       await db.delete(SharePages).where(pageFilter(id));
     },
+    updateProfiles,
     // Only published profiles of this agency are added; the others are counted as
     // skipped (profiles already on the page are neither). The page row is locked so two
     // requests can't both pass the limit check.
-    addProfiles: async (id: string, profileIds: string[]) =>
-      await db.transaction(async (tx) => {
-        const [page] = await tx
-          .select({ id: SharePages.id })
-          .from(SharePages)
-          .where(pageFilter(id))
-          .for('update');
-
-        if (!page) {
-          return { error: 'not_found' } as const;
-        }
-
-        const requested = [...new Set(profileIds)];
-        const published = requested.length
-          ? (
-              await tx
-                .select({ id: Profiles.id })
-                .from(Profiles)
-                .where(
-                  and(
-                    eq(Profiles.organizationId, orgId),
-                    eq(Profiles.status, ProfileStatus.PUBLISHED),
-                    inArray(Profiles.id, requested),
-                  ),
-                )
-            ).map((row) => row.id)
-          : [];
-
-        const onPage = new Set(
-          (
-            await tx
-              .select({ profileId: SharePageProfiles.profileId })
-              .from(SharePageProfiles)
-              .where(eq(SharePageProfiles.sharePageId, id))
-          ).map((row) => row.profileId),
-        );
-
-        const toAdd = published.filter((profileId) => !onPage.has(profileId));
-
-        if (onPage.size + toAdd.length > MAX_SHARE_PAGE_PROFILES) {
-          return { error: 'limit' } as const;
-        }
-
-        if (toAdd.length) {
-          await tx
-            .insert(SharePageProfiles)
-            .values(toAdd.map((profileId) => ({ sharePageId: id, profileId, orgId })));
-          await touchPage(tx, id);
-        }
-
-        return { added: toAdd.length, skipped: requested.length - published.length };
-      }),
+    addProfiles: (id: string, profileIds: string[]) =>
+      updateProfiles(id, { add: profileIds, remove: [] }),
     removeProfile: async (id: string, profileId: string) => {
       await db.transaction(async (tx) => {
         const removed = await tx

@@ -1,8 +1,12 @@
 import { db } from '@/lib/db/client';
 import { CandidateSdrs, Candidates, Profiles } from '@/lib/db/schema';
-import { and, asc, count, desc, eq, exists, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, or } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
-import { isRefCode } from '@/lib/data/candidates/candidateSearch';
+import {
+  matchesName,
+  matchesProfileTerms,
+  toContainsPattern,
+} from '@/lib/repos/profileSearch';
 import {
   CANDIDATES_DEFAULT_SORT,
   CANDIDATES_SORT_COLUMN,
@@ -27,24 +31,14 @@ const SORT_COLUMNS: Record<CandidatesSortColumn, readonly PgColumn[]> = {
   [CANDIDATES_SORT_COLUMN.CREATED_AT]: [Candidates.createdAt],
 };
 
-const toContainsPattern = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
-
-// a ref code is the end of the profile id; only a whole code is matched against it
-const matchesRefCode = (term: string) =>
-  isRefCode(term) ? ilike(sql`${Profiles.id}::text`, `%${term}`) : undefined;
-
 // every term must match; those that rely on titles or ref codes have to match the same
 // profile
 const matchesSearch = (orgId: string, searchTerms: string[]) => {
   if (!searchTerms.length) return undefined;
 
-  const patterns = searchTerms.map(toContainsPattern);
-  const matchesName = (pattern: string) =>
-    or(ilike(Candidates.firstName, pattern), ilike(Candidates.lastName, pattern));
-
   return or(
     // candidates without profiles can still be found by name
-    and(...patterns.map(matchesName)),
+    and(...searchTerms.map((term) => matchesName(toContainsPattern(term)))),
     exists(
       db
         .select({ id: Profiles.id })
@@ -53,13 +47,7 @@ const matchesSearch = (orgId: string, searchTerms: string[]) => {
           and(
             eq(Profiles.organizationId, orgId),
             eq(Profiles.candidateId, Candidates.id),
-            ...patterns.map((pattern, index) =>
-              or(
-                matchesName(pattern),
-                ilike(Profiles.title, pattern),
-                matchesRefCode(searchTerms[index]),
-              ),
-            ),
+            matchesProfileTerms(searchTerms),
           ),
         ),
     ),

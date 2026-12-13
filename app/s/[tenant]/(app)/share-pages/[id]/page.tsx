@@ -1,5 +1,6 @@
 import { NotFoundState } from '@/app/s/[tenant]/_components/NotFoundState';
 import { PageContainer } from '@/app/s/[tenant]/_components/PageContainer';
+import { ManageSharePageProfilesButton } from '@/app/s/[tenant]/_components/sharePages/ManageSharePageProfilesButton';
 import { SharePageActionsMenu } from '@/app/s/[tenant]/_components/sharePages/SharePageActionsMenu';
 import { SharePageProfiles } from '@/app/s/[tenant]/_components/sharePages/SharePageProfiles';
 import { SharePageSettingsCard } from '@/app/s/[tenant]/_components/sharePages/SharePageSettingsCard';
@@ -50,12 +51,18 @@ const SharePageEditorPage = async (props: {
       <SharePageSettingsCard tenant={tenant} sharePage={page} className='mt-6' />
 
       <section>
-        <h2 className='mt-6 mb-3 text-lg font-medium'>
-          Profiles
-          <span className='ml-1 text-sm font-normal text-gray-500'>
-            · {profiles.length}
-          </span>
-        </h2>
+        <div className='mt-6 mb-3 flex min-h-9 items-center justify-between gap-4'>
+          <h2 className='text-lg font-medium'>
+            Profiles
+            <span className='ml-1 text-sm font-normal text-gray-500'>
+              · {profiles.length}
+            </span>
+          </h2>
+
+          {profiles.length > 0 && (
+            <ManageSharePageProfilesButton sharePageId={page.id} hasProfiles />
+          )}
+        </div>
 
         <SharePageProfiles sharePageId={page.id} profiles={profiles} />
       </section>

@@ -42,7 +42,18 @@ export type SharePageSettings = Pick<
 
 export type SharePageProfile = {
   id: string;
+  candidateId: string;
   title: string;
   refCode: string;
   candidateName: string;
+};
+
+export const SELECT_PROFILES_PAGE_SIZE = 20;
+export const SELECT_PROFILES_SEARCH_MAX_LENGTH = 100;
+
+export type SelectableSharePageProfile = SharePageProfile & { onPage: boolean };
+
+export type SelectableSharePageProfilesPage = {
+  profiles: SelectableSharePageProfile[];
+  hasMore: boolean;
 };
