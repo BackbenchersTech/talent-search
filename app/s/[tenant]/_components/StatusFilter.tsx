@@ -8,25 +8,26 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { CandidateStatus } from '@/lib/data/candidates/candidateTypes';
-import { parseCandidateStatus } from '@/app/s/[tenant]/_utils/candidateTable';
 import { ChevronDownIcon, XMarkIcon } from '@heroicons/react/24/outline';
 
-const STATUS_OPTIONS = Object.values(CandidateStatus);
-
-const toLabel = (status: CandidateStatus) =>
-  status.charAt(0) + status.slice(1).toLowerCase();
-
-interface CandidatesStatusFilterProps {
-  status?: CandidateStatus;
-  onStatusChange: (status: CandidateStatus | undefined) => void;
+export interface StatusFilterOption<T extends string> {
+  value: T;
+  label: string;
 }
 
-export const CandidatesStatusFilter = ({
+interface StatusFilterProps<T extends string> {
+  options: StatusFilterOption<T>[];
+  status?: T;
+  onStatusChange: (status: T | undefined) => void;
+}
+
+export const StatusFilter = <T extends string>({
+  options,
   status,
   onStatusChange,
-}: CandidatesStatusFilterProps) => {
+}: StatusFilterProps<T>) => {
   const isActive = status !== undefined;
+  const activeLabel = options.find((option) => option.value === status)?.label;
 
   return (
     <DropdownMenu>
@@ -35,7 +36,7 @@ export const CandidatesStatusFilter = ({
           variant={isActive ? 'secondary' : 'outline'}
           aria-label={
             isActive
-              ? `Status filter: ${toLabel(status)}, activate to clear`
+              ? `Status filter: ${activeLabel}, activate to clear`
               : 'Filter by status'
           }
         >
@@ -73,16 +74,20 @@ export const CandidatesStatusFilter = ({
         <DropdownMenuRadioGroup
           value={status}
           onValueChange={(next) =>
-            onStatusChange(next === status ? undefined : parseCandidateStatus(next))
+            onStatusChange(
+              next === status
+                ? undefined
+                : options.find((option) => option.value === next)?.value,
+            )
           }
         >
-          {STATUS_OPTIONS.map((option) => (
+          {options.map((option) => (
             <DropdownMenuRadioItem
-              key={option}
-              value={option}
-              aria-label={`Filter by ${toLabel(option).toLowerCase()}`}
+              key={option.value}
+              value={option.value}
+              aria-label={`Filter by ${option.label.toLowerCase()}`}
             >
-              {toLabel(option)}
+              {option.label}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

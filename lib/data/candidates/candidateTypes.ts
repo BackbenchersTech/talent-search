@@ -7,6 +7,11 @@ export const CandidateStatus = {
 } as const;
 export type CandidateStatus = keyof typeof CandidateStatus;
 
+export const CANDIDATE_STATUS_LABELS: Record<CandidateStatus, string> = {
+  ACTIVE: 'Active',
+  INACTIVE: 'Inactive',
+};
+
 export const CANDIDATES_SORT_COLUMN = {
   NAME: 'name',
   CREATED_AT: 'createdAt',

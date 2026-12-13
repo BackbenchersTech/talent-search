@@ -27,7 +27,7 @@ export type SharePageStatus = (typeof SharePageStatus)[keyof typeof SharePageSta
 
 export const SHARE_PAGE_STATUS_LABELS: Record<SharePageStatus, string> = {
   draft: 'Draft',
-  published: 'Published',
+  published: 'Live',
 };
 
 export type SharePage = {

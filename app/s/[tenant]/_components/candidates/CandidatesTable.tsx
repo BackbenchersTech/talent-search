@@ -2,13 +2,14 @@
 
 import { CandidatesEmptyState } from '@/app/s/[tenant]/_components/candidates/CandidatesEmptyState';
 import { CandidatesSearch } from '@/app/s/[tenant]/_components/candidates/CandidatesSearch';
-import { CandidatesStatusFilter } from '@/app/s/[tenant]/_components/candidates/CandidatesStatusFilter';
 import { getCandidatesTableColumns } from '@/app/s/[tenant]/_components/candidates/CandidatesTableColumns';
 import { CreateCandidateButtonAndDialog } from '@/app/s/[tenant]/_components/candidates/CreateCandidateButtonAndDialog';
 import { DataTable } from '@/app/s/[tenant]/_components/candidates/DataTable';
 import { TablePagination } from '@/app/s/[tenant]/_components/candidates/TablePagination';
+import { StatusFilter } from '@/app/s/[tenant]/_components/StatusFilter';
 import { CandidatesPage } from '@/lib/data/candidates/candidateData';
 import {
+  CANDIDATE_STATUS_LABELS,
   CandidatesSort,
   CandidatesSortColumn,
   CandidateStatus,
@@ -21,6 +22,11 @@ import {
 import { cn } from '@/lib/utils/cn';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useOptimistic, useTransition } from 'react';
+
+const STATUS_OPTIONS = Object.values(CandidateStatus).map((value) => ({
+  value,
+  label: CANDIDATE_STATUS_LABELS[value],
+}));
 
 interface CandidatesTableProps {
   candidatesPage: CandidatesPage;
@@ -125,7 +131,11 @@ export const CandidatesTable = ({
         </div>
 
         <div className='justify-self-start sm:ml-auto sm:justify-self-auto'>
-          <CandidatesStatusFilter status={status} onStatusChange={handleStatusChange} />
+          <StatusFilter
+            options={STATUS_OPTIONS}
+            status={status}
+            onStatusChange={handleStatusChange}
+          />
         </div>
 
         <div className='flex justify-end'>

@@ -3,9 +3,12 @@ import { PageContainer } from '@/app/s/[tenant]/_components/PageContainer';
 import { ManageSharePageProfilesButton } from '@/app/s/[tenant]/_components/sharePages/ManageSharePageProfilesButton';
 import { SharePageActionsMenu } from '@/app/s/[tenant]/_components/sharePages/SharePageActionsMenu';
 import { SharePageProfiles } from '@/app/s/[tenant]/_components/sharePages/SharePageProfiles';
+import { SharePagePublishButton } from '@/app/s/[tenant]/_components/sharePages/SharePagePublishButton';
 import { SharePageSettingsCard } from '@/app/s/[tenant]/_components/sharePages/SharePageSettingsCard';
+import { SharePageStatusBadge } from '@/app/s/[tenant]/_components/sharePages/SharePageStatusBadge';
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { getSharePageWithProfiles } from '@/lib/data/sharePages/sharePageData';
+import { SharePageStatus } from '@/lib/data/sharePages/sharePageTypes';
 import { tenantPath } from '@/lib/tenancy/paths';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
@@ -43,10 +46,33 @@ const SharePageEditorPage = async (props: {
       </Link>
 
       <div className='flex items-start justify-between gap-4'>
-        <h1 className='min-w-0 text-2xl font-medium break-words'>{page.title}</h1>
+        <div className='flex min-w-0 flex-wrap items-center gap-2'>
+          <h1 className='min-w-0 text-2xl font-medium break-words'>{page.title}</h1>
 
-        <SharePageActionsMenu sharePageId={page.id} title={page.title} />
+          <SharePageStatusBadge status={page.status} />
+        </div>
+
+        <div className='flex shrink-0 items-center gap-1.5'>
+          <SharePageActionsMenu
+            sharePageId={page.id}
+            title={page.title}
+            status={page.status}
+          />
+
+          {page.status === SharePageStatus.DRAFT && (
+            <SharePagePublishButton
+              sharePageId={page.id}
+              profileCount={profiles.length}
+            />
+          )}
+        </div>
       </div>
+
+      {page.status === SharePageStatus.PUBLISHED && profiles.length === 0 && (
+        <p className='mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800'>
+          This page is published but has no profiles.
+        </p>
+      )}
 
       <SharePageSettingsCard tenant={tenant} sharePage={page} className='mt-6' />
 

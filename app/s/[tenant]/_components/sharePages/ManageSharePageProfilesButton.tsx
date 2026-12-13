@@ -2,7 +2,9 @@
 
 import { ManageSharePageProfilesDialog } from '@/app/s/[tenant]/_components/sharePages/ManageSharePageProfilesDialog';
 import { Button } from '@/components/ui/button';
+import { DialogTrigger } from '@/components/ui/dialog';
 import { PencilIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { useState } from 'react';
 
 interface ManageSharePageProfilesButtonProps {
   sharePageId: string;
@@ -14,14 +16,21 @@ export const ManageSharePageProfilesButton = ({
   sharePageId,
   hasProfiles,
 }: ManageSharePageProfilesButtonProps) => {
+  const [open, setOpen] = useState(false);
   const Icon = hasProfiles ? PencilIcon : PlusIcon;
 
   return (
-    <ManageSharePageProfilesDialog sharePageId={sharePageId}>
-      <Button>
-        <Icon className='size-4' />
-        <span>{hasProfiles ? 'Manage profiles' : 'Add profiles'}</span>
-      </Button>
+    <ManageSharePageProfilesDialog
+      sharePageId={sharePageId}
+      open={open}
+      onOpenChange={setOpen}
+    >
+      <DialogTrigger asChild>
+        <Button>
+          <Icon className='size-4' />
+          <span>{hasProfiles ? 'Manage profiles' : 'Add profiles'}</span>
+        </Button>
+      </DialogTrigger>
     </ManageSharePageProfilesDialog>
   );
 };
