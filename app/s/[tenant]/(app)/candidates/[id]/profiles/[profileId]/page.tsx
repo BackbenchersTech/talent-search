@@ -9,7 +9,7 @@ import { getAppContext } from '@/lib/auth/getAppContext';
 import { getFullProfileDetails } from '@/lib/data/profiles/profileData';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { getMissingPublishRequirements } from '@/lib/data/profiles/publishRules';
-import { ArrowLeftIcon, EyeIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { tenantPath } from '@/lib/tenancy/paths';
 
@@ -71,19 +71,13 @@ const ProfileDetailPage = async (props: {
           candidate={headerCandidate}
           editable={!isArchived}
           actions={
-            <>
-              <Button variant='outline' size='sm' className='shadow-none'>
-                <EyeIcon className='size-4' /> Preview resume
+            profile.status === ProfileStatus.PUBLISHED && (
+              <Button asChild variant='outline' size='sm' className='shadow-none'>
+                <Link href={`${tenantPath(tenant)}?profileId=${profile.id}`}>
+                  View public page
+                </Link>
               </Button>
-
-              {profile.status === ProfileStatus.PUBLISHED && (
-                <Button asChild variant='outline' size='sm' className='shadow-none'>
-                  <Link href={`${tenantPath(tenant)}?profileId=${profile.id}`}>
-                    View public page
-                  </Link>
-                </Button>
-              )}
-            </>
+            )
           }
           endActions={
             <>
