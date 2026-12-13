@@ -4,7 +4,7 @@ import {
   encodeProfileCursor,
 } from '@/lib/data/profiles/profileTransforms';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
-import { Candidates, Experiences, Profiles } from '@/lib/db/schema';
+import { Candidates, Experiences, Profiles, SharePageProfiles } from '@/lib/db/schema';
 import { and, asc, count, desc, eq, getTableColumns, inArray, lt, or } from 'drizzle-orm';
 
 type GetAllOptions = {
@@ -14,6 +14,22 @@ type GetAllOptions = {
 
 export const createProfilesRepo = (orgId: string) => {
   const baseFilter = eq(Profiles.organizationId, orgId);
+
+  const removeFromSharePages = async (
+    tx: Pick<typeof db, 'delete'>,
+    profileIds: string[],
+  ) => {
+    if (profileIds.length) {
+      await tx
+        .delete(SharePageProfiles)
+        .where(
+          and(
+            eq(SharePageProfiles.orgId, orgId),
+            inArray(SharePageProfiles.profileId, profileIds),
+          ),
+        );
+    }
+  };
 
   const withCandidateColumns = {
     ...getTableColumns(Profiles),
@@ -230,35 +246,47 @@ export const createProfilesRepo = (orgId: string) => {
         skills: string[];
         status: ProfileStatus;
       }>,
-    ) => {
-      const [profile] = await db
-        .update(Profiles)
-        .set(values)
-        .where(and(baseFilter, eq(Profiles.id, id)))
-        .returning();
+    ) =>
+      await db.transaction(async (tx) => {
+        const [profile] = await tx
+          .update(Profiles)
+          .set(values)
+          .where(and(baseFilter, eq(Profiles.id, id)))
+          .returning();
 
-      return profile;
-    },
+        // A profile that stops being published leaves every share page and doesn't
+        // return if it is republished.
+        if (profile && values.status && values.status !== ProfileStatus.PUBLISHED) {
+          await removeFromSharePages(tx, [profile.id]);
+        }
+
+        return profile;
+      }),
     delete: async (id: string) => {
       await db.delete(Profiles).where(and(baseFilter, eq(Profiles.id, id)));
     },
-    // Deactivating a candidate pulls their published profiles from the public page;
-    // returns the ids so callers can revalidate those profile routes.
-    unpublishByCandidateId: async (candidateId: string) => {
-      const rows = await db
-        .update(Profiles)
-        .set({ status: ProfileStatus.DRAFT })
-        .where(
-          and(
-            baseFilter,
-            eq(Profiles.candidateId, candidateId),
-            eq(Profiles.status, ProfileStatus.PUBLISHED),
-          ),
-        )
-        .returning({ id: Profiles.id });
+    // Deactivating a candidate pulls their published profiles from the public page and
+    // from every share page; returns the ids so callers can revalidate those profile
+    // routes.
+    unpublishByCandidateId: async (candidateId: string) =>
+      await db.transaction(async (tx) => {
+        const rows = await tx
+          .update(Profiles)
+          .set({ status: ProfileStatus.DRAFT })
+          .where(
+            and(
+              baseFilter,
+              eq(Profiles.candidateId, candidateId),
+              eq(Profiles.status, ProfileStatus.PUBLISHED),
+            ),
+          )
+          .returning({ id: Profiles.id });
 
-      return rows.map((row) => row.id);
-    },
+        const ids = rows.map((row) => row.id);
+        await removeFromSharePages(tx, ids);
+
+        return ids;
+      }),
   };
 };
 
