@@ -57,7 +57,7 @@ export const SideNav = () => {
                           <Icon className='size-5 stroke-2' />
                         </div>
 
-                        <span className='text-[10px]'>{item.label}</span>
+                        <span className='text-center text-[10px]'>{item.label}</span>
                       </div>
                     </Link>
                   </li>
