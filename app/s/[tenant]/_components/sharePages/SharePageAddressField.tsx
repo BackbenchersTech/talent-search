@@ -17,6 +17,7 @@ interface SharePageAddressFieldProps {
   slug: string;
   isEditing: boolean;
   error?: string | null;
+  addressChangeWarning?: string | null;
   disabled: boolean;
   onEdit: () => void;
   onSlugChange: (slug: string) => void;
@@ -27,6 +28,7 @@ export const SharePageAddressField = ({
   slug,
   isEditing,
   error,
+  addressChangeWarning,
   disabled,
   onEdit,
   onSlugChange,
@@ -70,6 +72,10 @@ export const SharePageAddressField = ({
           <PencilIcon className='size-4' />
         </Button>
       </div>
+    )}
+
+    {addressChangeWarning && !error && (
+      <p className='text-sm text-amber-600'>{addressChangeWarning}</p>
     )}
   </FormField>
 );

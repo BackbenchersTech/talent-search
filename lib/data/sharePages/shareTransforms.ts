@@ -1,8 +1,14 @@
+import { createProfileId, createRefCode } from '@/lib/data/profiles/profileTransforms';
 import { SharePages } from '@/lib/db/schema';
 import { encodeUUID } from '@/lib/utils/base62';
 import { createUrlIdDecoder } from '@/lib/utils/createUrlIdDecoder';
 import { InferSelectModel } from 'drizzle-orm';
-import { PASSCODE_LENGTH, SharePage, SharePageListItem } from './shareTypes';
+import {
+  PASSCODE_LENGTH,
+  SharePage,
+  SharePageListItem,
+  SharePageProfile,
+} from './shareTypes';
 
 export const SHARE_PAGE_ID_PREFIX = 'page_';
 export const createSharePageId = (id: string) =>
@@ -27,6 +33,23 @@ export const mapSharePageRowToSharePage = (
   passcode: row.passcode ?? undefined,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
+});
+
+export const mapSharePageProfileRow = ({
+  id,
+  title,
+  firstName,
+  lastName,
+}: {
+  id: string;
+  title: string;
+  firstName: string;
+  lastName: string;
+}): SharePageProfile => ({
+  id: createProfileId(id),
+  title,
+  refCode: createRefCode(id),
+  candidateName: `${firstName} ${lastName}`,
 });
 
 export const mapSharePageListRow = ({

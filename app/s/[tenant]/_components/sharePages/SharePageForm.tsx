@@ -8,15 +8,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Switch } from '@/components/ui/switch';
-import { createSharePage, SharePageResult } from '@/lib/data/sharePages/actions';
+import {
+  createSharePage,
+  SharePageResult,
+  updateSharePage,
+} from '@/lib/data/sharePages/actions';
 import { sharePageAddressPrefix } from '@/lib/data/sharePages/shareAddress';
 import { getShareSlugError, slugifyShareTitle } from '@/lib/data/sharePages/shareSlug';
 import {
   SHARE_ACCESS_LABELS,
   SHARE_TITLE_MAX_LENGTH,
   ShareAccess,
+  SharePageSettings,
 } from '@/lib/data/sharePages/shareTypes';
-import { useParams } from 'next/navigation';
+import { tenantPath } from '@/lib/tenancy/paths';
+import { useParams, useRouter } from 'next/navigation';
 import { SubmitEvent, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
@@ -29,7 +35,11 @@ const ACCESS_HINTS: Record<ShareAccess, string> = {
 
 const OPEN_NAMES_WARNING = 'Anyone visiting this page can see candidate names.';
 
+const ADDRESS_CHANGE_WARNING = 'Links to the old address will stop working.';
+
 interface SharePageFormProps {
+  /** The page being edited; without it the form creates a page. */
+  sharePage?: SharePageSettings;
   onSuccess: () => void;
 }
 
@@ -39,14 +49,20 @@ interface SharePageFormProps {
  * form after an action, so a failed save would snap the Access select back to
  * Open while the state still says Passcode.
  */
-export const SharePageForm = ({ onSuccess }: SharePageFormProps) => {
+export const SharePageForm = ({ sharePage, onSuccess }: SharePageFormProps) => {
+  const router = useRouter();
   const { tenant } = useParams<{ tenant: string }>();
-  const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [isSlugEdited, setIsSlugEdited] = useState(false);
+  const [title, setTitle] = useState(sharePage?.title ?? '');
+  const [slug, setSlug] = useState(sharePage?.slug ?? '');
+  // a saved address never follows the name, or editing the name would break links
+  const [isSlugEdited, setIsSlugEdited] = useState(Boolean(sharePage));
   const [isEditingAddress, setIsEditingAddress] = useState(false);
-  const [showCandidateNames, setShowCandidateNames] = useState(false);
-  const [access, setAccess] = useState<ShareAccess>(ShareAccess.OPEN);
+  const [showCandidateNames, setShowCandidateNames] = useState(
+    sharePage?.showCandidateNames ?? false,
+  );
+  const [access, setAccess] = useState<ShareAccess>(
+    sharePage?.access ?? ShareAccess.OPEN,
+  );
   const [result, setResult] = useState<SharePageResult>({});
   // the address the server refused, so its message goes away once the address changes
   const [slugRefusal, setSlugRefusal] = useState<{
@@ -59,6 +75,8 @@ export const SharePageForm = ({ onSuccess }: SharePageFormProps) => {
   const slugError =
     (isEditingAddress || trimmedSlug ? getShareSlugError(trimmedSlug) : null) ??
     (slugRefusal?.slug === slug ? slugRefusal.message : null);
+  const addressChangeWarning =
+    sharePage && trimmedSlug !== sharePage.slug ? ADDRESS_CHANGE_WARNING : null;
 
   const handleTitleChange = (value: string) => {
     setTitle(value);
@@ -102,19 +120,28 @@ export const SharePageForm = ({ onSuccess }: SharePageFormProps) => {
     const values = { title, slug, showCandidateNames, access };
 
     startTransition(async () => {
-      try {
-        const saved = await createSharePage(values);
+      let saved: SharePageResult;
 
-        if (saved.errors || saved.error) {
-          handleErrors(saved);
-          return;
-        }
+      try {
+        saved = sharePage
+          ? await updateSharePage(sharePage.id, values)
+          : await createSharePage(values);
       } catch {
         setResult({ error: 'Something went wrong. Please try again.' });
         return;
       }
 
-      toast.success('Share page created');
+      if (saved.errors || saved.error) {
+        handleErrors(saved);
+        return;
+      }
+
+      toast.success(sharePage ? 'Share page updated' : 'Share page created');
+
+      if (saved.id) {
+        router.push(tenantPath(tenant, `/share-pages/${saved.id}`));
+      }
+
       onSuccess();
     });
   };
@@ -125,6 +152,9 @@ export const SharePageForm = ({ onSuccess }: SharePageFormProps) => {
   };
 
   const { errors, error } = result;
+  const [idleLabel, busyLabel] = sharePage
+    ? ['Save', 'Saving…']
+    : ['Create', 'Creating…'];
 
   return (
     <form onSubmit={handleSubmit}>
@@ -154,6 +184,7 @@ export const SharePageForm = ({ onSuccess }: SharePageFormProps) => {
           slug={slug}
           isEditing={isEditingAddress}
           error={slugError}
+          addressChangeWarning={addressChangeWarning}
           disabled={isSaving}
           onEdit={() => setIsEditingAddress(true)}
           onSlugChange={handleSlugChange}
@@ -207,7 +238,7 @@ export const SharePageForm = ({ onSuccess }: SharePageFormProps) => {
           </DialogClose>
 
           <Button type='submit' disabled={isSaving || Boolean(slugError)}>
-            {isSaving ? 'Creating…' : 'Create'}
+            {isSaving ? busyLabel : idleLabel}
           </Button>
         </DialogFooter>
       </div>

@@ -9,14 +9,22 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { SharePageSettings } from '@/lib/data/sharePages/shareTypes';
 import { ReactNode, useState } from 'react';
 
+const CREATE_DESCRIPTION =
+  "Name the page and choose how it's shared. Add profiles once it's created.";
+
+const EDIT_DESCRIPTION = "Change the page name, address and how it's shared.";
+
 interface SharePageDialogProps {
+  /** The page being edited; without it the dialog creates a page. */
+  sharePage?: SharePageSettings;
   /** Element that opens the dialog (button, link, etc.). */
   children: ReactNode;
 }
 
-export const SharePageDialog = ({ children }: SharePageDialogProps) => {
+export const SharePageDialog = ({ sharePage, children }: SharePageDialogProps) => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -25,14 +33,13 @@ export const SharePageDialog = ({ children }: SharePageDialogProps) => {
 
       <DialogContent className='sm:max-w-[480px]'>
         <DialogHeader>
-          <DialogTitle>New share page</DialogTitle>
+          <DialogTitle>{sharePage ? 'Edit share page' : 'New share page'}</DialogTitle>
           <DialogDescription>
-            Name the page and choose how it&apos;s shared. Add profiles once it&apos;s
-            created.
+            {sharePage ? EDIT_DESCRIPTION : CREATE_DESCRIPTION}
           </DialogDescription>
         </DialogHeader>
 
-        <SharePageForm onSuccess={() => setOpen(false)} />
+        <SharePageForm sharePage={sharePage} onSuccess={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );

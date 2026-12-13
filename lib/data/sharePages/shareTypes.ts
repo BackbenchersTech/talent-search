@@ -34,3 +34,15 @@ export type SharePageListItem = Omit<SharePage, 'passcode' | 'createdAt'> & {
   profileCount: number;
   creatorLabel?: string;
 };
+
+export type SharePageSettings = Pick<
+  SharePage,
+  'id' | 'title' | 'slug' | 'showCandidateNames' | 'access'
+>;
+
+export type SharePageProfile = {
+  id: string;
+  title: string;
+  refCode: string;
+  candidateName: string;
+};

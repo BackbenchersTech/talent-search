@@ -3,11 +3,12 @@
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
+import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getShareSlugError } from './shareSlug';
-import { createSharePageId } from './shareTransforms';
+import { createSharePageId, decodeSharePageId } from './shareTransforms';
 import { SHARE_TITLE_MAX_LENGTH, ShareAccess } from './shareTypes';
 
 const SharePageSchema = z.object({
@@ -37,6 +38,8 @@ const SLUG_TAKEN_ERRORS: SharePageErrors = {
   slug: { errors: ['This address is already taken.'] },
 };
 
+const PAGE_NOT_FOUND_ERROR = 'This share page no longer exists.';
+
 export type SharePageResult = {
   errors?: SharePageErrors;
   error?: string;
@@ -46,6 +49,7 @@ export type SharePageResult = {
 
 const revalidateSharePageRoutes = () => {
   revalidatePath(tenantRoutePattern('/share-pages'), 'page');
+  revalidatePath(tenantRoutePattern('/share-pages/[id]'), 'page');
 };
 
 export async function createSharePage(input: SharePageInput): Promise<SharePageResult> {
@@ -72,4 +76,110 @@ export async function createSharePage(input: SharePageInput): Promise<SharePageR
   } catch {
     return { error: 'Database error: Failed to create the share page.' };
   }
+}
+
+export async function updateSharePage(
+  sharePageUrlId: string,
+  input: SharePageInput,
+): Promise<SharePageResult> {
+  const validatedFields = SharePageSchema.safeParse(input);
+  if (!validatedFields.success) {
+    return { errors: z.treeifyError(validatedFields.error).properties || {} };
+  }
+
+  const sharePageId = decodeSharePageId(sharePageUrlId);
+  if (!sharePageId) {
+    return { error: PAGE_NOT_FOUND_ERROR };
+  }
+
+  const { orgId } = await getAppContext();
+
+  try {
+    const result = await withSharePagesRepo(orgId, (repo) =>
+      repo.update(sharePageId, validatedFields.data),
+    );
+
+    if ('error' in result) {
+      return result.error === 'slug_taken'
+        ? { errors: SLUG_TAKEN_ERRORS }
+        : { error: PAGE_NOT_FOUND_ERROR };
+    }
+  } catch {
+    return { error: 'Database error: Failed to update the share page.' };
+  }
+
+  revalidateSharePageRoutes();
+
+  return {};
+}
+
+export async function regenerateSharePagePasscode(
+  sharePageUrlId: string,
+): Promise<{ error?: string }> {
+  const sharePageId = decodeSharePageId(sharePageUrlId);
+  if (!sharePageId) {
+    return { error: PAGE_NOT_FOUND_ERROR };
+  }
+
+  const { orgId } = await getAppContext();
+
+  try {
+    const page = await withSharePagesRepo(orgId, (repo) =>
+      repo.regeneratePasscode(sharePageId),
+    );
+
+    if (!page) {
+      return { error: 'This share page no longer uses a passcode.' };
+    }
+  } catch {
+    return { error: 'Database error: Failed to regenerate the passcode.' };
+  }
+
+  revalidateSharePageRoutes();
+
+  return {};
+}
+
+export async function deleteSharePage(
+  sharePageUrlId: string,
+): Promise<{ error?: string }> {
+  const sharePageId = decodeSharePageId(sharePageUrlId);
+  if (!sharePageId) {
+    return { error: PAGE_NOT_FOUND_ERROR };
+  }
+
+  const { orgId } = await getAppContext();
+
+  try {
+    await withSharePagesRepo(orgId, (repo) => repo.delete(sharePageId));
+  } catch {
+    return { error: 'Database error: Failed to delete the share page.' };
+  }
+
+  revalidateSharePageRoutes();
+
+  return {};
+}
+
+export async function removeSharePageProfile(
+  sharePageUrlId: string,
+  profileUrlId: string,
+): Promise<{ error?: string }> {
+  const sharePageId = decodeSharePageId(sharePageUrlId);
+  const profileId = decodeProfileId(profileUrlId);
+  if (!sharePageId || !profileId) {
+    return { error: PAGE_NOT_FOUND_ERROR };
+  }
+
+  const { orgId } = await getAppContext();
+
+  try {
+    await withSharePagesRepo(orgId, (repo) => repo.removeProfile(sharePageId, profileId));
+  } catch {
+    return { error: 'Database error: Failed to remove the profile from the page.' };
+  }
+
+  revalidateSharePageRoutes();
+
+  return {};
 }

@@ -2,7 +2,13 @@ import { generatePasscode } from '@/lib/data/sharePages/passcode';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { MAX_SHARE_PAGE_PROFILES, ShareAccess } from '@/lib/data/sharePages/shareTypes';
 import { db } from '@/lib/db/client';
-import { Profiles, SharePageProfiles, SharePages, Users } from '@/lib/db/schema';
+import {
+  Candidates,
+  Profiles,
+  SharePageProfiles,
+  SharePages,
+  Users,
+} from '@/lib/db/schema';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 type SharePageRow = typeof SharePages.$inferSelect;
@@ -95,6 +101,27 @@ export const createSharePagesRepo = (orgId: string) => {
           )
           .orderBy(SharePageProfiles.addedAt, SharePageProfiles.profileId)
       ).map((row) => row.profileId),
+    getProfiles: async (id: string) =>
+      await db
+        .select({
+          id: Profiles.id,
+          title: Profiles.title,
+          firstName: Candidates.firstName,
+          lastName: Candidates.lastName,
+        })
+        .from(SharePageProfiles)
+        .innerJoin(
+          Profiles,
+          and(
+            eq(SharePageProfiles.profileId, Profiles.id),
+            eq(SharePageProfiles.orgId, Profiles.organizationId),
+          ),
+        )
+        .innerJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
+        .where(
+          and(eq(SharePageProfiles.orgId, orgId), eq(SharePageProfiles.sharePageId, id)),
+        )
+        .orderBy(SharePageProfiles.addedAt, SharePageProfiles.profileId),
     create: async ({ userId, ...values }: PageValues & { userId: string }) =>
       await catchSlugTaken(async () => {
         const [page] = await db
