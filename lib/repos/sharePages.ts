@@ -3,6 +3,7 @@ import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import {
   MAX_SHARE_PAGE_PROFILES,
   ShareAccess,
+  SharePageStatus,
 } from '@/lib/data/sharePages/sharePageTypes';
 import { db } from '@/lib/db/client';
 import {
@@ -302,6 +303,68 @@ export const createSharePagesRepo = (orgId: string) => {
 
       return page as SharePageRow | undefined;
     },
+    // The row is locked before the profiles are counted, so a change to the page's
+    // profiles that is still in flight finishes first and the count includes it. Already
+    // published is a success that changes nothing (and leaves updated_at alone).
+    publish: async (id: string) =>
+      await db.transaction(async (tx) => {
+        const [page] = await tx
+          .select()
+          .from(SharePages)
+          .where(pageFilter(id))
+          .for('update');
+
+        if (!page) {
+          return { error: 'not_found' } as const;
+        }
+
+        if (page.status === SharePageStatus.PUBLISHED) {
+          return { page };
+        }
+
+        const [{ count }] = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(SharePageProfiles)
+          .where(eq(SharePageProfiles.sharePageId, id));
+
+        if (!count) {
+          return { error: 'no_profiles' } as const;
+        }
+
+        const [published] = await tx
+          .update(SharePages)
+          .set({ status: SharePageStatus.PUBLISHED })
+          .where(pageFilter(id))
+          .returning();
+
+        return { page: published };
+      }),
+    // The profiles, settings and passcode are kept, so publishing again brings the same
+    // link back.
+    unpublish: async (id: string) =>
+      await db.transaction(async (tx) => {
+        const [page] = await tx
+          .select()
+          .from(SharePages)
+          .where(pageFilter(id))
+          .for('update');
+
+        if (!page) {
+          return { error: 'not_found' } as const;
+        }
+
+        if (page.status === SharePageStatus.DRAFT) {
+          return { page };
+        }
+
+        const [draft] = await tx
+          .update(SharePages)
+          .set({ status: SharePageStatus.DRAFT })
+          .where(pageFilter(id))
+          .returning();
+
+        return { page: draft };
+      }),
     delete: async (id: string) => {
       await db.delete(SharePages).where(pageFilter(id));
     },

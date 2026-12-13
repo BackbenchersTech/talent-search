@@ -19,12 +19,24 @@ export const SHARE_ACCESS_LABELS: Record<ShareAccess, string> = {
   passcode: 'Passcode',
 };
 
+export const SharePageStatus = {
+  DRAFT: 'draft',
+  PUBLISHED: 'published',
+} as const;
+export type SharePageStatus = (typeof SharePageStatus)[keyof typeof SharePageStatus];
+
+export const SHARE_PAGE_STATUS_LABELS: Record<SharePageStatus, string> = {
+  draft: 'Draft',
+  published: 'Published',
+};
+
 export type SharePage = {
   id: string;
   title: string;
   slug: string;
   showCandidateNames: boolean;
   access: ShareAccess;
+  status: SharePageStatus;
   passcode?: string;
   createdAt: Date;
   updatedAt: Date;

@@ -1,0 +1,2 @@
+ALTER TABLE "share_pages" ADD COLUMN "status" text DEFAULT 'draft' NOT NULL;--> statement-breakpoint
+ALTER TABLE "share_pages" ADD CONSTRAINT "share_pages_status_check" CHECK ("share_pages"."status" = ANY (ARRAY['draft', 'published']));

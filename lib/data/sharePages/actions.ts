@@ -146,6 +146,61 @@ export async function regenerateSharePagePasscode(
   return {};
 }
 
+export async function publishSharePage(
+  sharePageUrlId: string,
+): Promise<{ error?: string }> {
+  const sharePageId = decodeSharePageId(sharePageUrlId);
+  if (!sharePageId) {
+    return { error: PAGE_NOT_FOUND_ERROR };
+  }
+
+  const { orgId } = await getAppContext();
+
+  try {
+    const result = await withSharePagesRepo(orgId, (repo) => repo.publish(sharePageId));
+
+    if ('error' in result) {
+      return {
+        error:
+          result.error === 'no_profiles'
+            ? 'Add a profile to this page before publishing it.'
+            : PAGE_NOT_FOUND_ERROR,
+      };
+    }
+  } catch {
+    return { error: 'Database error: Failed to publish the share page.' };
+  }
+
+  revalidateSharePageRoutes();
+
+  return {};
+}
+
+export async function unpublishSharePage(
+  sharePageUrlId: string,
+): Promise<{ error?: string }> {
+  const sharePageId = decodeSharePageId(sharePageUrlId);
+  if (!sharePageId) {
+    return { error: PAGE_NOT_FOUND_ERROR };
+  }
+
+  const { orgId } = await getAppContext();
+
+  try {
+    const result = await withSharePagesRepo(orgId, (repo) => repo.unpublish(sharePageId));
+
+    if ('error' in result) {
+      return { error: PAGE_NOT_FOUND_ERROR };
+    }
+  } catch {
+    return { error: 'Database error: Failed to unpublish the share page.' };
+  }
+
+  revalidateSharePageRoutes();
+
+  return {};
+}
+
 export async function deleteSharePage(
   sharePageUrlId: string,
 ): Promise<{ error?: string }> {

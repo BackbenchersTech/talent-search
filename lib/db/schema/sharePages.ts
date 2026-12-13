@@ -14,6 +14,7 @@ import { sqlStringList } from './sqlStringList';
 import { Users } from './users';
 
 export const shareAccessValues = ['open', 'passcode'] as const;
+export const sharePageStatusValues = ['draft', 'published'] as const;
 
 export const SharePages = pgTable(
   'share_pages',
@@ -27,6 +28,7 @@ export const SharePages = pgTable(
     showCandidateNames: boolean('show_candidate_names').notNull().default(false),
     access: text('access', { enum: shareAccessValues }).notNull().default('open'),
     passcode: text('passcode'),
+    status: text('status', { enum: sharePageStatusValues }).notNull().default('draft'),
     createdBy: uuid('created_by').references(() => Users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -35,6 +37,10 @@ export const SharePages = pgTable(
     check(
       'share_pages_access_check',
       sql`${table.access} = ANY (ARRAY[${sqlStringList(shareAccessValues)}])`,
+    ),
+    check(
+      'share_pages_status_check',
+      sql`${table.status} = ANY (ARRAY[${sqlStringList(sharePageStatusValues)}])`,
     ),
     check(
       'share_pages_passcode_check',
