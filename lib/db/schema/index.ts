@@ -7,4 +7,6 @@ export * from './organizations';
 export * from './profiles';
 export * from './requestProfiles';
 export * from './requests';
+export * from './sharePageProfiles';
+export * from './sharePages';
 export * from './users';
