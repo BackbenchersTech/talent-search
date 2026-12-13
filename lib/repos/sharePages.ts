@@ -1,6 +1,6 @@
-import { generatePasscode } from '@/lib/data/shares/passcode';
+import { generatePasscode } from '@/lib/data/sharePages/passcode';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
-import { MAX_SHARE_PAGE_PROFILES, ShareAccess } from '@/lib/data/shares/shareTypes';
+import { MAX_SHARE_PAGE_PROFILES, ShareAccess } from '@/lib/data/sharePages/shareTypes';
 import { db } from '@/lib/db/client';
 import { Profiles, SharePageProfiles, SharePages, Users } from '@/lib/db/schema';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
