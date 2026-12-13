@@ -1,0 +1,237 @@
+import { generatePasscode } from '@/lib/data/shares/passcode';
+import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
+import { MAX_SHARE_PAGE_PROFILES, ShareAccess } from '@/lib/data/shares/shareTypes';
+import { db } from '@/lib/db/client';
+import { Profiles, SharePageProfiles, SharePages, Users } from '@/lib/db/schema';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+
+type SharePageRow = typeof SharePages.$inferSelect;
+
+type PageValues = {
+  title: string;
+  slug: string;
+  showCandidateNames: boolean;
+  access: ShareAccess;
+};
+
+const SLUG_UNIQUE_CONSTRAINT = 'share_pages_organization_id_slug_unique';
+
+const isSlugTaken = (error: unknown) => {
+  const { code, constraint_name } = ((error as { cause?: unknown })?.cause ?? error) as {
+    code?: string;
+    constraint_name?: string;
+  };
+
+  return code === '23505' && constraint_name === SLUG_UNIQUE_CONSTRAINT;
+};
+
+// The transaction has to roll back on a taken slug, so the error is caught outside it.
+const catchSlugTaken = async <T>(fn: () => Promise<T>) => {
+  try {
+    return await fn();
+  } catch (error) {
+    if (isSlugTaken(error)) {
+      return { error: 'slug_taken' } as const;
+    }
+
+    throw error;
+  }
+};
+
+export const createSharePagesRepo = (orgId: string) => {
+  const baseFilter = eq(SharePages.orgId, orgId);
+  const pageFilter = (id: string) => and(baseFilter, eq(SharePages.id, id));
+
+  // The moddatetime trigger sets updated_at; the update only has to happen.
+  const touchPage = async (tx: Pick<typeof db, 'update'>, id: string) => {
+    await tx
+      .update(SharePages)
+      .set({ updatedAt: sql`now()` })
+      .where(pageFilter(id));
+  };
+
+  const profileCount = sql<number>`(
+    select count(*)::int
+    from ${SharePageProfiles}
+    where ${SharePageProfiles.sharePageId} = ${SharePages.id}
+  )`;
+
+  return {
+    getAll: async () =>
+      await db
+        .select({
+          page: SharePages,
+          profileCount,
+          creatorName: Users.name,
+          creatorEmail: Users.email,
+        })
+        .from(SharePages)
+        .leftJoin(Users, eq(SharePages.createdBy, Users.id))
+        .where(baseFilter)
+        .orderBy(desc(SharePages.updatedAt), desc(SharePages.id)),
+    getById: async (id: string) => {
+      const [page] = await db.select().from(SharePages).where(pageFilter(id));
+
+      return page;
+    },
+    getBySlug: async (slug: string) => {
+      const [page] = await db
+        .select()
+        .from(SharePages)
+        .where(and(baseFilter, eq(SharePages.slug, slug)));
+
+      return page;
+    },
+    getProfileIds: async (id: string) =>
+      (
+        await db
+          .select({ profileId: SharePageProfiles.profileId })
+          .from(SharePageProfiles)
+          .where(
+            and(
+              eq(SharePageProfiles.orgId, orgId),
+              eq(SharePageProfiles.sharePageId, id),
+            ),
+          )
+          .orderBy(SharePageProfiles.addedAt, SharePageProfiles.profileId)
+      ).map((row) => row.profileId),
+    create: async ({ userId, ...values }: PageValues & { userId: string }) =>
+      await catchSlugTaken(async () => {
+        const [page] = await db
+          .insert(SharePages)
+          .values({
+            ...values,
+            orgId,
+            createdBy: userId,
+            passcode: values.access === ShareAccess.PASSCODE ? generatePasscode() : null,
+          })
+          .returning();
+
+        return { page };
+      }),
+    // Turning access back to passcode issues a new one, so cookies from an earlier
+    // passcode stay invalid.
+    update: async (id: string, values: Partial<PageValues>) =>
+      await catchSlugTaken(
+        async () =>
+          await db.transaction(async (tx) => {
+            const [existing] = await tx
+              .select()
+              .from(SharePages)
+              .where(pageFilter(id))
+              .for('update');
+
+            if (!existing) {
+              return { error: 'not_found' } as const;
+            }
+
+            const access = values.access ?? existing.access;
+            const passcode =
+              access === ShareAccess.PASSCODE
+                ? (existing.passcode ?? generatePasscode())
+                : null;
+
+            const [page] = await tx
+              .update(SharePages)
+              .set({ ...values, passcode })
+              .where(pageFilter(id))
+              .returning();
+
+            return { page };
+          }),
+      ),
+    regeneratePasscode: async (id: string) => {
+      const [page] = await db
+        .update(SharePages)
+        .set({ passcode: generatePasscode() })
+        .where(and(pageFilter(id), eq(SharePages.access, ShareAccess.PASSCODE)))
+        .returning();
+
+      return page as SharePageRow | undefined;
+    },
+    delete: async (id: string) => {
+      await db.delete(SharePages).where(pageFilter(id));
+    },
+    // Only published profiles of this agency are added; the others are counted as
+    // skipped (profiles already on the page are neither). The page row is locked so two
+    // requests can't both pass the limit check.
+    addProfiles: async (id: string, profileIds: string[]) =>
+      await db.transaction(async (tx) => {
+        const [page] = await tx
+          .select({ id: SharePages.id })
+          .from(SharePages)
+          .where(pageFilter(id))
+          .for('update');
+
+        if (!page) {
+          return { error: 'not_found' } as const;
+        }
+
+        const requested = [...new Set(profileIds)];
+        const published = requested.length
+          ? (
+              await tx
+                .select({ id: Profiles.id })
+                .from(Profiles)
+                .where(
+                  and(
+                    eq(Profiles.organizationId, orgId),
+                    eq(Profiles.status, ProfileStatus.PUBLISHED),
+                    inArray(Profiles.id, requested),
+                  ),
+                )
+            ).map((row) => row.id)
+          : [];
+
+        const onPage = new Set(
+          (
+            await tx
+              .select({ profileId: SharePageProfiles.profileId })
+              .from(SharePageProfiles)
+              .where(eq(SharePageProfiles.sharePageId, id))
+          ).map((row) => row.profileId),
+        );
+
+        const toAdd = published.filter((profileId) => !onPage.has(profileId));
+
+        if (onPage.size + toAdd.length > MAX_SHARE_PAGE_PROFILES) {
+          return { error: 'limit' } as const;
+        }
+
+        if (toAdd.length) {
+          await tx
+            .insert(SharePageProfiles)
+            .values(toAdd.map((profileId) => ({ sharePageId: id, profileId, orgId })));
+          await touchPage(tx, id);
+        }
+
+        return { added: toAdd.length, skipped: requested.length - published.length };
+      }),
+    removeProfile: async (id: string, profileId: string) => {
+      await db.transaction(async (tx) => {
+        const removed = await tx
+          .delete(SharePageProfiles)
+          .where(
+            and(
+              eq(SharePageProfiles.orgId, orgId),
+              eq(SharePageProfiles.sharePageId, id),
+              eq(SharePageProfiles.profileId, profileId),
+            ),
+          )
+          .returning({ profileId: SharePageProfiles.profileId });
+
+        if (removed.length) {
+          await touchPage(tx, id);
+        }
+      });
+    },
+  };
+};
+
+export const withSharePagesRepo = <T>(
+  orgId: string,
+  fn: (repo: ReturnType<typeof createSharePagesRepo>) => Promise<T>,
+) => {
+  const repo = createSharePagesRepo(orgId);
+  return fn(repo);
+};
