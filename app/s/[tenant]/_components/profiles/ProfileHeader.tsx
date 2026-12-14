@@ -13,6 +13,8 @@ interface ProfileHeaderProps {
   candidate?: EditableProfileCandidate;
   editable?: boolean;
   hideStatus?: boolean;
+  // Only passed on a share page that shows names
+  candidateName?: string;
   /** Left-aligned actions slot */
   actions?: ReactNode;
   /** Right-aligned actions slot */
@@ -24,6 +26,7 @@ export const ProfileHeader = ({
   candidate,
   editable = false,
   hideStatus = false,
+  candidateName,
   actions,
   endActions,
 }: ProfileHeaderProps) => {
@@ -37,7 +40,7 @@ export const ProfileHeader = ({
           <div className='flex flex-col items-start gap-1'>
             <div className='flex flex-wrap items-center gap-2'>
               <h1 className='text-2xl font-medium tracking-tight text-gray-900'>
-                {title}
+                {candidateName || title}
               </h1>
 
               {!hideStatus && <ProfileStatusBadge status={status} />}
@@ -47,7 +50,9 @@ export const ProfileHeader = ({
               )}
             </div>
 
-            <p className='text-sm text-gray-500'>Ref: {refCode}</p>
+            <p className='text-sm text-gray-500'>
+              {candidateName ? title : `Ref: ${refCode}`}
+            </p>
 
             {billRate && (
               <h2 className='text-xl font-medium sm:hidden'>{`${billRate} / hour`}</h2>

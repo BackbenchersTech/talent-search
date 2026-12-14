@@ -23,11 +23,14 @@ export const RequestInterviewDialog = ({
   profileId,
   title,
   refCode,
+  candidateName,
   className,
 }: {
   profileId: string;
   title: string;
   refCode: string;
+  // Only passed on a share page that shows names, which show no reference code
+  candidateName?: string;
   className?: string;
 }) => {
   const [open, setOpen] = useState(false);
@@ -56,7 +59,9 @@ export const RequestInterviewDialog = ({
             <DialogHeader>
               <DialogTitle>{TITLE}</DialogTitle>
               <DialogDescription>
-                {title} · Ref: {refCode}
+                {candidateName
+                  ? `${candidateName} · ${title}`
+                  : `${title} · Ref: ${refCode}`}
               </DialogDescription>
             </DialogHeader>
 

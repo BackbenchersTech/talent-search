@@ -27,11 +27,14 @@ const Panel = ({ children, footer }: { children: ReactNode; footer?: ReactNode }
 export const ProfileDetailClient = ({
   profile,
   candidate,
+  candidateName,
   education,
   experiences,
 }: {
   profile?: Profile;
   candidate?: CandidateLocationAndAvailability;
+  // Only passed on a share page that shows names
+  candidateName?: string;
   education: Education[];
   experiences: Experience[];
 }) => {
@@ -74,6 +77,7 @@ export const ProfileDetailClient = ({
             profileId={profile.id}
             title={profile.title}
             refCode={profile.refCode}
+            candidateName={candidateName}
           />
           <ShortlistToggleButton profileId={profile.id} />
         </div>
@@ -91,7 +95,12 @@ export const ProfileDetailClient = ({
 
       <article>
         <div className='lg:pt-8'>
-          <ProfileHeader profile={profile} candidate={candidate} hideStatus />
+          <ProfileHeader
+            profile={profile}
+            candidate={candidate}
+            candidateName={candidateName}
+            hideStatus
+          />
         </div>
 
         <ProfileDetailContent

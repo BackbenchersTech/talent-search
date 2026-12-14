@@ -1,11 +1,11 @@
 import { ProfileDetailClient } from '@/app/s/[tenant]/_components/profiles/ProfileDetailClient';
 import { ProfileDetailWrapper } from '@/app/s/[tenant]/_components/profiles/ProfileDetailWrapper';
-import { ProfileWithCandidate } from '@/lib/data/profiles/profileTypes';
+import { SharePageProfileWithCandidate } from '@/lib/data/sharePages/sharePageTypes';
 
 interface SharePageProfilePanelProps {
   orgId: string;
   profileId: string;
-  profiles: ProfileWithCandidate[];
+  profiles: SharePageProfileWithCandidate[];
 }
 
 // The panel only opens for a profile that is on this page: the id comes from the URL,
@@ -17,9 +17,17 @@ export const SharePageProfilePanel = ({
   profileId,
   profiles,
 }: SharePageProfilePanelProps) => {
-  if (!profiles.some((profile) => profile.id === profileId)) {
+  const profile = profiles.find(({ id }) => id === profileId);
+
+  if (!profile) {
     return <ProfileDetailClient education={[]} experiences={[]} />;
   }
 
-  return <ProfileDetailWrapper orgId={orgId} profileId={profileId} />;
+  return (
+    <ProfileDetailWrapper
+      orgId={orgId}
+      profileId={profileId}
+      candidateName={profile.candidateName}
+    />
+  );
 };

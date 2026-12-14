@@ -6,9 +6,11 @@ import { ProfileDetailClient } from './ProfileDetailClient';
 export const ProfileDetailWrapper = async ({
   orgId,
   profileId,
+  candidateName,
 }: {
   orgId: string;
   profileId: string;
+  candidateName?: string;
 }) => {
   const { profile, candidate, education, experiences } = await getPublishedProfileDetails(
     orgId,
@@ -27,6 +29,7 @@ export const ProfileDetailWrapper = async ({
           openToRelocation: candidate.openToRelocation,
         }
       }
+      candidateName={candidateName}
       education={education}
       experiences={experiences}
     />
