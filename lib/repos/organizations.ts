@@ -12,6 +12,16 @@ export const getOrgIdByClerkOrgId = async (clerkOrgId: string) => {
   return organization?.id ?? null;
 };
 
+export const getOrganizationName = async (orgId: string) => {
+  const [organization] = await db
+    .select({ name: Organizations.name })
+    .from(Organizations)
+    .where(eq(Organizations.id, orgId))
+    .limit(1);
+
+  return organization?.name ?? null;
+};
+
 export const upsertOrganization = async ({
   clerkOrgId,
   name,
