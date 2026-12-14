@@ -1,21 +1,24 @@
 import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
 import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
+import { SharePageProfilePanel } from '@/app/s/[tenant]/_components/sharePages/SharePageProfilePanel';
 import { SharePageUnavailable } from '@/app/s/[tenant]/_components/sharePages/SharePageUnavailable';
 import { WarningNotice } from '@/app/s/[tenant]/_components/WarningNotice';
 import styles from '@/app/s/[tenant]/dashboard.module.css';
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { getSharePageView } from '@/lib/data/sharePages/sharePageData';
 import { ShareAccess } from '@/lib/data/sharePages/sharePageTypes';
+import { cn } from '@/lib/utils/cn';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 interface SharePageRouteProps {
   params: Promise<{ tenant: string; slug: string }>;
+  searchParams: Promise<{ profileId?: string }>;
 }
 
 export const generateMetadata = async ({
   params,
-}: SharePageRouteProps): Promise<Metadata> => {
+}: Pick<SharePageRouteProps, 'params'>): Promise<Metadata> => {
   const { tenant, slug } = await params;
   const orgId = await getOrgIdBySlug(tenant);
   const view = orgId ? await getSharePageView(orgId, slug) : null;
@@ -32,8 +35,9 @@ export const generateMetadata = async ({
   };
 };
 
-const SharePage = async ({ params }: SharePageRouteProps) => {
+const SharePage = async ({ params, searchParams }: SharePageRouteProps) => {
   const { tenant, slug } = await params;
+  const { profileId } = await searchParams;
   const orgId = await getOrgIdBySlug(tenant);
 
   if (!orgId) {
@@ -47,31 +51,49 @@ const SharePage = async ({ params }: SharePageRouteProps) => {
   }
 
   return (
-    <div className={styles['dashboard-page-container']}>
-      {view.isDraft && (
-        <WarningNotice className='mb-6'>
-          Draft. Only your team can see this page.
-        </WarningNotice>
-      )}
-
-      <h1 className='text-2xl font-semibold'>{view.page.title}</h1>
-
-      <div className='mt-6 w-full'>
-        {view.profiles.length === 0 ? (
-          <p className='text-sm text-gray-500'>No profiles on this page right now.</p>
-        ) : (
-          <ProfileGrid>
-            {view.profiles.map((profile) => (
-              <ProfileCard
-                key={profile.id}
-                profileWithCandidate={profile}
-                href={`?profileId=${profile.id}`}
-              />
-            ))}
-          </ProfileGrid>
+    <>
+      <div
+        className={cn(
+          'transition-all duration-100',
+          profileId
+            ? 'no-scrollbar h-full w-1/2 overflow-y-scroll border-r px-10 pt-16 pb-8'
+            : styles['dashboard-page-container'],
         )}
+      >
+        {view.isDraft && (
+          <WarningNotice className='mb-6'>
+            Draft. Only your team can see this page.
+          </WarningNotice>
+        )}
+
+        <h1 className='text-2xl font-semibold'>{view.page.title}</h1>
+
+        <div className='mt-6 w-full'>
+          {view.profiles.length === 0 ? (
+            <p className='text-sm text-gray-500'>No profiles on this page right now.</p>
+          ) : (
+            <ProfileGrid>
+              {view.profiles.map((profile) => (
+                <ProfileCard
+                  key={profile.id}
+                  profileWithCandidate={profile}
+                  href={`?profileId=${profile.id}`}
+                />
+              ))}
+            </ProfileGrid>
+          )}
+        </div>
       </div>
-    </div>
+
+      {profileId && (
+        <SharePageProfilePanel
+          key={profileId}
+          orgId={orgId}
+          profileId={profileId}
+          profiles={view.profiles}
+        />
+      )}
+    </>
   );
 };
 
