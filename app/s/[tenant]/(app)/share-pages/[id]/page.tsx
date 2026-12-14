@@ -7,11 +7,12 @@ import { SharePagePublishButton } from '@/app/s/[tenant]/_components/sharePages/
 import { SharePageSettingsCard } from '@/app/s/[tenant]/_components/sharePages/SharePageSettingsCard';
 import { SharePageStatusBadge } from '@/app/s/[tenant]/_components/sharePages/SharePageStatusBadge';
 import { WarningNotice } from '@/app/s/[tenant]/_components/WarningNotice';
+import { Button } from '@/components/ui/button';
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { getSharePageWithProfiles } from '@/lib/data/sharePages/sharePageData';
 import { SharePageStatus } from '@/lib/data/sharePages/sharePageTypes';
 import { tenantPath } from '@/lib/tenancy/paths';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 
 const SharePageEditorPage = async (props: {
@@ -54,6 +55,17 @@ const SharePageEditorPage = async (props: {
         </div>
 
         <div className='flex shrink-0 items-center gap-1.5'>
+          <Button asChild variant='outline' size='sm' className='shadow-none'>
+            <Link
+              href={tenantPath(tenant, `/share/${page.slug}`)}
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              Open page
+              <ArrowTopRightOnSquareIcon className='size-4' />
+            </Link>
+          </Button>
+
           <SharePageActionsMenu
             sharePageId={page.id}
             title={page.title}
