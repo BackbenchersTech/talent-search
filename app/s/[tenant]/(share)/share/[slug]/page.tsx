@@ -1,3 +1,5 @@
+import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
+import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
 import { SharePageUnavailable } from '@/app/s/[tenant]/_components/sharePages/SharePageUnavailable';
 import { WarningNotice } from '@/app/s/[tenant]/_components/WarningNotice';
 import styles from '@/app/s/[tenant]/dashboard.module.css';
@@ -53,6 +55,22 @@ const SharePage = async ({ params }: SharePageRouteProps) => {
       )}
 
       <h1 className='text-2xl font-semibold'>{view.page.title}</h1>
+
+      <div className='mt-6 w-full'>
+        {view.profiles.length === 0 ? (
+          <p className='text-sm text-gray-500'>No profiles on this page right now.</p>
+        ) : (
+          <ProfileGrid>
+            {view.profiles.map((profile) => (
+              <ProfileCard
+                key={profile.id}
+                profileWithCandidate={profile}
+                href={`?profileId=${profile.id}`}
+              />
+            ))}
+          </ProfileGrid>
+        )}
+      </div>
     </div>
   );
 };

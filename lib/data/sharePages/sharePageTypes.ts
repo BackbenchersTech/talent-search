@@ -1,3 +1,5 @@
+import type { ProfileWithCandidate } from '@/lib/data/profiles/profileTypes';
+
 export const MAX_SHARE_PAGE_PROFILES = 50;
 
 export const SHARE_TITLE_MAX_LENGTH = 60;
@@ -73,4 +75,10 @@ export type SelectableSharePageProfilesPage = {
 export type PublicSharePage = Pick<SharePage, 'title' | 'access'>;
 
 export type SharePageView =
-  { kind: 'unavailable' } | { kind: 'page'; page: PublicSharePage; isDraft: boolean };
+  | { kind: 'unavailable' }
+  | {
+      kind: 'page';
+      page: PublicSharePage;
+      profiles: ProfileWithCandidate[];
+      isDraft: boolean;
+    };

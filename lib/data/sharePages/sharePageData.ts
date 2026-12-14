@@ -1,5 +1,6 @@
 import { isOrgMember } from '@/lib/auth/isOrgMember';
 import { getSearchTerms } from '@/lib/data/candidates/candidateSearch';
+import { getSharePageProfiles } from '@/lib/data/profiles/profileData';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
 import { auth } from '@clerk/nextjs/server';
 import { cache } from 'react';
@@ -89,6 +90,7 @@ export const getSharePageView = cache(
     return {
       kind: 'page',
       page: { title: page.title, access: page.access },
+      profiles: await getSharePageProfiles(orgId, page.id),
       isDraft,
     };
   },

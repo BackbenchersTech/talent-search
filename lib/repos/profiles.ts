@@ -136,6 +136,27 @@ export const createProfilesRepo = (orgId: string) => {
               ),
             )
         : [],
+    // Used in share pages, in the order they were added.
+    getPublishedForSharePage: async (sharePageId: string) =>
+      await db
+        .select(withCandidateColumns)
+        .from(SharePageProfiles)
+        .innerJoin(
+          Profiles,
+          and(
+            eq(SharePageProfiles.profileId, Profiles.id),
+            eq(SharePageProfiles.orgId, Profiles.organizationId),
+          ),
+        )
+        .innerJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
+        .where(
+          and(
+            baseFilter,
+            eq(SharePageProfiles.sharePageId, sharePageId),
+            eq(Profiles.status, ProfileStatus.PUBLISHED),
+          ),
+        )
+        .orderBy(SharePageProfiles.addedAt, SharePageProfiles.profileId),
     countAll: async () => {
       const [{ total }] = await db
         .select({ total: count() })
