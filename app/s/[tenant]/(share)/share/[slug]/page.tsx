@@ -1,5 +1,6 @@
 import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
 import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
+import { SharePageGate } from '@/app/s/[tenant]/_components/sharePages/SharePageGate';
 import { SharePageProfilePanel } from '@/app/s/[tenant]/_components/sharePages/SharePageProfilePanel';
 import { SharePageUnavailable } from '@/app/s/[tenant]/_components/sharePages/SharePageUnavailable';
 import { WarningNotice } from '@/app/s/[tenant]/_components/WarningNotice';
@@ -22,6 +23,10 @@ export const generateMetadata = async ({
   const { tenant, slug } = await params;
   const orgId = await getOrgIdBySlug(tenant);
   const view = orgId ? await getSharePageView(orgId, slug) : null;
+
+  if (view?.kind === 'gate') {
+    return { title: 'Protected page', robots: { index: false, follow: false } };
+  }
 
   if (view?.kind !== 'page') {
     return { title: 'Page not available', robots: { index: false, follow: false } };
@@ -48,6 +53,10 @@ const SharePage = async ({ params, searchParams }: SharePageRouteProps) => {
 
   if (view.kind === 'unavailable') {
     return <SharePageUnavailable />;
+  }
+
+  if (view.kind === 'gate') {
+    return <SharePageGate slug={slug} />;
   }
 
   return (

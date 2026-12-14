@@ -4,6 +4,7 @@ import { getSharePageProfiles } from '@/lib/data/profiles/profileData';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
 import { auth } from '@clerk/nextjs/server';
 import { cache } from 'react';
+import { hasAccessCookie } from './sharePageAccess';
 import {
   decodeSharePageId,
   mapSharePageListRow,
@@ -71,9 +72,9 @@ const isSignedInMember = async (orgId: string) => {
   return clerkUserId ? await isOrgMember(clerkUserId, orgId) : false;
 };
 
-// A page that can't be shown is unavailable whatever the reason, so a visitor can't tell
-// a draft from a page that doesn't exist. Memoized so the page and its metadata share
-// one lookup.
+// A draft or a missing page is unavailable, so a visitor can't tell them apart; a
+// published passcode page shows the gate until the visitor has the cookie. Memoized so
+// the page and its metadata share one lookup.
 export const getSharePageView = cache(
   async (orgId: string, slug: string): Promise<SharePageView> => {
     const page = await withSharePagesRepo(orgId, (repo) => repo.getBySlug(slug));
@@ -84,7 +85,9 @@ export const getSharePageView = cache(
     const isOpen = page.access === ShareAccess.OPEN;
 
     if ((isDraft || !isOpen) && !(await isSignedInMember(orgId))) {
-      return { kind: 'unavailable' };
+      if (isDraft) return { kind: 'unavailable' };
+
+      if (!(await hasAccessCookie(page))) return { kind: 'gate' };
     }
 
     return {

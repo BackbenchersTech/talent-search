@@ -9,6 +9,8 @@ export const SHARE_SLUG_MAX_LENGTH = 60;
 
 export const PASSCODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const PASSCODE_LENGTH = 8;
+// room for the spaces and hyphen a pasted passcode may have
+export const PASSCODE_INPUT_MAX_LENGTH = PASSCODE_LENGTH + 4;
 
 export const ShareAccess = {
   OPEN: 'open',
@@ -81,6 +83,7 @@ export type SharePageProfileWithCandidate = ProfileWithCandidate & {
 
 export type SharePageView =
   | { kind: 'unavailable' }
+  | { kind: 'gate' }
   | {
       kind: 'page';
       page: PublicSharePage;

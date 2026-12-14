@@ -1,20 +1,29 @@
 'use server';
 
 import { getAppContext } from '@/lib/auth/getAppContext';
+import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
 import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
+import { TENANT_HEADER } from '@/lib/tenancy/config';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
 import { z } from 'zod';
+import { isPasscodeMatch } from './passcode';
+import { grantAccess } from './sharePageAccess';
 import { getShareSlugError } from './sharePageSlug';
 import { searchSelectableProfiles } from './sharePageData';
 import { createSharePageId, decodeSharePageId } from './sharePageTransforms';
 import {
   SelectableSharePageProfilesPage,
   MAX_SHARE_PAGE_PROFILES,
+  PASSCODE_INPUT_MAX_LENGTH,
+  SHARE_SLUG_MAX_LENGTH,
   SHARE_TITLE_MAX_LENGTH,
   ShareAccess,
+  SharePageStatus,
 } from './sharePageTypes';
 
 const SharePageSchema = z.object({
@@ -40,11 +49,20 @@ export type SharePageErrors = Partial<
   Record<keyof SharePageInput, { errors?: string[] }>
 >;
 
+const UnlockSchema = z.object({
+  slug: z.string().max(SHARE_SLUG_MAX_LENGTH),
+  passcode: z.string().max(PASSCODE_INPUT_MAX_LENGTH),
+});
+
+export type UnlockSharePageResult = { error?: string };
+
 const SLUG_TAKEN_ERRORS: SharePageErrors = {
   slug: { errors: ['This address is already taken.'] },
 };
 
 const PAGE_NOT_FOUND_ERROR = 'This share page no longer exists.';
+
+const WRONG_PASSCODE_ERROR = 'Incorrect passcode. Check it and try again.';
 
 export type SharePageResult = {
   errors?: SharePageErrors;
@@ -307,6 +325,45 @@ export async function removeSharePageProfile(
   }
 
   revalidateSharePageRoutes();
+
+  return {};
+}
+
+// Public: anyone on the agency's page can call this. The org comes from the tenant
+// being visited, with no membership check. A draft and a missing page get the same
+// answer.
+export async function unlockSharePage(
+  slug: string,
+  passcode: string,
+): Promise<UnlockSharePageResult> {
+  const validatedFields = UnlockSchema.safeParse({ slug, passcode });
+  if (!validatedFields.success) {
+    return { error: WRONG_PASSCODE_ERROR };
+  }
+
+  const tenant = (await headers()).get(TENANT_HEADER);
+  const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
+  if (!orgId) {
+    notFound();
+  }
+
+  const page = await withSharePagesRepo(orgId, (repo) =>
+    repo.getBySlug(validatedFields.data.slug),
+  );
+
+  if (!page || page.status !== SharePageStatus.PUBLISHED) {
+    return { error: 'This page is no longer available.' };
+  }
+
+  if (page.access !== ShareAccess.PASSCODE) {
+    return {};
+  }
+
+  if (!page.passcode || !isPasscodeMatch(validatedFields.data.passcode, page.passcode)) {
+    return { error: WRONG_PASSCODE_ERROR };
+  }
+
+  await grantAccess(page);
 
   return {};
 }
