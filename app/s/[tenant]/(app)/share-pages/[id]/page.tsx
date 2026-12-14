@@ -6,6 +6,7 @@ import { SharePageProfiles } from '@/app/s/[tenant]/_components/sharePages/Share
 import { SharePagePublishButton } from '@/app/s/[tenant]/_components/sharePages/SharePagePublishButton';
 import { SharePageSettingsCard } from '@/app/s/[tenant]/_components/sharePages/SharePageSettingsCard';
 import { SharePageStatusBadge } from '@/app/s/[tenant]/_components/sharePages/SharePageStatusBadge';
+import { WarningNotice } from '@/app/s/[tenant]/_components/WarningNotice';
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { getSharePageWithProfiles } from '@/lib/data/sharePages/sharePageData';
 import { SharePageStatus } from '@/lib/data/sharePages/sharePageTypes';
@@ -69,9 +70,9 @@ const SharePageEditorPage = async (props: {
       </div>
 
       {page.status === SharePageStatus.PUBLISHED && profiles.length === 0 && (
-        <p className='mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800'>
+        <WarningNotice className='mt-4'>
           This page is published but has no profiles.
-        </p>
+        </WarningNotice>
       )}
 
       <SharePageSettingsCard tenant={tenant} sharePage={page} className='mt-6' />

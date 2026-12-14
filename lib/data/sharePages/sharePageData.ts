@@ -1,5 +1,7 @@
+import { isOrgMember } from '@/lib/auth/isOrgMember';
 import { getSearchTerms } from '@/lib/data/candidates/candidateSearch';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
+import { auth } from '@clerk/nextjs/server';
 import { cache } from 'react';
 import {
   decodeSharePageId,
@@ -61,6 +63,13 @@ export const searchSelectableProfiles = async (
   });
 };
 
+// Not getAppContext: it 404s anyone who isn't a member, and visitors are the audience.
+const isSignedInMember = async (orgId: string) => {
+  const { userId: clerkUserId } = await auth();
+
+  return clerkUserId ? await isOrgMember(clerkUserId, orgId) : false;
+};
+
 // A page that can't be shown is unavailable whatever the reason, so a visitor can't tell
 // a draft from a page that doesn't exist. Memoized so the page and its metadata share
 // one lookup.
@@ -68,14 +77,19 @@ export const getSharePageView = cache(
   async (orgId: string, slug: string): Promise<SharePageView> => {
     const page = await withSharePagesRepo(orgId, (repo) => repo.getBySlug(slug));
 
-    if (
-      !page ||
-      page.status !== SharePageStatus.PUBLISHED ||
-      page.access !== ShareAccess.OPEN
-    ) {
+    if (!page) return { kind: 'unavailable' };
+
+    const isDraft = page.status !== SharePageStatus.PUBLISHED;
+    const isOpen = page.access === ShareAccess.OPEN;
+
+    if ((isDraft || !isOpen) && !(await isSignedInMember(orgId))) {
       return { kind: 'unavailable' };
     }
 
-    return { kind: 'page', page: { title: page.title } };
+    return {
+      kind: 'page',
+      page: { title: page.title, access: page.access },
+      isDraft,
+    };
   },
 );

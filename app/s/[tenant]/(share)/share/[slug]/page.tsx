@@ -1,7 +1,9 @@
 import { SharePageUnavailable } from '@/app/s/[tenant]/_components/sharePages/SharePageUnavailable';
+import { WarningNotice } from '@/app/s/[tenant]/_components/WarningNotice';
 import styles from '@/app/s/[tenant]/dashboard.module.css';
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { getSharePageView } from '@/lib/data/sharePages/sharePageData';
+import { ShareAccess } from '@/lib/data/sharePages/sharePageTypes';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
@@ -20,7 +22,12 @@ export const generateMetadata = async ({
     return { title: 'Page not available', robots: { index: false, follow: false } };
   }
 
-  return { title: view.page.title };
+  const isIndexable = view.page.access === ShareAccess.OPEN && !view.isDraft;
+
+  return {
+    title: view.page.title,
+    robots: { index: isIndexable, follow: isIndexable },
+  };
 };
 
 const SharePage = async ({ params }: SharePageRouteProps) => {
@@ -39,6 +46,12 @@ const SharePage = async ({ params }: SharePageRouteProps) => {
 
   return (
     <div className={styles['dashboard-page-container']}>
+      {view.isDraft && (
+        <WarningNotice className='mb-6'>
+          Draft. Only your team can see this page.
+        </WarningNotice>
+      )}
+
       <h1 className='text-2xl font-semibold'>{view.page.title}</h1>
     </div>
   );
