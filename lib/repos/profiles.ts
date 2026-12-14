@@ -136,10 +136,19 @@ export const createProfilesRepo = (orgId: string) => {
               ),
             )
         : [],
-    // Used in share pages, in the order they were added.
-    getPublishedForSharePage: async (sharePageId: string) =>
+    // Used in share pages, in the order they were added. A page that hides names never
+    // reads them.
+    getPublishedForSharePage: async (
+      sharePageId: string,
+      { withNames }: { withNames: boolean },
+    ) =>
       await db
-        .select(withCandidateColumns)
+        .select({
+          ...withCandidateColumns,
+          ...(withNames
+            ? { firstName: Candidates.firstName, lastName: Candidates.lastName }
+            : {}),
+        })
         .from(SharePageProfiles)
         .innerJoin(
           Profiles,

@@ -3,6 +3,7 @@
 import { formatAvailability } from '@/app/s/[tenant]/_utils/availability';
 import { formatBillRate } from '@/app/s/[tenant]/_utils/billRate';
 import { ProfileWithCandidate } from '@/lib/data/profiles/profileTypes';
+import { cn } from '@/lib/utils/cn';
 import { ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { ProfileCardSkills } from './ProfileCardSkills';
@@ -12,12 +13,15 @@ interface ProfileCardProps {
   profileWithCandidate: ProfileWithCandidate;
   href: string;
   showStatus?: boolean;
+  // Only passed on a share page that shows names
+  candidateName?: string;
 }
 
 export const ProfileCard = ({
   profileWithCandidate,
   href,
   showStatus = false,
+  candidateName,
 }: ProfileCardProps) => {
   const {
     title,
@@ -49,11 +53,19 @@ export const ProfileCard = ({
           </section>
         )}
 
-        <section className='mb-2 flex items-center gap-2'>
+        <section
+          className={cn('flex items-center gap-2', candidateName ? 'mb-0.5' : 'mb-2')}
+        >
           <h2 className='line-clamp-1 pe-2 font-medium group-hover:max-w-[75%]'>
-            {title}
+            {candidateName || title}
           </h2>
         </section>
+
+        {candidateName && (
+          <p className='mb-2 line-clamp-1 pe-2 text-sm text-gray-500 group-hover:max-w-[75%]'>
+            {title}
+          </p>
+        )}
 
         {/* absolute positioned view CTA */}
         <p className='absolute top-0 right-2 flex items-center gap-1 rounded-md bg-gray-50/50 px-2 py-4 text-sm text-black opacity-0 backdrop-blur-sm group-hover:opacity-100 group-focus:opacity-100'>

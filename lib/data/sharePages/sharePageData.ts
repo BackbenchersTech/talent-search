@@ -90,7 +90,9 @@ export const getSharePageView = cache(
     return {
       kind: 'page',
       page: { title: page.title, access: page.access },
-      profiles: await getSharePageProfiles(orgId, page.id),
+      profiles: await getSharePageProfiles(orgId, page.id, {
+        withNames: page.showCandidateNames,
+      }),
       isDraft,
     };
   },

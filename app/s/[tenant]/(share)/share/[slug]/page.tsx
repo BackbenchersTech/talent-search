@@ -78,6 +78,7 @@ const SharePage = async ({ params, searchParams }: SharePageRouteProps) => {
                   key={profile.id}
                   profileWithCandidate={profile}
                   href={`?profileId=${profile.id}`}
+                  candidateName={profile.candidateName}
                 />
               ))}
             </ProfileGrid>

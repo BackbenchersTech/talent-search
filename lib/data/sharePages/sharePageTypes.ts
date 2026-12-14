@@ -74,11 +74,16 @@ export type SelectableSharePageProfilesPage = {
 
 export type PublicSharePage = Pick<SharePage, 'title' | 'access'>;
 
+// candidateName is only there when the page shows names
+export type SharePageProfileWithCandidate = ProfileWithCandidate & {
+  candidateName?: string;
+};
+
 export type SharePageView =
   | { kind: 'unavailable' }
   | {
       kind: 'page';
       page: PublicSharePage;
-      profiles: ProfileWithCandidate[];
+      profiles: SharePageProfileWithCandidate[];
       isDraft: boolean;
     };

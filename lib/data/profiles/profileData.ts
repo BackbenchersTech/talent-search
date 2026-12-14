@@ -71,12 +71,27 @@ export async function getPublishedProfilesByIds(orgId: string, profileIds: strin
   return mapWithYearsOfExperience(orgId, rows, mapProfileRowToProfileWithCandidate);
 }
 
-export async function getSharePageProfiles(orgId: string, sharePageId: string) {
+export async function getSharePageProfiles(
+  orgId: string,
+  sharePageId: string,
+  { withNames }: { withNames: boolean },
+) {
   const rows = await withProfilesRepo(orgId, (repo) =>
-    repo.getPublishedForSharePage(sharePageId),
+    repo.getPublishedForSharePage(sharePageId, { withNames }),
   );
 
-  return mapWithYearsOfExperience(orgId, rows, mapProfileRowToProfileWithCandidate);
+  return mapWithYearsOfExperience(orgId, rows, (row) => {
+    if ('firstName' in row) {
+      const { firstName, lastName, ...profileRow } = row;
+
+      return {
+        ...mapProfileRowToProfileWithCandidate(profileRow),
+        candidateName: `${firstName} ${lastName}`,
+      };
+    }
+
+    return mapProfileRowToProfileWithCandidate(row);
+  });
 }
 
 export async function getCandidateProfiles(orgId: string, candidateUrlId: string) {
