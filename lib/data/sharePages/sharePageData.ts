@@ -1,5 +1,6 @@
 import { getSearchTerms } from '@/lib/data/candidates/candidateSearch';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
+import { cache } from 'react';
 import {
   decodeSharePageId,
   mapSharePageListRow,
@@ -10,6 +11,9 @@ import {
   SELECT_PROFILES_PAGE_SIZE,
   SELECT_PROFILES_SEARCH_MAX_LENGTH,
   SelectableSharePageProfilesPage,
+  ShareAccess,
+  SharePageStatus,
+  SharePageView,
 } from './sharePageTypes';
 
 export const getSharePages = async (orgId: string) =>
@@ -56,3 +60,22 @@ export const searchSelectableProfiles = async (
     };
   });
 };
+
+// A page that can't be shown is unavailable whatever the reason, so a visitor can't tell
+// a draft from a page that doesn't exist. Memoized so the page and its metadata share
+// one lookup.
+export const getSharePageView = cache(
+  async (orgId: string, slug: string): Promise<SharePageView> => {
+    const page = await withSharePagesRepo(orgId, (repo) => repo.getBySlug(slug));
+
+    if (
+      !page ||
+      page.status !== SharePageStatus.PUBLISHED ||
+      page.access !== ShareAccess.OPEN
+    ) {
+      return { kind: 'unavailable' };
+    }
+
+    return { kind: 'page', page: { title: page.title } };
+  },
+);

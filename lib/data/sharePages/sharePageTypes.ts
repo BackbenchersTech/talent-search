@@ -69,3 +69,8 @@ export type SelectableSharePageProfilesPage = {
   profiles: SelectableSharePageProfile[];
   hasMore: boolean;
 };
+
+export type PublicSharePage = Pick<SharePage, 'title'>;
+
+export type SharePageView =
+  { kind: 'unavailable' } | { kind: 'page'; page: PublicSharePage };
