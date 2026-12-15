@@ -53,7 +53,7 @@ export type Candidate = {
   availableFrom?: string;
   openToRelocation?: boolean;
   status: CandidateStatus;
-  email?: string;
+  email: string;
   phone?: string;
   payRateMin?: number;
   payRateMax?: number;

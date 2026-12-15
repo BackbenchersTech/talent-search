@@ -1,6 +1,11 @@
 import { db } from '@/lib/db/client';
-import { CandidateSdrs, Candidates, Profiles } from '@/lib/db/schema';
-import { and, asc, count, desc, eq, exists, or } from 'drizzle-orm';
+import {
+  CandidateSdrs,
+  Candidates,
+  Profiles,
+  candidateEmailUniqueIndex,
+} from '@/lib/db/schema';
+import { and, asc, count, desc, eq, exists, or, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import {
   matchesName,
@@ -23,6 +28,16 @@ type GetPaginatedOptions = {
   sort?: CandidatesSort;
   status?: CandidateStatus;
   searchTerms?: string[];
+};
+
+// A transaction rolls back when this error is thrown, so callers catch it outside the repo.
+export const isEmailTaken = (error: unknown) => {
+  const { code, constraint_name } = ((error as { cause?: unknown })?.cause ?? error) as {
+    code?: string;
+    constraint_name?: string;
+  };
+
+  return code === '23505' && constraint_name === candidateEmailUniqueIndex;
 };
 
 // first-of-chain tie-breakers keep pagination stable
@@ -97,6 +112,12 @@ const createCandidatesRepo = (orgId: string) => {
     getById: async (id: string) =>
       await db.query.Candidates.findFirst({
         where: and(baseFilter, eq(Candidates.id, id)),
+      }),
+    // lower() on both sides matches the unique index
+    getByEmail: async (email: string) =>
+      await db.query.Candidates.findFirst({
+        columns: { firstName: true, lastName: true },
+        where: and(baseFilter, sql`lower(${Candidates.email}) = lower(${email})`),
       }),
     create: async ({
       firstName,

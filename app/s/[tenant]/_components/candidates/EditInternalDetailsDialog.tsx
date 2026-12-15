@@ -60,7 +60,7 @@ const toDraft = (candidate: CandidateInternalDetails): InternalDetailsDraft => {
   const { workAuthorization } = candidate;
 
   return {
-    email: candidate.email ?? '',
+    email: candidate.email,
     phone: candidate.phone ?? '',
     // the column has no constraint, so it can hold a code we don't know
     workAuthorization:

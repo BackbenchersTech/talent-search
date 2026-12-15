@@ -1,0 +1,2 @@
+ALTER TABLE "candidates" ALTER COLUMN "email" SET NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "candidates_organization_id_lower_email_unique" ON "candidates" USING btree ("organization_id",lower("email"));

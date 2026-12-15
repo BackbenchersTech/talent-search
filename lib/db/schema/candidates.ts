@@ -10,12 +10,15 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { Organizations } from './organizations';
 import { sqlStringList } from './sqlStringList';
 
 const statusValues = ['ACTIVE', 'INACTIVE'] as const;
+
+export const candidateEmailUniqueIndex = 'candidates_organization_id_lower_email_unique';
 
 export const Candidates = pgTable(
   'candidates',
@@ -30,7 +33,7 @@ export const Candidates = pgTable(
     availableFrom: date('available_from'),
     openToRelocation: boolean('open_to_relocation'),
     status: text('status', { enum: statusValues }).notNull().default('ACTIVE'),
-    email: text('email'),
+    email: text('email').notNull(),
     phone: text('phone'),
     payRateMin: integer('pay_rate_min'),
     payRateMax: integer('pay_rate_max'),
@@ -59,6 +62,10 @@ export const Candidates = pgTable(
       sql`${table.payPercentage} IS NULL OR (${table.payRateMin} IS NULL AND ${table.payRateMax} IS NULL)`,
     ),
     unique('candidates_id_organization_id_unique').on(table.id, table.organizationId),
+    uniqueIndex(candidateEmailUniqueIndex).on(
+      table.organizationId,
+      sql`lower(${table.email})`,
+    ),
     // indexes
     index('idx_candidates_organization_id').on(table.organizationId),
     index('idx_candidates_org_id_id').on(table.organizationId, table.id),

@@ -15,7 +15,7 @@ import {
   toLocationAndAvailabilityValues,
 } from '@/lib/data/candidates/locationAndAvailability';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
-import { withCandidatesRepo } from '@/lib/repos/candidates';
+import { isEmailTaken, withCandidatesRepo } from '@/lib/repos/candidates';
 import { withCandidateSdrsRepo } from '@/lib/repos/candidateSdrs';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
@@ -60,6 +60,28 @@ export type State = {
 
 const CreateCandidate = FormSchema.omit({ id: true });
 
+const catchEmailTaken = async <T>(orgId: string, email: string, fn: () => Promise<T>) => {
+  try {
+    return await fn();
+  } catch (error) {
+    if (!isEmailTaken(error)) throw error;
+
+    const holder = await withCandidatesRepo(orgId, (repo) => repo.getByEmail(email));
+
+    return {
+      errors: {
+        email: {
+          errors: [
+            holder
+              ? `${holder.firstName} ${holder.lastName} already has this email address.`
+              : 'Another candidate already has this email address.',
+          ],
+        },
+      },
+    };
+  }
+};
+
 export async function createCandidate(prevState: State, formData: FormData) {
   const rawFormData = {
     firstName: formData.get('firstName'),
@@ -85,9 +107,20 @@ export async function createCandidate(prevState: State, formData: FormData) {
   try {
     const { clerkUserId, orgId } = await getAppContext();
     const userId = await getOrCreateUserId(clerkUserId);
-    await withCandidatesRepo(orgId, (repo) =>
-      repo.create({ firstName, lastName, email, sdrUserId: userId }),
+    const created = await catchEmailTaken(orgId, email, () =>
+      withCandidatesRepo(orgId, (repo) =>
+        repo.create({ firstName, lastName, email, sdrUserId: userId }),
+      ),
     );
+
+    if ('errors' in created) {
+      return {
+        errors: created.errors,
+        message: 'Please correct the errors in the form.',
+        fields: { firstName, lastName, email },
+        success: false,
+      };
+    }
 
     // TODO: work on refreshing when using the path instead of subdomain
     revalidatePath('/candidates');
@@ -244,16 +277,21 @@ export async function updateCandidateInternalDetails(
   try {
     const { orgId } = await getAppContext();
     // explicit nulls so a cleared field, or the unused pay basis, is emptied
-    const updated = await withCandidatesRepo(orgId, (repo) =>
-      repo.update(candidateId, {
-        email,
-        phone: phone || null,
-        workAuthorization: workAuthorization ?? null,
-        payRateMin: payRateMin ?? null,
-        payRateMax: payRateMax ?? null,
-        payPercentage: payPercentage ?? null,
-      }),
+    const updated = await catchEmailTaken(orgId, email, () =>
+      withCandidatesRepo(orgId, (repo) =>
+        repo.update(candidateId, {
+          email,
+          phone: phone || null,
+          workAuthorization: workAuthorization ?? null,
+          payRateMin: payRateMin ?? null,
+          payRateMax: payRateMax ?? null,
+          payPercentage: payPercentage ?? null,
+        }),
+      ),
     );
+    if (updated && 'errors' in updated) {
+      return { errors: updated.errors };
+    }
     if (!updated) {
       return { error: 'Candidate not found.' };
     }
