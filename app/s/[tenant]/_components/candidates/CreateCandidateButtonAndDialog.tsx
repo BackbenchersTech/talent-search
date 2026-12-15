@@ -84,6 +84,8 @@ const CreateCandidateForm = ({ onSuccess }: { onSuccess: () => void }) => {
           <Input
             id='email'
             name='email'
+            inputMode='email'
+            autoComplete='off'
             placeholder='tapple@gmail.com'
             defaultValue={state.fields?.email ?? ''}
             disabled={isPending}
