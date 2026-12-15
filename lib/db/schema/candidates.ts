@@ -29,7 +29,7 @@ export const Candidates = pgTable(
     country: text('country'),
     availableFrom: date('available_from'),
     openToRelocation: boolean('open_to_relocation'),
-    status: text('status', { enum: statusValues }).notNull().default('INACTIVE'),
+    status: text('status', { enum: statusValues }).notNull().default('ACTIVE'),
     email: text('email'),
     phone: text('phone'),
     payRateMin: integer('pay_rate_min'),

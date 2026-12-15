@@ -113,6 +113,13 @@
       "when": 1797199230786,
       "tag": "0015_add_share_page_status",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797376878769,
+      "tag": "0016_candidates_start_active",
+      "breakpoints": true
     }
   ]
 }
