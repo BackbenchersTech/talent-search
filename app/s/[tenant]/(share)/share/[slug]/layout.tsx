@@ -1,5 +1,9 @@
+import { ContactUsDialog } from '@/app/s/[tenant]/_components/requests/ContactUsDialog';
+import { ShortlistButton } from '@/app/s/[tenant]/_components/shortlist/ShortlistButton';
 import { ShortlistProvider } from '@/app/s/[tenant]/_components/shortlist/ShortlistProvider';
+import { Button } from '@/components/ui/button';
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
+import { getSharePageView } from '@/lib/data/sharePages/sharePageData';
 import { getOrganizationName } from '@/lib/repos/organizations';
 import { notFound } from 'next/navigation';
 
@@ -17,13 +21,25 @@ const ShareLayout = async ({
     notFound();
   }
 
+  const view = await getSharePageView(orgId, slug);
+
   return (
     <ShortlistProvider tenant={tenant} sharePageSlug={slug}>
       <div className='flex h-full flex-col'>
-        <header className='flex h-14 shrink-0 items-center border-b px-6'>
-          <span className='text-lg font-semibold'>
+        <header className='flex h-14 shrink-0 items-center justify-between gap-4 border-b px-6 sm:gap-6'>
+          <span className='min-w-0 truncate text-lg font-semibold'>
             {await getOrganizationName(orgId)}
           </span>
+
+          {view.kind === 'page' && (
+            <div className='flex shrink-0 items-center gap-4 sm:gap-6'>
+              <ShortlistButton />
+
+              <ContactUsDialog>
+                <Button>Contact us</Button>
+              </ContactUsDialog>
+            </div>
+          )}
         </header>
 
         <main className='no-scrollbar min-h-0 flex-1 overflow-auto'>{children}</main>
