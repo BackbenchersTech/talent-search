@@ -1,7 +1,10 @@
 'use client';
 
 import { ShortlistContext } from '@/app/s/[tenant]/_components/shortlist/shortlistContext';
-import { ShortlistDialog } from '@/app/s/[tenant]/_components/shortlist/ShortlistDialog';
+import {
+  LoadShortlistProfiles,
+  ShortlistDialog,
+} from '@/app/s/[tenant]/_components/shortlist/ShortlistDialog';
 import {
   NO_PROFILES,
   getShortlist,
@@ -11,17 +14,21 @@ import {
 import { MAX_REQUEST_PROFILES } from '@/lib/data/requests/requestTypes';
 import { ReactNode, useCallback, useState, useSyncExternalStore } from 'react';
 
+interface ShortlistProviderProps {
+  tenant: string;
+  sharePageSlug?: string;
+  loadProfiles: LoadShortlistProfiles;
+  children: ReactNode;
+}
+
 // The shortlist lives in the visitor's browser, one per agency (localhost serves every
 // agency from one origin, so the key carries the tenant).
 export const ShortlistProvider = ({
   tenant,
   sharePageSlug,
+  loadProfiles,
   children,
-}: {
-  tenant: string;
-  sharePageSlug?: string;
-  children: ReactNode;
-}) => {
+}: ShortlistProviderProps) => {
   const key = sharePageSlug
     ? `shortlist:${tenant}:share:${sharePageSlug}`
     : `shortlist:${tenant}`;
@@ -84,7 +91,11 @@ export const ShortlistProvider = ({
     >
       {children}
 
-      <ShortlistDialog open={isOpen} onOpenChange={setIsOpen} />
+      <ShortlistDialog
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        loadProfiles={loadProfiles}
+      />
     </ShortlistContext.Provider>
   );
 };

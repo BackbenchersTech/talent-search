@@ -3,6 +3,7 @@ import { ShortlistButton } from '@/app/s/[tenant]/_components/shortlist/Shortlis
 import { ShortlistProvider } from '@/app/s/[tenant]/_components/shortlist/ShortlistProvider';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
+import { loadShortlistProfiles } from '@/lib/data/profiles/actions';
 import { tenantPath } from '@/lib/tenancy/paths';
 import Link from 'next/link';
 
@@ -17,7 +18,7 @@ const PublicLayout = async ({
 
   return (
     <>
-      <ShortlistProvider tenant={tenant}>
+      <ShortlistProvider tenant={tenant} loadProfiles={loadShortlistProfiles}>
         <div className='flex h-full flex-col'>
           <header className='flex h-14 shrink-0 items-center justify-end gap-4 border-b px-6 sm:gap-6'>
             <Link

@@ -14,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { loadShortlistProfiles } from '@/lib/data/profiles/actions';
 import { ProfileWithCandidate } from '@/lib/data/profiles/profileTypes';
 import { MAX_REQUEST_PROFILES } from '@/lib/data/requests/requestTypes';
 import { cn } from '@/lib/utils/cn';
@@ -22,21 +21,27 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+export type LoadShortlistProfiles = (
+  profileUrlIds: string[],
+) => Promise<ProfileWithCandidate[]>;
+
 interface ShortlistDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  loadProfiles: LoadShortlistProfiles;
 }
 
 interface ShortlistBodyProps {
   onClose: () => void;
   onSent: (sent: SentRequest) => void;
+  loadProfiles: LoadShortlistProfiles;
 }
 
 /**
  * Separate from the dialog so it mounts each time the dialog opens (Radix unmounts the
  * content), which is when the shortlist is checked against what is still published.
  */
-const ShortlistBody = ({ onClose, onSent }: ShortlistBodyProps) => {
+const ShortlistBody = ({ onClose, onSent, loadProfiles }: ShortlistBodyProps) => {
   const { profileIds, remove, keepOnly, clear } = useShortlist();
   const [idsOnOpen] = useState(profileIds);
   const [loaded, setLoaded] = useState<ProfileWithCandidate[] | null>(null);
@@ -46,7 +51,7 @@ const ShortlistBody = ({ onClose, onSent }: ShortlistBodyProps) => {
     if (idsOnOpen.length === 0) return;
 
     let cancelled = false;
-    loadShortlistProfiles(idsOnOpen)
+    loadProfiles(idsOnOpen)
       .then((profiles) => {
         if (cancelled) return;
 
@@ -60,7 +65,7 @@ const ShortlistBody = ({ onClose, onSent }: ShortlistBodyProps) => {
     return () => {
       cancelled = true;
     };
-  }, [idsOnOpen, keepOnly]);
+  }, [idsOnOpen, keepOnly, loadProfiles]);
 
   const rows = (loaded ?? []).filter((profile) => profileIds.includes(profile.id));
   const isLoading = profileIds.length > 0 && !loaded && !failed;
@@ -152,7 +157,11 @@ const ShortlistBody = ({ onClose, onSent }: ShortlistBodyProps) => {
   );
 };
 
-export const ShortlistDialog = ({ open, onOpenChange }: ShortlistDialogProps) => {
+export const ShortlistDialog = ({
+  open,
+  onOpenChange,
+  loadProfiles,
+}: ShortlistDialogProps) => {
   const [sent, setSent] = useState<SentRequest | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
 
@@ -183,7 +192,11 @@ export const ShortlistDialog = ({ open, onOpenChange }: ShortlistDialogProps) =>
               </DialogDescription>
             </DialogHeader>
 
-            <ShortlistBody onClose={() => onOpenChange(false)} onSent={setSent} />
+            <ShortlistBody
+              onClose={() => onOpenChange(false)}
+              onSent={setSent}
+              loadProfiles={loadProfiles}
+            />
           </>
         )}
       </DialogContent>

@@ -5,6 +5,7 @@ import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
 import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
+import { MAX_REQUEST_PROFILES } from '@/lib/data/requests/requestTypes';
 import { TENANT_HEADER } from '@/lib/tenancy/config';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
 import { revalidatePath } from 'next/cache';
@@ -14,7 +15,7 @@ import { z } from 'zod';
 import { isPasscodeMatch } from './passcode';
 import { grantAccess } from './sharePageAccess';
 import { getShareSlugError } from './sharePageSlug';
-import { searchSelectableProfiles } from './sharePageData';
+import { getSharePageView, searchSelectableProfiles } from './sharePageData';
 import { createSharePageId, decodeSharePageId } from './sharePageTransforms';
 import {
   SelectableSharePageProfilesPage,
@@ -23,6 +24,7 @@ import {
   SHARE_SLUG_MAX_LENGTH,
   SHARE_TITLE_MAX_LENGTH,
   ShareAccess,
+  SharePageProfileWithCandidate,
   SharePageStatus,
 } from './sharePageTypes';
 
@@ -52,6 +54,11 @@ export type SharePageErrors = Partial<
 const UnlockSchema = z.object({
   slug: z.string().max(SHARE_SLUG_MAX_LENGTH),
   passcode: z.string().max(PASSCODE_INPUT_MAX_LENGTH),
+});
+
+const ShortlistLoadSchema = z.object({
+  slug: z.string().max(SHARE_SLUG_MAX_LENGTH),
+  profileUrlIds: z.array(z.string()).max(MAX_REQUEST_PROFILES),
 });
 
 export type UnlockSharePageResult = { error?: string };
@@ -366,4 +373,34 @@ export async function unlockSharePage(
   await grantAccess(page);
 
   return {};
+}
+
+// Public, like unlockSharePage. It answers only while the page shows to this visitor
+// (published, and the gate cookie or a member), and only with profiles that are on the
+// page, so a shortlist can't be used to load any other profile. Names come back only
+// when the page shows them.
+export async function loadSharePageShortlist(
+  slug: string,
+  profileUrlIds: string[],
+): Promise<SharePageProfileWithCandidate[]> {
+  const validatedFields = ShortlistLoadSchema.safeParse({ slug, profileUrlIds });
+  if (!validatedFields.success) {
+    return [];
+  }
+
+  const tenant = (await headers()).get(TENANT_HEADER);
+  const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
+  if (!orgId) {
+    notFound();
+  }
+
+  const view = await getSharePageView(orgId, validatedFields.data.slug);
+  if (view.kind !== 'page') {
+    return [];
+  }
+
+  // in the order the visitor shortlisted them
+  return [...new Set(validatedFields.data.profileUrlIds)].flatMap(
+    (id) => view.profiles.find((profile) => profile.id === id) ?? [],
+  );
 }
