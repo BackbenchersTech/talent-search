@@ -14,8 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ProfileWithCandidate } from '@/lib/data/profiles/profileTypes';
 import { MAX_REQUEST_PROFILES } from '@/lib/data/requests/requestTypes';
+import { SharePageProfileWithCandidate } from '@/lib/data/sharePages/sharePageTypes';
 import { cn } from '@/lib/utils/cn';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
@@ -23,7 +23,7 @@ import { useEffect, useState } from 'react';
 
 export type LoadShortlistProfiles = (
   profileUrlIds: string[],
-) => Promise<ProfileWithCandidate[]>;
+) => Promise<SharePageProfileWithCandidate[]>;
 
 interface ShortlistDialogProps {
   open: boolean;
@@ -44,7 +44,7 @@ interface ShortlistBodyProps {
 const ShortlistBody = ({ onClose, onSent, loadProfiles }: ShortlistBodyProps) => {
   const { profileIds, remove, keepOnly, clear } = useShortlist();
   const [idsOnOpen] = useState(profileIds);
-  const [loaded, setLoaded] = useState<ProfileWithCandidate[] | null>(null);
+  const [loaded, setLoaded] = useState<SharePageProfileWithCandidate[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -103,7 +103,7 @@ const ShortlistBody = ({ onClose, onSent, loadProfiles }: ShortlistBodyProps) =>
         )}
 
         {rows.length > 0 && (
-          <ul className='grid gap-2'>
+          <ul className='grid grid-cols-1 gap-2'>
             {rows.map((profile) => (
               <li key={profile.id} className='flex items-center gap-1 rounded-md border'>
                 <Link
@@ -112,10 +112,10 @@ const ShortlistBody = ({ onClose, onSent, loadProfiles }: ShortlistBodyProps) =>
                   className='min-w-0 flex-1 rounded-md px-3 py-2 hover:bg-gray-100/70'
                 >
                   <span className='block truncate text-sm font-medium'>
-                    {profile.title}
+                    {profile.candidateName || profile.title}
                   </span>
-                  <span className='block text-xs text-gray-500'>
-                    Ref: {profile.refCode}
+                  <span className='block truncate text-xs text-gray-500'>
+                    {profile.candidateName ? profile.title : `Ref: ${profile.refCode}`}
                   </span>
                 </Link>
 
@@ -124,7 +124,7 @@ const ShortlistBody = ({ onClose, onSent, loadProfiles }: ShortlistBodyProps) =>
                   variant='ghost'
                   size='icon-sm'
                   className='mr-1'
-                  aria-label={`Remove ${profile.title} from shortlist`}
+                  aria-label={`Remove ${profile.candidateName || profile.title} from shortlist`}
                   onClick={() => remove(profile.id)}
                 >
                   <XMarkIcon />
