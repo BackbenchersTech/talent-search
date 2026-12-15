@@ -1,6 +1,7 @@
 'use client';
 
 import { FormField, fieldId } from '@/app/s/[tenant]/_components/forms/FormField';
+import { useShortlist } from '@/app/s/[tenant]/_components/shortlist/shortlistContext';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -35,7 +36,7 @@ export const RequestForm = ({
   notePlaceholder,
   onSuccess,
 }: RequestFormProps) => {
-  const [draft, setDraft] = useState<Omit<RequestInput, 'profileIds'>>({
+  const [draft, setDraft] = useState<Omit<RequestInput, 'profileIds' | 'sharePageSlug'>>({
     name: '',
     email: '',
     company: '',
@@ -44,6 +45,7 @@ export const RequestForm = ({
   });
   const [result, setResult] = useState<CreateRequestResult>({});
   const [isSending, startTransition] = useTransition();
+  const { sharePageSlug } = useShortlist();
 
   const send = () => {
     setResult({});
@@ -52,7 +54,7 @@ export const RequestForm = ({
       let sent: CreateRequestResult;
 
       try {
-        sent = await createRequest({ ...draft, profileIds });
+        sent = await createRequest({ ...draft, profileIds, sharePageSlug });
       } catch {
         setResult({ error: 'Something went wrong. Please try again.' });
         return;

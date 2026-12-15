@@ -72,23 +72,33 @@ const isSignedInMember = async (orgId: string) => {
   return clerkUserId ? await isOrgMember(clerkUserId, orgId) : false;
 };
 
+const getOpenablePage = async (orgId: string, slug: string) => {
+  const page = await withSharePagesRepo(orgId, (repo) => repo.getBySlug(slug));
+
+  if (!page) return { kind: 'unavailable' } as const;
+
+  const isDraft = page.status !== SharePageStatus.PUBLISHED;
+  const isOpen = page.access === ShareAccess.OPEN;
+
+  if ((isDraft || !isOpen) && !(await isSignedInMember(orgId))) {
+    if (isDraft) return { kind: 'unavailable' } as const;
+
+    if (!(await hasAccessCookie(page))) return { kind: 'gate' } as const;
+  }
+
+  return { kind: 'page', page, isDraft } as const;
+};
+
 // A draft or a missing page is unavailable, so a visitor can't tell them apart; a
 // published passcode page shows the gate until the visitor has the cookie. Memoized so
 // the page and its metadata share one lookup.
 export const getSharePageView = cache(
   async (orgId: string, slug: string): Promise<SharePageView> => {
-    const page = await withSharePagesRepo(orgId, (repo) => repo.getBySlug(slug));
+    const opened = await getOpenablePage(orgId, slug);
 
-    if (!page) return { kind: 'unavailable' };
+    if (opened.kind !== 'page') return opened;
 
-    const isDraft = page.status !== SharePageStatus.PUBLISHED;
-    const isOpen = page.access === ShareAccess.OPEN;
-
-    if ((isDraft || !isOpen) && !(await isSignedInMember(orgId))) {
-      if (isDraft) return { kind: 'unavailable' };
-
-      if (!(await hasAccessCookie(page))) return { kind: 'gate' };
-    }
+    const { page, isDraft } = opened;
 
     return {
       kind: 'page',
@@ -100,3 +110,11 @@ export const getSharePageView = cache(
     };
   },
 );
+
+// For tagging a request with the page it came from: the same rule as the page itself,
+// and a member previewing a draft doesn't count.
+export const getSharePageIdForRequest = async (orgId: string, slug: string) => {
+  const opened = await getOpenablePage(orgId, slug);
+
+  return opened.kind === 'page' && !opened.isDraft ? opened.page.id : undefined;
+};

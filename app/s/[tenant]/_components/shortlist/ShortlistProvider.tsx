@@ -81,6 +81,7 @@ export const ShortlistProvider = ({
     <ShortlistContext.Provider
       value={{
         profileIds,
+        sharePageSlug,
         isShortlisted: (profileId) => profileIds.includes(profileId),
         toggle,
         remove,

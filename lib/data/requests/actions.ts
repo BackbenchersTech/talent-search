@@ -2,6 +2,8 @@
 
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
+import { getSharePageIdForRequest } from '@/lib/data/sharePages/sharePageData';
+import { SHARE_SLUG_MAX_LENGTH } from '@/lib/data/sharePages/sharePageTypes';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { withRequestsRepo } from '@/lib/repos/requests';
 import { TENANT_HEADER } from '@/lib/tenancy/config';
@@ -20,6 +22,7 @@ const text = (maxLength: number) =>
 
 const RequestSchema = z.object({
   profileIds: z.array(z.string()).max(MAX_REQUEST_PROFILES).optional(),
+  sharePageSlug: z.string().max(SHARE_SLUG_MAX_LENGTH).optional(),
   name: text(REQUEST_MAX_LENGTHS.name).min(1, { error: 'Please enter your name.' }),
   email: text(REQUEST_MAX_LENGTHS.email)
     .min(1, { error: 'Please enter your email address.' })
@@ -48,6 +51,7 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
 
   const {
     profileIds: profileUrlIds = [],
+    sharePageSlug,
     name,
     email,
     company,
@@ -83,12 +87,19 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
       return { error: 'We can’t take more requests right now. Please try again later.' };
     }
 
+    // A page the visitor can't open is left off rather than refused, so a request never
+    // shows whether a page exists.
+    const sharePageId = sharePageSlug
+      ? await getSharePageIdForRequest(orgId, sharePageSlug)
+      : undefined;
+
     await withRequestsRepo(orgId, (repo) =>
       repo.create({
         name,
         email,
         company: company || null,
         note: note || null,
+        sharePageId: sharePageId ?? null,
         profileIds,
       }),
     );

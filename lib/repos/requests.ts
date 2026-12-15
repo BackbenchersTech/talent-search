@@ -22,6 +22,7 @@ export const createRequestsRepo = (orgId: string) => {
       email: string;
       company: string | null;
       note: string | null;
+      sharePageId: string | null;
       profileIds: string[];
     }) =>
       await db.transaction(async (tx) => {
