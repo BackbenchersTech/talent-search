@@ -15,12 +15,16 @@ import { ReactNode, useCallback, useState, useSyncExternalStore } from 'react';
 // agency from one origin, so the key carries the tenant).
 export const ShortlistProvider = ({
   tenant,
+  sharePageSlug,
   children,
 }: {
   tenant: string;
+  sharePageSlug?: string;
   children: ReactNode;
 }) => {
-  const key = `shortlist:${tenant}`;
+  const key = sharePageSlug
+    ? `shortlist:${tenant}:share:${sharePageSlug}`
+    : `shortlist:${tenant}`;
   const [isOpen, setIsOpen] = useState(false);
   const profileIds = useSyncExternalStore(
     subscribeToShortlist,

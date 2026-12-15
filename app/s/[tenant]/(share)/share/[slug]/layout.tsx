@@ -8,9 +8,9 @@ const ShareLayout = async ({
   params,
 }: {
   children: React.ReactNode;
-  params: Promise<{ tenant: string }>;
+  params: Promise<{ tenant: string; slug: string }>;
 }) => {
-  const { tenant } = await params;
+  const { tenant, slug } = await params;
   const orgId = await getOrgIdBySlug(tenant);
 
   if (!orgId) {
@@ -18,7 +18,7 @@ const ShareLayout = async ({
   }
 
   return (
-    <ShortlistProvider tenant={tenant}>
+    <ShortlistProvider tenant={tenant} sharePageSlug={slug}>
       <div className='flex h-full flex-col'>
         <header className='flex h-14 shrink-0 items-center border-b px-6'>
           <span className='text-lg font-semibold'>
