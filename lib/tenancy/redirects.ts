@@ -14,8 +14,8 @@ export const tenantHomeUrl = (slug: string, { host }: Location) => {
   const hostname = normalizeHost(host);
 
   return hostname === CANONICAL_DOMAIN || hostname.endsWith(`.${CANONICAL_DOMAIN}`)
-    ? `${tenantOrigin(slug)}/home`
-    : tenantRoute(slug, '/home');
+    ? `${tenantOrigin(slug)}/candidates`
+    : tenantRoute(slug, '/candidates');
 };
 
 /**
