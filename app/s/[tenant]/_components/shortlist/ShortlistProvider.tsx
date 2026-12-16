@@ -21,8 +21,8 @@ interface ShortlistProviderProps {
   children: ReactNode;
 }
 
-// The shortlist lives in the visitor's browser, one per agency (localhost serves every
-// agency from one origin, so the key carries the tenant).
+// The shortlist lives in the visitor's browser, one per agency and one per share page
+// (localhost serves every agency from one origin, so the key carries the tenant).
 export const ShortlistProvider = ({
   tenant,
   sharePageSlug,

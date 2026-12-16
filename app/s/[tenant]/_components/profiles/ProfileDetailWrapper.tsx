@@ -2,7 +2,8 @@ import { getPublishedProfileDetails } from '@/lib/data/profiles/profileData';
 import { ProfileDetailClient } from './ProfileDetailClient';
 
 // Props to a client component are serialized into the page, so only the candidate's
-// location, relocation and availability are passed, not the full record.
+// location, relocation and availability are passed (plus the name on a share page that
+// shows names), not the full record.
 export const ProfileDetailWrapper = async ({
   orgId,
   profileId,
