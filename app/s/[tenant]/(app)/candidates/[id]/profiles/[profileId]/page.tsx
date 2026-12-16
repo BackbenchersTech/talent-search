@@ -4,6 +4,7 @@ import { ProfileActionsMenu } from '@/app/s/[tenant]/_components/profiles/Profil
 import { ProfileDetailContent } from '@/app/s/[tenant]/_components/profiles/ProfileDetailContent';
 import { ProfileHeader } from '@/app/s/[tenant]/_components/profiles/ProfileHeader';
 import { ProfileStatusButton } from '@/app/s/[tenant]/_components/profiles/ProfileStatusButton';
+import { ShareProfileButton } from '@/app/s/[tenant]/_components/profiles/ShareProfileButton';
 import { Button } from '@/components/ui/button';
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { getFullProfileDetails } from '@/lib/data/profiles/profileData';
@@ -87,6 +88,9 @@ const ProfileDetailPage = async (props: {
                 candidate={headerCandidate}
                 missingRequirements={missingRequirements}
               />
+              {profile.status === ProfileStatus.PUBLISHED && (
+                <ShareProfileButton profileId={profile.id} title={profile.title} />
+              )}
             </>
           }
         />

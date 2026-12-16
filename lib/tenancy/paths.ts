@@ -1,4 +1,4 @@
-import { rootOrigin } from './origin';
+import { rootOrigin, tenantOrigin } from './origin';
 
 /**
  * Internal route prefix for tenant pages: `app/s/[tenant]/...`.
@@ -17,6 +17,13 @@ export const tenantRoute = (tenant: string, path = '') =>
  */
 export const tenantPath = (tenant: string, path = '') =>
   process.env.NODE_ENV === 'production' ? path || '/' : tenantRoute(tenant, path);
+
+/**
+ * The absolute URL of a tenant page, for copying and sending. Locally there is no tenant
+ * host, so it takes this window's origin and can only run in the browser.
+ */
+export const tenantUrl = (tenant: string, path = '') =>
+  `${process.env.NODE_ENV === 'production' ? tenantOrigin(tenant) : window.location.origin}${tenantPath(tenant, path)}`;
 
 /** The internal route pattern shared by all tenants, for `revalidatePath(pattern, 'page')`. */
 export const tenantRoutePattern = (path = '') => tenantRoute('[tenant]', path);
