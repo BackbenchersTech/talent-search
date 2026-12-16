@@ -68,6 +68,12 @@ export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
       return result;
     }, 'Profile duplicated');
 
+  const handleUnpublish = () =>
+    run(
+      () => setProfileStatus(profile.id, ProfileStatus.DRAFT),
+      'Profile moved to draft',
+    );
+
   const handleArchive = () =>
     run(() => setProfileStatus(profile.id, ProfileStatus.ARCHIVED), 'Profile archived');
 
@@ -101,6 +107,12 @@ export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
           <DropdownMenuItem disabled={isPending} onSelect={handleDuplicate}>
             Duplicate
           </DropdownMenuItem>
+
+          {profile.status === ProfileStatus.PUBLISHED && (
+            <DropdownMenuItem disabled={isPending} onSelect={handleUnpublish}>
+              Unpublish
+            </DropdownMenuItem>
+          )}
 
           {profile.status !== ProfileStatus.ARCHIVED && (
             <DropdownMenuItem disabled={isPending} onSelect={handleArchive}>

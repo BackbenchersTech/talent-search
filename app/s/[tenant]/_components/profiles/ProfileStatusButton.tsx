@@ -153,15 +153,12 @@ const PublishButton = ({
   );
 };
 
-const ReturnToDraftButton = ({ profile }: { profile: Profile }) => {
+const RestoreToDraftButton = ({ profile }: { profile: Profile }) => {
   const { isPending, run } = useToastedAction();
-  const isPublished = profile.status === ProfileStatus.PUBLISHED;
 
   return (
     <Button
-      variant={isPublished ? 'outline' : 'default'}
       size='sm'
-      className={isPublished ? 'shadow-none' : undefined}
       disabled={isPending}
       onClick={() =>
         run(
@@ -170,14 +167,21 @@ const ReturnToDraftButton = ({ profile }: { profile: Profile }) => {
         )
       }
     >
-      {isPublished ? 'Unpublish' : 'Restore to draft'}
+      Restore to draft
     </Button>
   );
 };
 
-export const ProfileStatusButton = (props: ProfileStatusButtonProps) =>
-  props.profile.status === ProfileStatus.DRAFT ? (
-    <PublishButton {...props} />
-  ) : (
-    <ReturnToDraftButton profile={props.profile} />
-  );
+export const ProfileStatusButton = (props: ProfileStatusButtonProps) => {
+  const { status } = props.profile;
+
+  if (status === ProfileStatus.DRAFT) {
+    return <PublishButton {...props} />;
+  }
+
+  if (status === ProfileStatus.ARCHIVED) {
+    return <RestoreToDraftButton profile={props.profile} />;
+  }
+
+  return null;
+};
