@@ -83,7 +83,7 @@ const SharePageEditorPage = async (props: {
 
       {page.status === SharePageStatus.PUBLISHED && profiles.length === 0 && (
         <WarningNotice className='mt-4'>
-          This page is published but has no profiles.
+          This page is live but has no profiles.
         </WarningNotice>
       )}
 

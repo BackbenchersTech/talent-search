@@ -39,7 +39,8 @@ const ACCESS_HINTS: Record<ShareAccess, string> = {
   passcode: 'Viewers need an automatically generated passcode to view the page.',
 };
 
-const OPEN_NAMES_WARNING = 'Anyone visiting this page can see candidate names.';
+const OPEN_NAMES_WARNING =
+  'Anyone visiting this page can see candidate names, and it may appear in search results.';
 
 const ADDRESS_CHANGE_WARNING = 'Links to the old address will stop working.';
 
