@@ -38,6 +38,7 @@
     "postgres": "^3.4.10",
     "react": "19.2.0",
     "react-dom": "19.2.0",
+    "resend": "^6.45.0",
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
     "svix": "^1.99.1",
