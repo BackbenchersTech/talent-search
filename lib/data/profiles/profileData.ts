@@ -148,5 +148,16 @@ export async function getProfileSharePageCount(orgId: string, profileUrlId: stri
   return await withProfilesRepo(orgId, (repo) => repo.countSharePages(profileId));
 }
 
+export async function getCandidateSharePageCount(orgId: string, candidateUrlId: string) {
+  const candidateId = decodeCandidateId(candidateUrlId);
+  if (!candidateId) {
+    return 0;
+  }
+
+  return await withProfilesRepo(orgId, (repo) =>
+    repo.countSharePagesByCandidateId(candidateId),
+  );
+}
+
 export const getPublishedProfileDetails = (orgId: string, profileUrlId: string) =>
   getFullProfileDetails(orgId, profileUrlId, { status: ProfileStatus.PUBLISHED });

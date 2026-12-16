@@ -9,6 +9,12 @@ export const sharePageRemovalNotice = (count: number) => {
   return `On ${phrase}. It will be removed from ${pronoun} and will not be added back to ${pronoun} if you republish.`;
 };
 
+export const candidateSharePageRemovalNotice = (count: number) => {
+  const { phrase, pronoun } = describeShareCount(count);
+
+  return `Their profiles are on ${phrase}. They will be removed from ${pronoun} and will not be added back to ${pronoun} if you republish.`;
+};
+
 export const sharePageDeleteNotice = (count: number) => {
   const { phrase, pronoun } = describeShareCount(count);
 

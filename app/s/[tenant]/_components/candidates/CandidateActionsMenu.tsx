@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  candidateSharePageRemovalNotice,
+  sharePageRemovedMessage,
+} from '@/app/s/[tenant]/_utils/sharePageCounts';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,7 +21,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { deleteCandidate, setCandidateStatus } from '@/lib/data/candidates/actions';
+import {
+  CandidateActionResult,
+  deleteCandidate,
+  setCandidateStatus,
+} from '@/lib/data/candidates/actions';
 import { Candidate, CandidateStatus } from '@/lib/data/candidates/candidateTypes';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
@@ -29,11 +37,13 @@ import { tenantPath } from '@/lib/tenancy/paths';
 interface CandidateActionsMenuProps {
   candidate: Candidate;
   profilesToArchive: { id: string; title: string }[];
+  sharePageCount: number;
 }
 
 export const CandidateActionsMenu = ({
   candidate,
   profilesToArchive,
+  sharePageCount,
 }: CandidateActionsMenuProps) => {
   const router = useRouter();
   const { tenant } = useParams<{ tenant: string }>();
@@ -47,7 +57,7 @@ export const CandidateActionsMenu = ({
     status === CandidateStatus.ACTIVE ? CandidateStatus.INACTIVE : CandidateStatus.ACTIVE;
 
   const run = (
-    fn: () => Promise<{ error?: string }>,
+    fn: () => Promise<CandidateActionResult>,
     successToast: string,
     onSuccess?: () => void,
   ) => {
@@ -60,7 +70,11 @@ export const CandidateActionsMenu = ({
       }
 
       onSuccess?.();
-      toast.success(successToast);
+      toast.success(
+        result.removedFromSharePages
+          ? `${successToast} ${sharePageRemovedMessage(result.removedFromSharePages)}`
+          : successToast,
+      );
     });
   };
 
@@ -157,6 +171,8 @@ export const CandidateActionsMenu = ({
             <DialogDescription>
               Deactivating {firstName} {lastName} archives all of their profiles. Any that
               are published come off the public page.
+              {sharePageCount > 0 &&
+                ` ${candidateSharePageRemovalNotice(sharePageCount)}`}
             </DialogDescription>
           </DialogHeader>
 

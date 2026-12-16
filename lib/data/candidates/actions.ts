@@ -306,6 +306,7 @@ export async function updateCandidateInternalDetails(
 
 export type CandidateActionResult = {
   error?: string;
+  removedFromSharePages?: number;
 };
 
 export async function setCandidateStatus(
@@ -318,6 +319,7 @@ export async function setCandidateStatus(
   }
 
   let archivedCount = 0;
+  let removedFromSharePages = 0;
 
   try {
     const { orgId } = await getAppContext();
@@ -330,6 +332,9 @@ export async function setCandidateStatus(
 
     // Deactivating a candidate unpublishes their published profiles.
     if (status === CandidateStatus.INACTIVE) {
+      removedFromSharePages = await withProfilesRepo(orgId, (repo) =>
+        repo.countSharePagesByCandidateId(candidateId),
+      );
       const profileIds = await withProfilesRepo(orgId, (repo) =>
         repo.archiveByCandidateId(candidateId),
       );
@@ -346,7 +351,7 @@ export async function setCandidateStatus(
     revalidatePath(tenantRoutePattern(), 'page');
   }
 
-  return {};
+  return { removedFromSharePages };
 }
 
 export async function updateCandidateSdr(

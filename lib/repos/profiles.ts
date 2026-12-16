@@ -9,6 +9,7 @@ import {
   and,
   asc,
   count,
+  countDistinct,
   desc,
   eq,
   getTableColumns,
@@ -184,6 +185,21 @@ export const createProfilesRepo = (orgId: string) => {
             eq(SharePageProfiles.profileId, profileId),
           ),
         );
+
+      return total;
+    },
+    countSharePagesByCandidateId: async (candidateId: string) => {
+      const [{ total }] = await db
+        .select({ total: countDistinct(SharePageProfiles.sharePageId) })
+        .from(SharePageProfiles)
+        .innerJoin(
+          Profiles,
+          and(
+            eq(SharePageProfiles.profileId, Profiles.id),
+            eq(SharePageProfiles.orgId, Profiles.organizationId),
+          ),
+        )
+        .where(and(baseFilter, eq(Profiles.candidateId, candidateId)));
 
       return total;
     },

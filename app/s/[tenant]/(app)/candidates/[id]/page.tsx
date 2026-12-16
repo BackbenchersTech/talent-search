@@ -11,7 +11,10 @@ import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { getCandidateById, getCandidateSdr } from '@/lib/data/candidates/candidateData';
-import { getCandidateProfiles } from '@/lib/data/profiles/profileData';
+import {
+  getCandidateProfiles,
+  getCandidateSharePageCount,
+} from '@/lib/data/profiles/profileData';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
@@ -23,7 +26,10 @@ const CandidateDetailPage = async (props: {
   const { tenant, id } = await props.params;
   const { orgId } = await getAppContext();
   const candidate = await getCandidateById(orgId, id);
-  const jobProfiles = await getCandidateProfiles(orgId, id);
+  const [jobProfiles, sharePageCount] = await Promise.all([
+    getCandidateProfiles(orgId, id),
+    getCandidateSharePageCount(orgId, id),
+  ]);
 
   if (!candidate) {
     return (
@@ -101,6 +107,7 @@ const CandidateDetailPage = async (props: {
             profilesToArchive={jobProfiles
               .filter((p) => p.status !== ProfileStatus.ARCHIVED)
               .map((p) => ({ id: p.id, title: p.title }))}
+            sharePageCount={sharePageCount}
           />
         </div>
       </div>
