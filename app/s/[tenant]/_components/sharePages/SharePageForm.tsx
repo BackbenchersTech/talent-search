@@ -10,7 +10,9 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Switch } from '@/components/ui/switch';
 import {
   createSharePage,
-  SharePageResult,
+  CreateSharePageForProfileResult,
+  createSharePageForProfile,
+  SharePageInput,
   updateSharePage,
 } from '@/lib/data/sharePages/actions';
 import { sharePageAddressPrefix } from '@/lib/data/sharePages/shareAddress';
@@ -19,6 +21,7 @@ import {
   slugifyShareTitle,
 } from '@/lib/data/sharePages/sharePageSlug';
 import {
+  CreatedSharePage,
   SHARE_ACCESS_LABELS,
   SHARE_TITLE_MAX_LENGTH,
   ShareAccess,
@@ -43,7 +46,10 @@ const ADDRESS_CHANGE_WARNING = 'Links to the old address will stop working.';
 interface SharePageFormProps {
   /** The page being edited; without it the form creates a page. */
   sharePage?: SharePageSettings;
-  onSuccess: () => void;
+  /** Creates the page already published with this profile on it. */
+  profileId?: string;
+  /** With `profileId` it gets the page that was created, instead of the editor opening. */
+  onSuccess: (createdPage?: CreatedSharePage) => void;
 }
 
 /**
@@ -52,7 +58,11 @@ interface SharePageFormProps {
  * form after an action, so a failed save would snap the Access select back to
  * Open while the state still says Passcode.
  */
-export const SharePageForm = ({ sharePage, onSuccess }: SharePageFormProps) => {
+export const SharePageForm = ({
+  sharePage,
+  profileId,
+  onSuccess,
+}: SharePageFormProps) => {
   const router = useRouter();
   const { tenant } = useParams<{ tenant: string }>();
   const [title, setTitle] = useState(sharePage?.title ?? '');
@@ -66,7 +76,7 @@ export const SharePageForm = ({ sharePage, onSuccess }: SharePageFormProps) => {
   const [access, setAccess] = useState<ShareAccess>(
     sharePage?.access ?? ShareAccess.OPEN,
   );
-  const [result, setResult] = useState<SharePageResult>({});
+  const [result, setResult] = useState<CreateSharePageForProfileResult>({});
   // the address the server refused, so its message goes away once the address changes
   const [slugRefusal, setSlugRefusal] = useState<{
     slug: string;
@@ -106,7 +116,7 @@ export const SharePageForm = ({ sharePage, onSuccess }: SharePageFormProps) => {
     }
   };
 
-  const handleErrors = (saved: SharePageResult) => {
+  const handleErrors = (saved: CreateSharePageForProfileResult) => {
     setResult(saved);
 
     // with no name yet there is no address to fix
@@ -118,17 +128,27 @@ export const SharePageForm = ({ sharePage, onSuccess }: SharePageFormProps) => {
     }
   };
 
+  const submit = (values: SharePageInput) => {
+    if (sharePage) {
+      return updateSharePage(sharePage.id, values);
+    }
+
+    if (profileId) {
+      return createSharePageForProfile(values, profileId);
+    }
+
+    return createSharePage(values);
+  };
+
   const save = () => {
     setResult({});
     const values = { title, slug, showCandidateNames, access };
 
     startTransition(async () => {
-      let saved: SharePageResult;
+      let saved: CreateSharePageForProfileResult;
 
       try {
-        saved = sharePage
-          ? await updateSharePage(sharePage.id, values)
-          : await createSharePage(values);
+        saved = await submit(values);
       } catch {
         setResult({ error: 'Something went wrong. Please try again.' });
         return;
@@ -136,6 +156,11 @@ export const SharePageForm = ({ sharePage, onSuccess }: SharePageFormProps) => {
 
       if (saved.errors || saved.error) {
         handleErrors(saved);
+        return;
+      }
+
+      if (profileId) {
+        onSuccess(saved.page);
         return;
       }
 
@@ -234,11 +259,13 @@ export const SharePageForm = ({ sharePage, onSuccess }: SharePageFormProps) => {
         {error && <p className='text-sm text-red-500'>{error}</p>}
 
         <DialogFooter>
-          <DialogClose asChild>
-            <Button type='button' variant='outline' disabled={isSaving}>
-              Cancel
-            </Button>
-          </DialogClose>
+          {!profileId && (
+            <DialogClose asChild>
+              <Button type='button' variant='outline' disabled={isSaving}>
+                Cancel
+              </Button>
+            </DialogClose>
+          )}
 
           <Button type='submit' disabled={isSaving || Boolean(slugError)}>
             {isSaving ? busyLabel : idleLabel}

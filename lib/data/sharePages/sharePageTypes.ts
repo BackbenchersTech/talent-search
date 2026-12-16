@@ -59,6 +59,12 @@ export type SharePageSettings = Pick<
 export type ProfileSharePage = SharePageSettings &
   Pick<SharePage, 'status'> & { hasProfile: boolean };
 
+export type CreatedSharePage = {
+  id: string;
+  slug: string;
+  passcode?: string;
+};
+
 export type SharePageProfile = {
   id: string;
   candidateId: string;

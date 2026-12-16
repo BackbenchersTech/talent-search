@@ -277,6 +277,48 @@ export const createSharePagesRepo = (orgId: string) => {
 
         return { page };
       }),
+    createWithProfile: async ({
+      userId,
+      profileId,
+      ...values
+    }: PageValues & { userId: string; profileId: string }) =>
+      await catchSlugTaken(
+        async () =>
+          await db.transaction(async (tx) => {
+            const [profile] = await tx
+              .select({ id: Profiles.id })
+              .from(Profiles)
+              .where(
+                and(
+                  eq(Profiles.organizationId, orgId),
+                  eq(Profiles.status, ProfileStatus.PUBLISHED),
+                  eq(Profiles.id, profileId),
+                ),
+              );
+
+            if (!profile) {
+              return { error: 'profile_unavailable' } as const;
+            }
+
+            const [page] = await tx
+              .insert(SharePages)
+              .values({
+                ...values,
+                orgId,
+                createdBy: userId,
+                status: SharePageStatus.PUBLISHED,
+                passcode:
+                  values.access === ShareAccess.PASSCODE ? generatePasscode() : null,
+              })
+              .returning();
+
+            await tx
+              .insert(SharePageProfiles)
+              .values({ sharePageId: page.id, profileId, orgId });
+
+            return { page };
+          }),
+      ),
     // Turning access back to passcode issues a new one, so cookies from an earlier
     // passcode stay invalid.
     update: async (id: string, values: Partial<PageValues>) =>

@@ -22,6 +22,7 @@ import {
 } from './sharePageData';
 import { createSharePageId, decodeSharePageId } from './sharePageTransforms';
 import {
+  CreatedSharePage,
   ProfileSharePage,
   SelectableSharePageProfilesPage,
   MAX_SHARE_PAGE_PROFILES,
@@ -74,6 +75,8 @@ const SLUG_TAKEN_ERRORS: SharePageErrors = {
 
 const PAGE_NOT_FOUND_ERROR = 'This share page no longer exists.';
 
+const PROFILE_NOT_FOUND_ERROR = 'This profile no longer exists.';
+
 const WRONG_PASSCODE_ERROR = 'Incorrect passcode. Check it and try again.';
 
 export type SharePageResult = {
@@ -81,6 +84,10 @@ export type SharePageResult = {
   error?: string;
   /** The URL id of the page that was created. */
   id?: string;
+};
+
+export type CreateSharePageForProfileResult = SharePageResult & {
+  page?: CreatedSharePage;
 };
 
 const revalidateSharePageRoutes = () => {
@@ -109,6 +116,51 @@ export async function createSharePage(input: SharePageInput): Promise<SharePageR
     revalidateSharePageRoutes();
 
     return { id: createSharePageId(result.page.id) };
+  } catch {
+    return { error: 'Database error: Failed to create the share page.' };
+  }
+}
+
+export async function createSharePageForProfile(
+  input: SharePageInput,
+  profileUrlId: string,
+): Promise<CreateSharePageForProfileResult> {
+  const validatedFields = SharePageSchema.safeParse(input);
+  if (!validatedFields.success) {
+    return { errors: z.treeifyError(validatedFields.error).properties || {} };
+  }
+
+  const profileId = decodeProfileId(profileUrlId);
+  if (!profileId) {
+    return { error: PROFILE_NOT_FOUND_ERROR };
+  }
+
+  const { clerkUserId, orgId } = await getAppContext();
+
+  try {
+    const userId = await getOrCreateUserId(clerkUserId);
+    const result = await withSharePagesRepo(orgId, (repo) =>
+      repo.createWithProfile({ ...validatedFields.data, userId, profileId }),
+    );
+
+    if ('error' in result) {
+      return result.error === 'slug_taken'
+        ? { errors: SLUG_TAKEN_ERRORS }
+        : { error: 'Only a published profile can be shared.' };
+    }
+
+    revalidateSharePageRoutes();
+
+    const id = createSharePageId(result.page.id);
+
+    return {
+      id,
+      page: {
+        id,
+        slug: result.page.slug,
+        passcode: result.page.passcode ?? undefined,
+      },
+    };
   } catch {
     return { error: 'Database error: Failed to create the share page.' };
   }
@@ -276,7 +328,7 @@ export async function loadProfileSharePages(
 ): Promise<ProfileSharePage[] | { error: string }> {
   const profileId = decodeProfileId(profileUrlId);
   if (!profileId) {
-    return { error: 'This profile no longer exists.' };
+    return { error: PROFILE_NOT_FOUND_ERROR };
   }
 
   const { orgId } = await getAppContext();

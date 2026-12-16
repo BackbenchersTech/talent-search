@@ -7,9 +7,8 @@ import {
   updateSharePageProfiles,
 } from '@/lib/data/sharePages/actions';
 import { ProfileSharePage } from '@/lib/data/sharePages/sharePageTypes';
-import { tenantPath } from '@/lib/tenancy/paths';
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { PlusIcon } from '@heroicons/react/24/outline';
 import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -22,10 +21,10 @@ interface LoadedPages {
 
 interface ShareProfilePagesProps {
   profileId: string;
+  onNew: () => void;
 }
 
-export const ShareProfilePages = ({ profileId }: ShareProfilePagesProps) => {
-  const { tenant } = useParams<{ tenant: string }>();
+export const ShareProfilePages = ({ profileId, onNew }: ShareProfilePagesProps) => {
   const headingId = useId();
   const [loaded, setLoaded] = useState<LoadedPages | null>(null);
   const [search, setSearch] = useState('');
@@ -93,9 +92,16 @@ export const ShareProfilePages = ({ profileId }: ShareProfilePagesProps) => {
 
   return (
     <section aria-labelledby={headingId} className='flex flex-col gap-3 border-t pt-4'>
-      <h3 id={headingId} className='text-sm leading-none font-medium'>
-        Add to a share page
-      </h3>
+      <div className='flex items-center justify-between gap-2'>
+        <h3 id={headingId} className='text-sm leading-none font-medium'>
+          Add to a share page
+        </h3>
+
+        <Button type='button' variant='outline' size='sm' onClick={onNew}>
+          <PlusIcon className='size-4' />
+          New
+        </Button>
+      </div>
 
       {loaded?.error ? (
         <p className='text-destructive text-sm'>{loaded.error}</p>
@@ -103,12 +109,13 @@ export const ShareProfilePages = ({ profileId }: ShareProfilePagesProps) => {
         <p className='text-sm text-gray-500'>Loading…</p>
       ) : pages.length === 0 ? (
         <p className='rounded-md border border-dashed p-6 text-center text-sm text-gray-600'>
-          <Link
-            href={tenantPath(tenant, '/share-pages')}
-            className='font-medium text-gray-900 underline'
+          <button
+            type='button'
+            className='cursor-pointer font-medium text-gray-900 underline'
+            onClick={onNew}
           >
             Create your first share page
-          </Link>
+          </button>
         </p>
       ) : (
         <>

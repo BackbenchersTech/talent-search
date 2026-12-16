@@ -1,16 +1,8 @@
 'use client';
 
-import { ShareProfileLink } from '@/app/s/[tenant]/_components/profiles/ShareProfileLink';
-import { ShareProfilePages } from '@/app/s/[tenant]/_components/profiles/ShareProfilePages';
+import { ShareProfileDialogContent } from '@/app/s/[tenant]/_components/profiles/ShareProfileDialogContent';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 
 const focusDialog = (event: Event) => {
   event.preventDefault();
@@ -32,14 +24,7 @@ export const ShareProfileButton = ({ profileId, title }: ShareProfileButtonProps
       className='max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto sm:max-w-[480px]'
       onOpenAutoFocus={focusDialog}
     >
-      <DialogHeader>
-        <DialogTitle>Share &ldquo;{title}&rdquo;</DialogTitle>
-        <DialogDescription>Send this profile to a client.</DialogDescription>
-      </DialogHeader>
-
-      <ShareProfileLink profileId={profileId} />
-
-      <ShareProfilePages profileId={profileId} />
+      <ShareProfileDialogContent profileId={profileId} title={title} />
     </DialogContent>
   </Dialog>
 );
