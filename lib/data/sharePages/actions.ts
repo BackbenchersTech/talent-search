@@ -15,9 +15,14 @@ import { z } from 'zod';
 import { isPasscodeMatch } from './passcode';
 import { grantAccess } from './sharePageAccess';
 import { getShareSlugError } from './sharePageSlug';
-import { getSharePageView, searchSelectableProfiles } from './sharePageData';
+import {
+  getSharePagesForProfile,
+  getSharePageView,
+  searchSelectableProfiles,
+} from './sharePageData';
 import { createSharePageId, decodeSharePageId } from './sharePageTransforms';
 import {
+  ProfileSharePage,
   SelectableSharePageProfilesPage,
   MAX_SHARE_PAGE_PROFILES,
   PASSCODE_INPUT_MAX_LENGTH,
@@ -263,6 +268,23 @@ export async function searchSharePageProfiles(
     return page ?? { error: PAGE_NOT_FOUND_ERROR };
   } catch {
     return { error: 'Database error: Failed to load the profiles.' };
+  }
+}
+
+export async function loadProfileSharePages(
+  profileUrlId: string,
+): Promise<ProfileSharePage[] | { error: string }> {
+  const profileId = decodeProfileId(profileUrlId);
+  if (!profileId) {
+    return { error: 'This profile no longer exists.' };
+  }
+
+  const { orgId } = await getAppContext();
+
+  try {
+    return await getSharePagesForProfile(orgId, profileId);
+  } catch {
+    return { error: 'Database error: Failed to load the share pages.' };
   }
 }
 

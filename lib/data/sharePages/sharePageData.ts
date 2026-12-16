@@ -7,6 +7,7 @@ import { cache } from 'react';
 import { hasAccessCookie } from './sharePageAccess';
 import {
   decodeSharePageId,
+  mapProfileSharePageRow,
   mapSharePageListRow,
   mapSharePageProfileRow,
   mapSharePageRowToSharePage,
@@ -22,6 +23,11 @@ import {
 
 export const getSharePages = async (orgId: string) =>
   (await withSharePagesRepo(orgId, (repo) => repo.getAll())).map(mapSharePageListRow);
+
+export const getSharePagesForProfile = async (orgId: string, profileId: string) =>
+  (await withSharePagesRepo(orgId, (repo) => repo.getAllForProfile(profileId))).map(
+    mapProfileSharePageRow,
+  );
 
 export const getSharePageWithProfiles = async (orgId: string, sharePageUrlId: string) => {
   const id = decodeSharePageId(sharePageUrlId);

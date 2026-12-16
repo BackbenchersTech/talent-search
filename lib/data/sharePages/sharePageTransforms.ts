@@ -6,6 +6,7 @@ import { createUrlIdDecoder } from '@/lib/utils/createUrlIdDecoder';
 import { InferSelectModel } from 'drizzle-orm';
 import {
   PASSCODE_LENGTH,
+  ProfileSharePage,
   SharePage,
   SharePageListItem,
   SharePageProfile,
@@ -35,6 +36,22 @@ export const mapSharePageRowToSharePage = (
   passcode: row.passcode ?? undefined,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
+});
+
+export const mapProfileSharePageRow = ({
+  page,
+  hasProfile,
+}: {
+  page: InferSelectModel<typeof SharePages>;
+  hasProfile: boolean;
+}): ProfileSharePage => ({
+  id: createSharePageId(page.id),
+  title: page.title,
+  slug: page.slug,
+  showCandidateNames: page.showCandidateNames,
+  access: page.access,
+  status: page.status,
+  hasProfile,
 });
 
 export const mapSharePageProfileRow = ({

@@ -159,6 +159,20 @@ export const createSharePagesRepo = (orgId: string) => {
         .leftJoin(Users, eq(SharePages.createdBy, Users.id))
         .where(baseFilter)
         .orderBy(desc(SharePages.updatedAt), desc(SharePages.id)),
+    getAllForProfile: async (profileId: string) => {
+      const hasProfile = sql<boolean>`exists (
+        select 1
+        from ${SharePageProfiles}
+        where ${SharePageProfiles.sharePageId} = ${SharePages.id}
+          and ${SharePageProfiles.profileId} = ${profileId}
+      )`;
+
+      return await db
+        .select({ page: SharePages, hasProfile })
+        .from(SharePages)
+        .where(baseFilter)
+        .orderBy(desc(hasProfile), desc(SharePages.updatedAt), desc(SharePages.id));
+    },
     getById: async (id: string) => {
       const [page] = await db.select().from(SharePages).where(pageFilter(id));
 
