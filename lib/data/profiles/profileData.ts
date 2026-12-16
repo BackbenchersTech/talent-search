@@ -139,5 +139,14 @@ export async function getFullProfileDetails(
   return { profile, candidate, education, experiences };
 }
 
+export async function getProfileSharePageCount(orgId: string, profileUrlId: string) {
+  const profileId = decodeProfileId(profileUrlId);
+  if (!profileId) {
+    return 0;
+  }
+
+  return await withProfilesRepo(orgId, (repo) => repo.countSharePages(profileId));
+}
+
 export const getPublishedProfileDetails = (orgId: string, profileUrlId: string) =>
   getFullProfileDetails(orgId, profileUrlId, { status: ProfileStatus.PUBLISHED });

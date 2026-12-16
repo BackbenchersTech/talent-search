@@ -7,7 +7,10 @@ import { ProfileStatusButton } from '@/app/s/[tenant]/_components/profiles/Profi
 import { ShareProfileButton } from '@/app/s/[tenant]/_components/profiles/ShareProfileButton';
 import { Button } from '@/components/ui/button';
 import { getAppContext } from '@/lib/auth/getAppContext';
-import { getFullProfileDetails } from '@/lib/data/profiles/profileData';
+import {
+  getFullProfileDetails,
+  getProfileSharePageCount,
+} from '@/lib/data/profiles/profileData';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import { getMissingPublishRequirements } from '@/lib/data/profiles/publishRules';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
@@ -19,10 +22,11 @@ const ProfileDetailPage = async (props: {
 }) => {
   const { tenant, id, profileId } = await props.params;
   const { orgId } = await getAppContext();
-  const { profile, candidate, education, experiences } = await getFullProfileDetails(
-    orgId,
-    profileId,
-  );
+  const [{ profile, candidate, education, experiences }, sharePageCount] =
+    await Promise.all([
+      getFullProfileDetails(orgId, profileId),
+      getProfileSharePageCount(orgId, profileId),
+    ]);
 
   if (!profile || profile.candidateId !== id) {
     return (
@@ -82,7 +86,7 @@ const ProfileDetailPage = async (props: {
           }
           endActions={
             <>
-              <ProfileActionsMenu profile={profile} />
+              <ProfileActionsMenu profile={profile} sharePageCount={sharePageCount} />
               <ProfileStatusButton
                 profile={profile}
                 candidate={headerCandidate}

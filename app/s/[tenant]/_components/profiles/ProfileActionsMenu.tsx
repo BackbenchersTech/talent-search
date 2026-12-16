@@ -1,15 +1,12 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/app/s/[tenant]/_components/ConfirmDialog';
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  sharePageDeleteNotice,
+  sharePageRemovalNotice,
+  sharePageRemovedMessage,
+} from '@/app/s/[tenant]/_utils/sharePageCounts';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +17,7 @@ import {
 import {
   deleteProfile,
   duplicateProfile,
+  ProfileStatusResult,
   setProfileStatus,
 } from '@/lib/data/profiles/actions';
 import { Profile, ProfileStatus } from '@/lib/data/profiles/profileTypes';
@@ -29,17 +27,23 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { tenantPath } from '@/lib/tenancy/paths';
 
+type Confirmation = 'unpublish' | 'archive' | 'delete';
+
 interface ProfileActionsMenuProps {
   profile: Profile;
+  sharePageCount: number;
 }
 
-export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
+export const ProfileActionsMenu = ({
+  profile,
+  sharePageCount,
+}: ProfileActionsMenuProps) => {
   const router = useRouter();
   const { tenant } = useParams<{ tenant: string }>();
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const run = (fn: () => Promise<{ error?: string }>, successToast: string) => {
+  const run = (fn: () => Promise<ProfileStatusResult>, successToast: string) => {
     startTransition(async () => {
       const result = await fn();
 
@@ -48,7 +52,12 @@ export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
         return;
       }
 
-      toast.success(successToast);
+      toast.success(
+        result.removedFromSharePages
+          ? `${successToast}. ${sharePageRemovedMessage(result.removedFromSharePages)}`
+          : successToast,
+      );
+      setConfirmation(null);
     });
   };
 
@@ -88,6 +97,36 @@ export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
       return result;
     }, 'Profile deleted');
 
+  const requestUnpublish = () => {
+    if (sharePageCount) {
+      setConfirmation('unpublish');
+    } else {
+      handleUnpublish();
+    }
+  };
+
+  const requestArchive = () => {
+    if (sharePageCount) {
+      setConfirmation('archive');
+    } else {
+      handleArchive();
+    }
+  };
+
+  const handleConfirmationOpenChange = (open: boolean) => {
+    if (!open) {
+      setConfirmation(null);
+    }
+  };
+
+  const deleteDescription = [
+    `This permanently deletes ‘${profile.title}’ and its experiences.`,
+    sharePageCount ? sharePageDeleteNotice(sharePageCount) : '',
+    'This action cannot be undone.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <>
       <DropdownMenu>
@@ -109,13 +148,13 @@ export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
           </DropdownMenuItem>
 
           {profile.status === ProfileStatus.PUBLISHED && (
-            <DropdownMenuItem disabled={isPending} onSelect={handleUnpublish}>
+            <DropdownMenuItem disabled={isPending} onSelect={requestUnpublish}>
               Unpublish
             </DropdownMenuItem>
           )}
 
           {profile.status !== ProfileStatus.ARCHIVED && (
-            <DropdownMenuItem disabled={isPending} onSelect={handleArchive}>
+            <DropdownMenuItem disabled={isPending} onSelect={requestArchive}>
               Archive
             </DropdownMenuItem>
           )}
@@ -125,36 +164,48 @@ export const ProfileActionsMenu = ({ profile }: ProfileActionsMenuProps) => {
           <DropdownMenuItem
             variant='destructive'
             disabled={isPending}
-            onSelect={() => setIsConfirmOpen(true)}
+            onSelect={() => setConfirmation('delete')}
           >
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-        <DialogContent className='sm:max-w-[425px]' showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>Delete profile</DialogTitle>
-            <DialogDescription>
-              This permanently deletes &lsquo;{profile.title}&rsquo; and its experiences.
-              This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
+      <ConfirmDialog
+        open={confirmation === 'unpublish'}
+        onOpenChange={handleConfirmationOpenChange}
+        title='Unpublish profile'
+        description={sharePageRemovalNotice(sharePageCount)}
+        confirmLabel='Unpublish'
+        pendingLabel='Unpublishing…'
+        confirmVariant='default'
+        isPending={isPending}
+        onConfirm={handleUnpublish}
+      />
 
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant='outline' disabled={isPending}>
-                Cancel
-              </Button>
-            </DialogClose>
+      <ConfirmDialog
+        open={confirmation === 'archive'}
+        onOpenChange={handleConfirmationOpenChange}
+        title='Archive profile'
+        description={sharePageRemovalNotice(sharePageCount)}
+        confirmLabel='Archive'
+        pendingLabel='Archiving…'
+        confirmVariant='default'
+        isPending={isPending}
+        onConfirm={handleArchive}
+      />
 
-            <Button variant='destructive' onClick={handleDelete} disabled={isPending}>
-              {isPending ? 'Deleting…' : 'Delete profile'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmation === 'delete'}
+        onOpenChange={handleConfirmationOpenChange}
+        title='Delete profile'
+        description={deleteDescription}
+        confirmLabel='Delete profile'
+        pendingLabel='Deleting…'
+        confirmVariant='destructive'
+        isPending={isPending}
+        onConfirm={handleDelete}
+      />
     </>
   );
 };

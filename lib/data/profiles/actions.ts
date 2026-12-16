@@ -499,10 +499,17 @@ export async function updateProfileDetails(
 const RESTORE_INACTIVE_CANDIDATE_ERROR =
   'Activate the candidate before restoring this profile.';
 
+export type ProfileStatusResult = {
+  error?: string;
+  removedFromSharePages?: number;
+};
+
 export async function setProfileStatus(
   profileUrlId: string,
   status: ProfileStatus,
-): Promise<{ error?: string }> {
+): Promise<ProfileStatusResult> {
+  let removedFromSharePages = 0;
+
   try {
     const existing = await getProfileForUpdate(profileUrlId);
     if ('error' in existing) {
@@ -538,20 +545,30 @@ export async function setProfileStatus(
       }
     }
 
-    await withProfilesRepo(existing.orgId, (repo) =>
-      repo.update(existing.profileId, { status }),
-    );
+    removedFromSharePages = await withProfilesRepo(existing.orgId, async (repo) => {
+      const isLeavingPublished =
+        existing.profile.status === ProfileStatus.PUBLISHED &&
+        status !== ProfileStatus.PUBLISHED;
+      const sharePageCount = isLeavingPublished
+        ? await repo.countSharePages(existing.profileId)
+        : 0;
+
+      await repo.update(existing.profileId, { status });
+
+      return sharePageCount;
+    });
   } catch {
     return { error: 'Database error: Failed to update profile status.' };
   }
 
   revalidateProfileRoutes(profileUrlId);
 
-  return {};
+  return { removedFromSharePages };
 }
 
-export async function deleteProfile(profileUrlId: string): Promise<{ error?: string }> {
+export async function deleteProfile(profileUrlId: string): Promise<ProfileStatusResult> {
   let candidateUrlId: string | undefined;
+  let removedFromSharePages = 0;
 
   try {
     const existing = await getProfileForUpdate(profileUrlId);
@@ -561,7 +578,13 @@ export async function deleteProfile(profileUrlId: string): Promise<{ error?: str
 
     candidateUrlId = createCandidateId(existing.profile.candidateId);
 
-    await withProfilesRepo(existing.orgId, (repo) => repo.delete(existing.profileId));
+    removedFromSharePages = await withProfilesRepo(existing.orgId, async (repo) => {
+      const sharePageCount = await repo.countSharePages(existing.profileId);
+
+      await repo.delete(existing.profileId);
+
+      return sharePageCount;
+    });
   } catch {
     return { error: 'Database error: Failed to delete profile.' };
   }
@@ -569,7 +592,7 @@ export async function deleteProfile(profileUrlId: string): Promise<{ error?: str
   revalidatePath(tenantRoutePattern(`/candidates/${candidateUrlId}`), 'page');
   revalidatePath(tenantRoutePattern(), 'page');
 
-  return {};
+  return { removedFromSharePages };
 }
 
 const DegreeSchema = z.enum(['BACHELORS', 'MASTERS']);

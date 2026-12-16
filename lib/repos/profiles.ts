@@ -174,6 +174,19 @@ export const createProfilesRepo = (orgId: string) => {
 
       return total;
     },
+    countSharePages: async (profileId: string) => {
+      const [{ total }] = await db
+        .select({ total: count() })
+        .from(SharePageProfiles)
+        .where(
+          and(
+            eq(SharePageProfiles.orgId, orgId),
+            eq(SharePageProfiles.profileId, profileId),
+          ),
+        );
+
+      return total;
+    },
     getByCandidateId: async (candidateId: string) =>
       await db.query.Profiles.findMany({
         where: (fields) => and(baseFilter, eq(fields.candidateId, candidateId)),

@@ -93,6 +93,8 @@ export type CreateSharePageForProfileResult = SharePageResult & {
 const revalidateSharePageRoutes = () => {
   revalidatePath(tenantRoutePattern('/share-pages'), 'page');
   revalidatePath(tenantRoutePattern('/share-pages/[id]'), 'page');
+  // the profile page counts the share pages a profile is on before it asks to unpublish
+  revalidatePath(tenantRoutePattern('/candidates/[id]/profiles/[profileId]'), 'page');
 };
 
 export async function createSharePage(input: SharePageInput): Promise<SharePageResult> {
