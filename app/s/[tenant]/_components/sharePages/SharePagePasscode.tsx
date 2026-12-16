@@ -1,5 +1,6 @@
 'use client';
 
+import { CopyButton } from '@/app/s/[tenant]/_components/CopyButton';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -12,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { regenerateSharePagePasscode } from '@/lib/data/sharePages/actions';
 import { formatPasscode } from '@/lib/data/sharePages/sharePageTransforms';
-import { ArrowPathIcon, ClipboardIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
@@ -28,15 +29,6 @@ export const SharePagePasscode = ({ sharePageId, passcode }: SharePagePasscodePr
   const [isPending, startTransition] = useTransition();
 
   const formatted = formatPasscode(passcode);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(formatted);
-      toast.success('Passcode copied');
-    } catch {
-      toast.error('Could not copy the passcode.');
-    }
-  };
 
   const handleRegenerate = () => {
     startTransition(async () => {
@@ -57,17 +49,13 @@ export const SharePagePasscode = ({ sharePageId, passcode }: SharePagePasscodePr
       <div className='flex h-5 items-center gap-1'>
         <span className='font-mono tracking-wide'>{formatted}</span>
 
-        <Button
-          type='button'
+        <CopyButton
+          value={formatted}
+          noun='passcode'
           variant='ghost'
           size='icon-sm'
           className={ICON_BUTTON_CLASS}
-          aria-label='Copy passcode'
-          title='Copy passcode'
-          onClick={handleCopy}
-        >
-          <ClipboardIcon className='size-4' />
-        </Button>
+        />
 
         <Button
           type='button'
