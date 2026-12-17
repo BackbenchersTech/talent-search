@@ -31,6 +31,12 @@ const createMembershipsRepo = (orgId: string) => {
         .from(Memberships)
         .innerJoin(Users, eq(Memberships.userId, Users.id))
         .where(baseFilter),
+    listSuperAdmins: async () =>
+      await db
+        .select({ name: Users.name, email: Users.email })
+        .from(Memberships)
+        .innerJoin(Users, eq(Memberships.userId, Users.id))
+        .where(and(baseFilter, eq(Memberships.role, 'super_admin'))),
     remove: async (userId: string) => {
       await db.delete(Memberships).where(and(baseFilter, eq(Memberships.userId, userId)));
     },

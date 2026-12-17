@@ -9,7 +9,9 @@ import { withRequestsRepo } from '@/lib/repos/requests';
 import { TENANT_HEADER } from '@/lib/tenancy/config';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { after } from 'next/server';
 import { z } from 'zod';
+import { notifyRequest } from './notifyRequest';
 import { MAX_REQUEST_PROFILES, REQUEST_MAX_LENGTHS } from './requestTypes';
 
 const MAX_REQUESTS_PER_HOUR = 35;
@@ -62,9 +64,10 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
   // a bot gets the same answer as a person, so it can't tell it was dropped
   if (hpField) return {};
 
-  const tenant = (await headers()).get(TENANT_HEADER);
+  const requestHeaders = await headers();
+  const tenant = requestHeaders.get(TENANT_HEADER);
   const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
-  if (!orgId) {
+  if (!tenant || !orgId) {
     notFound();
   }
 
@@ -101,6 +104,19 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
         note: note || null,
         sharePageId: sharePageId ?? null,
         profileIds,
+      }),
+    );
+
+    // After the response, so the visitor doesn't wait for the lookups and the send.
+    after(() =>
+      notifyRequest({
+        orgId,
+        tenant,
+        host: requestHeaders.get('host') ?? 'localhost',
+        visitor: { name, email, company: company || null, note: note || null },
+        profileIds,
+        sharePageId: sharePageId ?? null,
+        unavailableCount,
       }),
     );
 

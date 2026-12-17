@@ -25,6 +25,17 @@ export const tenantPath = (tenant: string, path = '') =>
 export const tenantUrl = (tenant: string, path = '') =>
   `${process.env.NODE_ENV === 'production' ? tenantOrigin(tenant) : window.location.origin}${tenantPath(tenant, path)}`;
 
+/**
+ * The absolute URL of a tenant page, built on the server for an email, where there is no
+ * page to be relative to. Locally there are no tenant hosts, so it is the internal route
+ * on the `host` of the request being served (the dev port varies). In production `host`
+ * is ignored and the origin comes from the configured domain.
+ */
+export const tenantUrlForHost = (slug: string, path: string, host: string) =>
+  process.env.NODE_ENV === 'production'
+    ? `${tenantOrigin(slug)}${path}`
+    : `http://${host}${tenantRoute(slug, path)}`;
+
 /** The internal route pattern shared by all tenants, for `revalidatePath(pattern, 'page')`. */
 export const tenantRoutePattern = (path = '') => tenantRoute('[tenant]', path);
 

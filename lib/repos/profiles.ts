@@ -122,6 +122,21 @@ export const createProfilesRepo = (orgId: string) => {
               .where(and(baseFilter, inArray(Profiles.id, ids)))
           ).map((row) => row.id)
         : [],
+    // Any status, for the request email.
+    getWithCandidateNamesByIds: async (ids: string[]) =>
+      ids.length
+        ? await db
+            .select({
+              id: Profiles.id,
+              title: Profiles.title,
+              candidateId: Profiles.candidateId,
+              firstName: Candidates.firstName,
+              lastName: Candidates.lastName,
+            })
+            .from(Profiles)
+            .innerJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
+            .where(and(baseFilter, inArray(Profiles.id, ids)))
+        : [],
     // Used in public page, only lists published profiles.
     getPublishedWithCandidateByIds: async (ids: string[]) =>
       ids.length
