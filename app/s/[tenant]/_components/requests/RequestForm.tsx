@@ -1,6 +1,7 @@
 'use client';
 
 import { FormField, fieldId } from '@/app/s/[tenant]/_components/forms/FormField';
+import { TurnstileWidget } from '@/app/s/[tenant]/_components/requests/TurnstileWidget';
 import { useShortlist } from '@/app/s/[tenant]/_components/shortlist/shortlistContext';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
@@ -156,6 +157,8 @@ export const RequestForm = ({
           value={draft.hpField}
           onChange={(e) => setDraft({ ...draft, hpField: e.target.value })}
         />
+
+        <TurnstileWidget />
 
         {error && <p className='text-sm text-red-500'>{error}</p>}
 
