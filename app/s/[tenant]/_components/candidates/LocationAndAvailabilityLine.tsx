@@ -1,7 +1,7 @@
+import { CandidateLocation } from '@/app/s/[tenant]/_components/candidates/CandidateLocation';
 import { formatAvailability } from '@/app/s/[tenant]/_utils/availability';
 import { CandidateLocationAndAvailability } from '@/lib/data/candidates/candidateTypes';
-import { MapPinIcon } from '@heroicons/react/24/outline';
-import { ReactNode } from 'react';
+import { Fragment, ReactNode } from 'react';
 
 export const LocationAndAvailabilityLine = ({
   candidate,
@@ -15,30 +15,22 @@ export const LocationAndAvailabilityLine = ({
 
   const location = [city, state, country !== 'USA' && country].filter(Boolean).join(', ');
   const facts = [
-    location,
+    location && <CandidateLocation location={location} />,
     openToRelocation && 'Open to relocation',
-    availableFrom && formatAvailability(availableFrom),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    availableFrom ? formatAvailability(availableFrom) : addAvailability,
+  ].filter(Boolean);
 
-  const showAddAvailability = !availableFrom && Boolean(addAvailability);
-
-  if (!facts && !showAddAvailability) return null;
+  if (facts.length === 0) return null;
 
   return (
-    <div className='flex flex-wrap items-center gap-1 text-gray-600'>
-      <MapPinIcon className='size-4' />
+    <div className='flex flex-wrap items-center gap-1 text-sm text-gray-600'>
+      {facts.map((fact, index) => (
+        <Fragment key={index}>
+          {index > 0 && <span>·</span>}
 
-      <span className='text-sm'>{facts}</span>
-
-      {showAddAvailability && (
-        <>
-          {facts && <span>·</span>}
-
-          {addAvailability}
-        </>
-      )}
+          {fact}
+        </Fragment>
+      ))}
     </div>
   );
 };
