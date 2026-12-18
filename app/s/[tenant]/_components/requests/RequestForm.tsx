@@ -37,7 +37,9 @@ export const RequestForm = ({
   notePlaceholder,
   onSuccess,
 }: RequestFormProps) => {
-  const [draft, setDraft] = useState<Omit<RequestInput, 'profileIds' | 'sharePageSlug'>>({
+  const [draft, setDraft] = useState<
+    Omit<RequestInput, 'profileIds' | 'sharePageSlug' | 'turnstileToken'>
+  >({
     name: '',
     email: '',
     company: '',
@@ -47,6 +49,17 @@ export const RequestForm = ({
   const [result, setResult] = useState<CreateRequestResult>({});
   const [isSending, startTransition] = useTransition();
   const { sharePageSlug } = useShortlist();
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [widgetKey, setWidgetKey] = useState(0);
+
+  // A token works once, so after a failed send a new widget makes a new one.
+  const renewToken = () => {
+    // nothing was spent, and restarting would throw away a check that's still running
+    if (!turnstileToken) return;
+
+    setTurnstileToken('');
+    setWidgetKey((key) => key + 1);
+  };
 
   const send = () => {
     setResult({});
@@ -55,14 +68,21 @@ export const RequestForm = ({
       let sent: CreateRequestResult;
 
       try {
-        sent = await createRequest({ ...draft, profileIds, sharePageSlug });
+        sent = await createRequest({
+          ...draft,
+          profileIds,
+          sharePageSlug,
+          turnstileToken,
+        });
       } catch {
         setResult({ error: 'Something went wrong. Please try again.' });
+        renewToken();
         return;
       }
 
       if (sent.errors || sent.error) {
         setResult(sent);
+        renewToken();
         return;
       }
 
@@ -158,7 +178,7 @@ export const RequestForm = ({
           onChange={(e) => setDraft({ ...draft, hpField: e.target.value })}
         />
 
-        <TurnstileWidget />
+        <TurnstileWidget key={widgetKey} onToken={setTurnstileToken} />
 
         {error && <p className='text-sm text-red-500'>{error}</p>}
 

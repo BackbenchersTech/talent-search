@@ -7,6 +7,7 @@ import { SHARE_SLUG_MAX_LENGTH } from '@/lib/data/sharePages/sharePageTypes';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { withRequestsRepo } from '@/lib/repos/requests';
 import { TENANT_HEADER } from '@/lib/tenancy/config';
+import { verifyTurnstileToken } from '@/lib/turnstile/verifyTurnstileToken';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { after } from 'next/server';
@@ -33,6 +34,8 @@ const RequestSchema = z.object({
   note: text(REQUEST_MAX_LENGTHS.note),
   // hidden from people, so only a bot fills it in
   hpField: z.string(),
+  // empty until the widget has finished its check
+  turnstileToken: z.string().max(2048),
 });
 
 export type RequestInput = z.input<typeof RequestSchema>;
@@ -59,6 +62,7 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
     company,
     note,
     hpField,
+    turnstileToken,
   } = validatedFields.data;
 
   // a bot gets the same answer as a person, so it can't tell it was dropped
@@ -69,6 +73,12 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
   const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
   if (!tenant || !orgId) {
     notFound();
+  }
+
+  if (!(await verifyTurnstileToken(turnstileToken))) {
+    return {
+      error: 'We couldn’t confirm you’re not a bot. Wait for the check, then try again.',
+    };
   }
 
   // no profile means "Contact us"
