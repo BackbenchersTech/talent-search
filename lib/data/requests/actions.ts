@@ -15,8 +15,6 @@ import { z } from 'zod';
 import { notifyRequest } from './notifyRequest';
 import { MAX_REQUEST_PROFILES, REQUEST_MAX_LENGTHS } from './requestTypes';
 
-const MAX_REQUESTS_PER_HOUR = 35;
-
 const text = (maxLength: number) =>
   z
     .string()
@@ -94,11 +92,6 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
       repo.getExistingIds([...new Set(decodedIds)]),
     );
     const unavailableCount = requestedIds.size - profileIds.length;
-
-    const recentCount = await withRequestsRepo(orgId, (repo) => repo.countFromLastHour());
-    if (recentCount >= MAX_REQUESTS_PER_HOUR) {
-      return { error: 'We can’t take more requests right now. Please try again later.' };
-    }
 
     // A page the visitor can't open is left off rather than refused, so a request never
     // shows whether a page exists.

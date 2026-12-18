@@ -1,19 +1,8 @@
 import { db } from '@/lib/db/client';
 import { RequestProfiles, Requests } from '@/lib/db/schema';
-import { and, count, eq, gt, sql } from 'drizzle-orm';
 
 export const createRequestsRepo = (orgId: string) => {
-  const baseFilter = eq(Requests.orgId, orgId);
-
   return {
-    countFromLastHour: async () => {
-      const [{ total }] = await db
-        .select({ total: count() })
-        .from(Requests)
-        .where(and(baseFilter, gt(Requests.createdAt, sql`now() - interval '1 hour'`)));
-
-      return total;
-    },
     create: async ({
       profileIds,
       ...values
