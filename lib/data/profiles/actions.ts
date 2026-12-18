@@ -36,6 +36,11 @@ import { TENANT_HEADER } from '@/lib/tenancy/config';
 import { z } from 'zod';
 import { decodeCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { createProfileId, decodeProfileId } from './profileTransforms';
+import {
+  MAX_RESUME_BYTES,
+  RESUME_NOT_PDF_ERROR,
+  RESUME_TOO_LARGE_ERROR,
+} from './resumeFile';
 import { tenantPath, tenantRoute, tenantRoutePattern } from '@/lib/tenancy/paths';
 
 const TITLE_TOO_LONG_ERROR = `Title must be ${MAX_TITLE_LENGTH} characters or fewer.`;
@@ -272,6 +277,52 @@ export async function duplicateProfile(
   revalidatePath(tenantRoutePattern(`/candidates/${candidateUrlId}`), 'page');
 
   return { profileId: duplicateProfileId };
+}
+
+const isPdf = async (file: File) => (await file.slice(0, 1024).text()).includes('%PDF-');
+
+export async function createProfileFromResume(
+  candidateUrlId: string,
+  formData: FormData,
+): Promise<{ error?: string }> {
+  const candidateId = decodeCandidateId(candidateUrlId);
+  if (!candidateId) {
+    return { error: 'Candidate not found.' };
+  }
+
+  const file = formData.get('resume');
+  if (!(file instanceof File)) {
+    return { error: 'Choose a resume to upload.' };
+  }
+
+  if (file.size > MAX_RESUME_BYTES) {
+    return { error: RESUME_TOO_LARGE_ERROR };
+  }
+
+  if (!(await isPdf(file))) {
+    return { error: RESUME_NOT_PDF_ERROR };
+  }
+
+  try {
+    const { orgId } = await getAppContext();
+
+    const candidate = await withCandidatesRepo(orgId, (repo) =>
+      repo.getById(candidateId),
+    );
+    if (!candidate) {
+      return { error: 'Candidate not found.' };
+    }
+
+    if (candidate.status !== CandidateStatus.ACTIVE) {
+      return { error: ADD_INACTIVE_CANDIDATE_ERROR };
+    }
+  } catch {
+    return { error: 'Database error: Failed to look up the candidate.' };
+  }
+
+  console.log(`Resume received for ${candidateUrlId}: ${file.size} bytes`);
+
+  return {};
 }
 
 const BioSchema = z.string().max(MAX_BIO_LENGTH, {

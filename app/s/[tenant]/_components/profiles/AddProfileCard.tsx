@@ -1,10 +1,14 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { createProfileFromResume } from '@/lib/data/profiles/actions';
 import { ProfileOption } from '@/lib/data/profiles/profileTypes';
+import { MAX_RESUME_BYTES, RESUME_TOO_LARGE_ERROR } from '@/lib/data/profiles/resumeFile';
 import { cn } from '@/lib/utils/cn';
 import { ArrowUpTrayIcon } from '@heroicons/react/24/outline';
-import { useRef, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { useRef, useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { CreateProfileDialog } from './CreateProfileDialog';
 
 interface AddProfileCardProps {
@@ -13,7 +17,9 @@ interface AddProfileCardProps {
 }
 
 export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
+  const { id } = useParams<{ id: string }>();
   const [isDragging, setIsDragging] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFiles = (files: FileList | File[]) => {
@@ -21,7 +27,32 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
     if (list.length === 0) return;
 
     // TODO: kick off resume parsing + profile creation from the file.
-    console.log('Resume file(s):', list);
+    if (isPending) return;
+
+    if (list.length > 1) {
+      toast.error('Drop one resume at a time.');
+      return;
+    }
+
+    const [file] = list;
+    if (file.size > MAX_RESUME_BYTES) {
+      toast.error(RESUME_TOO_LARGE_ERROR);
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('resume', file);
+
+    startTransition(async () => {
+      const result = await createProfileFromResume(id, formData);
+
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      toast.success('Resume received');
+    });
   };
 
   return (
@@ -46,6 +77,7 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
       <input
         ref={inputRef}
         type='file'
+        accept='application/pdf,.pdf'
         className='hidden'
         onChange={(event) => {
           if (event.target.files) {
@@ -54,10 +86,16 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
           event.target.value = '';
         }}
       />
-      <span className='text-sm text-gray-600'>Upload a resume to create a profile</span>
+      <span className='text-sm text-gray-600'>
+        {isPending ? 'Checking the resume…' : 'Upload a resume to create a profile'}
+      </span>
       {!isDragging && (
         <>
-          <Button type='button' onClick={() => inputRef.current?.click()}>
+          <Button
+            type='button'
+            disabled={isPending}
+            onClick={() => inputRef.current?.click()}
+          >
             <ArrowUpTrayIcon className='size-4' />
             Upload
           </Button>
