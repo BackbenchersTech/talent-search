@@ -1,7 +1,7 @@
 'use client';
 
-import { createNavItems, isActive } from '@/app/s/[tenant]/_utils/navigation';
 import { NAV_ICONS } from '@/app/s/[tenant]/_utils/navIcons';
+import { createNavItems, isActive } from '@/app/s/[tenant]/_utils/navigation';
 import { cn } from '@/lib/utils/cn';
 import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/nextjs';
 import { ArrowRightEndOnRectangleIcon } from '@heroicons/react/24/outline';
