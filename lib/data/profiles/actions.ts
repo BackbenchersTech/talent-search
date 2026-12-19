@@ -55,7 +55,14 @@ import {
 } from './resumeFile';
 import { detectResumeFormat } from '@/lib/resumes/detectResumeFormat';
 import { extractResumeProfile } from '@/lib/resumes/extractResumeProfile';
-import { scrubResumeProfile } from '@/lib/resumes/scrubResumeProfile';
+import {
+  MAX_PLACE_LENGTH,
+  MAX_RESUME_EXPERIENCES,
+  MAX_RESUME_SKILLS,
+  MAX_SKILL_LENGTH,
+  ScrubbedResumeProfile,
+  scrubResumeProfile,
+} from '@/lib/resumes/scrubResumeProfile';
 import { tenantPath, tenantRoute, tenantRoutePattern } from '@/lib/tenancy/paths';
 
 const TITLE_TOO_LONG_ERROR = `Title must be ${MAX_TITLE_LENGTH} characters or fewer.`;
@@ -301,10 +308,32 @@ const PLACEHOLDER_PROFILE_TITLE = 'Untitled profile';
 const RESUME_UNREADABLE_ERROR =
   'The resume could not be read. Try again, or create the profile manually.';
 
-export async function createProfileFromResume(
+const ResumePlaceSchema = z.string().max(MAX_PLACE_LENGTH).optional();
+
+// The draft goes to the browser and comes back, so it is checked again before it is written.
+const ResumeDraftSchema = z.object({
+  title: z.string().max(MAX_TITLE_LENGTH),
+  summary: z.string().max(MAX_BIO_LENGTH),
+  skills: z.array(z.string().min(1).max(MAX_SKILL_LENGTH)).max(MAX_RESUME_SKILLS),
+  experiences: z
+    .array(
+      ExperienceSchema.transform(reconcileEndDate).refine(
+        (experience) => !Object.keys(validateExperienceDates(experience)).length,
+      ),
+    )
+    .max(MAX_RESUME_EXPERIENCES),
+  education: z.array(EducationSchema),
+  location: z.object({
+    city: ResumePlaceSchema,
+    state: ResumePlaceSchema,
+    country: ResumePlaceSchema,
+  }),
+});
+
+export async function readResume(
   candidateUrlId: string,
   formData: FormData,
-): Promise<{ profileId?: string; error?: string }> {
+): Promise<{ draft?: ScrubbedResumeProfile; error?: string }> {
   const candidateId = decodeCandidateId(candidateUrlId);
   if (!candidateId) {
     return { error: 'Candidate not found.' };
@@ -324,8 +353,6 @@ export async function createProfileFromResume(
     return { error: RESUME_UNSUPPORTED_TYPE_ERROR };
   }
 
-  let createdProfileId: string;
-
   try {
     const { orgId } = await getAppContext();
 
@@ -342,8 +369,38 @@ export async function createProfileFromResume(
       return { error: RESUME_UNREADABLE_ERROR };
     }
 
-    const { title, summary, skills, experiences, education, location } =
-      scrubResumeProfile(extracted, active.candidate);
+    return { draft: scrubResumeProfile(extracted, active.candidate) };
+  } catch {
+    return { error: RESUME_UNREADABLE_ERROR };
+  }
+}
+
+export async function createProfileFromResume(
+  candidateUrlId: string,
+  draft: ScrubbedResumeProfile,
+): Promise<{ profileId?: string; error?: string }> {
+  const candidateId = decodeCandidateId(candidateUrlId);
+  if (!candidateId) {
+    return { error: 'Candidate not found.' };
+  }
+
+  const parsed = ResumeDraftSchema.safeParse(draft);
+  if (!parsed.success) {
+    console.error('Resume draft failed validation:', parsed.error);
+    return { error: RESUME_UNREADABLE_ERROR };
+  }
+
+  let createdProfileId: string;
+
+  try {
+    const { orgId } = await getAppContext();
+
+    const active = await getActiveCandidate(orgId, candidateId);
+    if ('error' in active) {
+      return active;
+    }
+
+    const { title, summary, skills, experiences, education, location } = parsed.data;
 
     const profile = await withProfilesRepo(orgId, (repo) =>
       repo.create({

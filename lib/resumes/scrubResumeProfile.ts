@@ -12,8 +12,8 @@ import { MAX_BIO_LENGTH, MAX_TITLE_LENGTH } from '@/lib/data/profiles/profileTyp
 export const MAX_RESUME_SKILLS = 30;
 export const MAX_RESUME_EXPERIENCES = 20;
 
-const MAX_SKILL_LENGTH = 60;
-const MAX_PLACE_LENGTH = 60;
+export const MAX_SKILL_LENGTH = 60;
+export const MAX_PLACE_LENGTH = 60;
 const EARLIEST_EXPERIENCE_YEAR = 1950;
 
 export interface RawResumeExperience {

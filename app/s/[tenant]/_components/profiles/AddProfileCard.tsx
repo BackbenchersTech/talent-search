@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { createProfileFromResume } from '@/lib/data/profiles/actions';
+import { createProfileFromResume, readResume } from '@/lib/data/profiles/actions';
 import { ProfileOption } from '@/lib/data/profiles/profileTypes';
 import { MAX_RESUME_BYTES, RESUME_TOO_LARGE_ERROR } from '@/lib/data/profiles/resumeFile';
 import { tenantPath } from '@/lib/tenancy/paths';
@@ -45,7 +45,14 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
     formData.append('resume', file);
 
     startTransition(async () => {
-      const result = await createProfileFromResume(id, formData);
+      const read = await readResume(id, formData);
+
+      if (!read.draft) {
+        toast.error(read.error);
+        return;
+      }
+
+      const result = await createProfileFromResume(id, read.draft);
 
       if (result.error) {
         toast.error(result.error);
