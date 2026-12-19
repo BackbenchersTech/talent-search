@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button';
 import { createProfileFromResume } from '@/lib/data/profiles/actions';
 import { ProfileOption } from '@/lib/data/profiles/profileTypes';
 import { MAX_RESUME_BYTES, RESUME_TOO_LARGE_ERROR } from '@/lib/data/profiles/resumeFile';
+import { tenantPath } from '@/lib/tenancy/paths';
 import { cn } from '@/lib/utils/cn';
 import { ArrowUpTrayIcon } from '@heroicons/react/24/outline';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { CreateProfileDialog } from './CreateProfileDialog';
@@ -17,7 +18,8 @@ interface AddProfileCardProps {
 }
 
 export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
-  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { tenant, id } = useParams<{ tenant: string; id: string }>();
   const [isDragging, setIsDragging] = useState(false);
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -51,7 +53,7 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
         return;
       }
 
-      toast.success('Resume received');
+      router.push(tenantPath(tenant, `/candidates/${id}/profiles/${result.profileId}`));
     });
   };
 
@@ -87,7 +89,7 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
         }}
       />
       <span className='text-sm text-gray-600'>
-        {isPending ? 'Checking the resume…' : 'Upload a resume to create a profile'}
+        {isPending ? 'Reading the resume…' : 'Upload a resume to create a profile'}
       </span>
       {!isDragging && (
         <>

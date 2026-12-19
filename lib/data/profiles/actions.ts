@@ -41,6 +41,8 @@ import {
   RESUME_NOT_PDF_ERROR,
   RESUME_TOO_LARGE_ERROR,
 } from './resumeFile';
+import { extractResumeProfile } from '@/lib/resumes/extractResumeProfile';
+import { scrubResumeProfile } from '@/lib/resumes/scrubResumeProfile';
 import { tenantPath, tenantRoute, tenantRoutePattern } from '@/lib/tenancy/paths';
 
 const TITLE_TOO_LONG_ERROR = `Title must be ${MAX_TITLE_LENGTH} characters or fewer.`;
@@ -56,6 +58,19 @@ const FormSchema = z.object({
 const COPY_SOURCE_NOT_FOUND = 'The profile to copy was not found.';
 
 const ADD_INACTIVE_CANDIDATE_ERROR = 'Activate the candidate before adding a profile.';
+
+const getActiveCandidate = async (orgId: string, candidateId: string) => {
+  const candidate = await withCandidatesRepo(orgId, (repo) => repo.getById(candidateId));
+  if (!candidate) {
+    return { error: 'Candidate not found.' } as const;
+  }
+
+  if (candidate.status !== CandidateStatus.ACTIVE) {
+    return { error: ADD_INACTIVE_CANDIDATE_ERROR } as const;
+  }
+
+  return { candidate } as const;
+};
 
 export type State = {
   errors?: {
@@ -153,15 +168,9 @@ export async function createProfile(
   try {
     const { orgId } = await getAppContext();
 
-    const candidate = await withCandidatesRepo(orgId, (repo) =>
-      repo.getById(candidateId),
-    );
-    if (!candidate) {
-      return { message: 'Candidate not found.', success: false };
-    }
-
-    if (candidate.status !== CandidateStatus.ACTIVE) {
-      return { message: ADD_INACTIVE_CANDIDATE_ERROR, success: false };
+    const active = await getActiveCandidate(orgId, candidateId);
+    if ('error' in active) {
+      return { message: active.error, success: false };
     }
 
     if (copyFromId) {
@@ -237,12 +246,6 @@ const getEditableProfile = async (profileUrlId: string) => {
   return existing;
 };
 
-const isCandidateActive = async (orgId: string, candidateId: string) => {
-  const candidate = await withCandidatesRepo(orgId, (repo) => repo.getById(candidateId));
-
-  return candidate?.status === CandidateStatus.ACTIVE;
-};
-
 export async function duplicateProfile(
   profileUrlId: string,
 ): Promise<{ profileId?: string; error?: string }> {
@@ -257,8 +260,9 @@ export async function duplicateProfile(
 
     const { candidateId, title } = existing.profile;
 
-    if (!(await isCandidateActive(existing.orgId, candidateId))) {
-      return { error: ADD_INACTIVE_CANDIDATE_ERROR };
+    const active = await getActiveCandidate(existing.orgId, candidateId);
+    if ('error' in active) {
+      return active;
     }
 
     const duplicate = await withProfilesRepo(existing.orgId, (repo) =>
@@ -279,12 +283,17 @@ export async function duplicateProfile(
   return { profileId: duplicateProfileId };
 }
 
+const PLACEHOLDER_PROFILE_TITLE = 'Untitled profile';
+
+const RESUME_UNREADABLE_ERROR =
+  'The resume could not be read. Try again, or create the profile manually.';
+
 const isPdf = async (file: File) => (await file.slice(0, 1024).text()).includes('%PDF-');
 
 export async function createProfileFromResume(
   candidateUrlId: string,
   formData: FormData,
-): Promise<{ error?: string }> {
+): Promise<{ profileId?: string; error?: string }> {
   const candidateId = decodeCandidateId(candidateUrlId);
   if (!candidateId) {
     return { error: 'Candidate not found.' };
@@ -303,26 +312,40 @@ export async function createProfileFromResume(
     return { error: RESUME_NOT_PDF_ERROR };
   }
 
+  let createdProfileId: string;
+
   try {
     const { orgId } = await getAppContext();
 
-    const candidate = await withCandidatesRepo(orgId, (repo) =>
-      repo.getById(candidateId),
-    );
-    if (!candidate) {
-      return { error: 'Candidate not found.' };
+    const active = await getActiveCandidate(orgId, candidateId);
+    if ('error' in active) {
+      return active;
     }
 
-    if (candidate.status !== CandidateStatus.ACTIVE) {
-      return { error: ADD_INACTIVE_CANDIDATE_ERROR };
+    const extracted = await extractResumeProfile(Buffer.from(await file.arrayBuffer()));
+    if (!extracted) {
+      return { error: RESUME_UNREADABLE_ERROR };
     }
+
+    const { title, summary, skills } = scrubResumeProfile(extracted, active.candidate);
+
+    const profile = await withProfilesRepo(orgId, (repo) =>
+      repo.create({
+        candidateId,
+        title: title || PLACEHOLDER_PROFILE_TITLE,
+        bio: summary || undefined,
+        skills,
+      }),
+    );
+
+    createdProfileId = createProfileId(profile.id);
   } catch {
-    return { error: 'Database error: Failed to look up the candidate.' };
+    return { error: 'Database error: Failed to create profile.' };
   }
 
-  console.log(`Resume received for ${candidateUrlId}: ${file.size} bytes`);
+  revalidatePath(tenantRoutePattern(`/candidates/${candidateUrlId}`), 'page');
 
-  return {};
+  return { profileId: createdProfileId };
 }
 
 const BioSchema = z.string().max(MAX_BIO_LENGTH, {
@@ -571,7 +594,11 @@ export async function setProfileStatus(
       status === ProfileStatus.DRAFT &&
       existing.profile.status === ProfileStatus.ARCHIVED
     ) {
-      if (!(await isCandidateActive(existing.orgId, existing.profile.candidateId))) {
+      const active = await getActiveCandidate(
+        existing.orgId,
+        existing.profile.candidateId,
+      );
+      if ('error' in active) {
         revalidateProfileRoutes(profileUrlId);
         return { error: RESTORE_INACTIVE_CANDIDATE_ERROR };
       }

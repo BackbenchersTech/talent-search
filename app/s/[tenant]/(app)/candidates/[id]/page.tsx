@@ -20,6 +20,9 @@ import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { tenantPath } from '@/lib/tenancy/paths';
 
+// Server actions on this page, such as the resume upload, run for as long as the page does
+export const maxDuration = 60;
+
 const CandidateDetailPage = async (props: {
   params: Promise<{ id: string; tenant: string }>;
 }) => {

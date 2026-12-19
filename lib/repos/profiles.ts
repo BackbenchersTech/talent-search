@@ -236,12 +236,14 @@ export const createProfilesRepo = (orgId: string) => {
       billRateMin,
       billRateMax,
       bio,
+      skills,
     }: {
       candidateId: string;
       title: string;
       billRateMin?: number;
       billRateMax?: number;
       bio?: string;
+      skills?: string[];
     }) => {
       const [profile] = await db
         .insert(Profiles)
@@ -251,6 +253,7 @@ export const createProfilesRepo = (orgId: string) => {
           billRateMin,
           billRateMax,
           bio,
+          skills,
           organizationId: orgId,
         })
         .returning();
