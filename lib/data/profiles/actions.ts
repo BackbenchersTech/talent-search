@@ -45,9 +45,10 @@ import { decodeCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { createProfileId, decodeProfileId } from './profileTransforms';
 import {
   MAX_RESUME_BYTES,
-  RESUME_NOT_PDF_ERROR,
   RESUME_TOO_LARGE_ERROR,
+  RESUME_UNSUPPORTED_TYPE_ERROR,
 } from './resumeFile';
+import { detectResumeFormat } from '@/lib/resumes/detectResumeFormat';
 import { extractResumeProfile } from '@/lib/resumes/extractResumeProfile';
 import { scrubResumeProfile } from '@/lib/resumes/scrubResumeProfile';
 import { tenantPath, tenantRoute, tenantRoutePattern } from '@/lib/tenancy/paths';
@@ -295,8 +296,6 @@ const PLACEHOLDER_PROFILE_TITLE = 'Untitled profile';
 const RESUME_UNREADABLE_ERROR =
   'The resume could not be read. Try again, or create the profile manually.';
 
-const isPdf = async (file: File) => (await file.slice(0, 1024).text()).includes('%PDF-');
-
 export async function createProfileFromResume(
   candidateUrlId: string,
   formData: FormData,
@@ -315,8 +314,9 @@ export async function createProfileFromResume(
     return { error: RESUME_TOO_LARGE_ERROR };
   }
 
-  if (!(await isPdf(file))) {
-    return { error: RESUME_NOT_PDF_ERROR };
+  const format = await detectResumeFormat(file);
+  if (!format) {
+    return { error: RESUME_UNSUPPORTED_TYPE_ERROR };
   }
 
   let createdProfileId: string;
@@ -329,7 +329,10 @@ export async function createProfileFromResume(
       return active;
     }
 
-    const extracted = await extractResumeProfile(Buffer.from(await file.arrayBuffer()));
+    const extracted = await extractResumeProfile(
+      Buffer.from(await file.arrayBuffer()),
+      format,
+    );
     if (!extracted) {
       return { error: RESUME_UNREADABLE_ERROR };
     }

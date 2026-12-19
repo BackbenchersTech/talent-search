@@ -2,8 +2,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { MAX_EXPERIENCE_DESCRIPTION_LENGTH } from '@/lib/data/experiences/experienceRules';
 import { MAX_TITLE_LENGTH } from '@/lib/data/profiles/profileTypes';
+import mammoth from 'mammoth';
 import 'server-only';
 import { z } from 'zod';
+import { ResumeFormat } from './detectResumeFormat';
 import {
   MAX_RESUME_EXPERIENCES,
   MAX_RESUME_SKILLS,
@@ -11,6 +13,9 @@ import {
 } from './scrubResumeProfile';
 
 const MODEL = 'claude-haiku-5-5';
+
+// A Word file is a zip, so a small file can hold far more text than any resume.
+const MAX_RESUME_TEXT_LENGTH = 100_000;
 
 const SYSTEM_PROMPT = `You read one resume and fill in a draft profile that an agency shows to employers without naming the person.
 
@@ -41,14 +46,48 @@ const ExtractedResumeSchema = z.object({
   ),
 });
 
+const toDocumentBlock = async (
+  resume: Buffer,
+  format: ResumeFormat,
+): Promise<Anthropic.DocumentBlockParam | null> => {
+  if (format === 'pdf') {
+    return {
+      type: 'document',
+      source: {
+        type: 'base64',
+        media_type: 'application/pdf',
+        data: resume.toString('base64'),
+      },
+    };
+  }
+
+  const { value } = await mammoth.extractRawText({ buffer: resume });
+  const text = value.trim();
+  if (!text || text.length > MAX_RESUME_TEXT_LENGTH) {
+    console.error('Resume text is empty or too long:', text.length);
+    return null;
+  }
+
+  return {
+    type: 'document',
+    source: { type: 'text', media_type: 'text/plain', data: text },
+  };
+};
+
 /**
- * Reads a PDF resume with Claude. Returns null when it can't be read, after logging why.
- * The result is not safe to show: run it through `scrubResumeProfile` first.
+ * Reads a PDF or Word resume with Claude. Returns null when it can't be read, after
+ * logging why. The result is not safe to show: run it through `scrubResumeProfile` first.
  */
 export const extractResumeProfile = async (
-  pdf: Buffer,
+  resume: Buffer,
+  format: ResumeFormat,
 ): Promise<RawResumeProfile | null> => {
   try {
+    const document = await toDocumentBlock(resume, format);
+    if (!document) {
+      return null;
+    }
+
     // The candidate page allows the action 60 seconds (`maxDuration`), and a timed-out
     // request is retried, so two tries of 25 seconds have to fit inside that.
     const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
@@ -67,14 +106,7 @@ export const extractResumeProfile = async (
         {
           role: 'user',
           content: [
-            {
-              type: 'document',
-              source: {
-                type: 'base64',
-                media_type: 'application/pdf',
-                data: pdf.toString('base64'),
-              },
-            },
+            document,
             { type: 'text', text: 'Fill in the draft profile from this resume.' },
           ],
         },

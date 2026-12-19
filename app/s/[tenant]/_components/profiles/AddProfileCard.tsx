@@ -78,7 +78,7 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
       <input
         ref={inputRef}
         type='file'
-        accept='application/pdf,.pdf'
+        accept='application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx'
         className='hidden'
         onChange={(event) => {
           if (event.target.files) {
