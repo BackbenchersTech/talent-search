@@ -1,4 +1,6 @@
 import { db } from '@/lib/db/client';
+import { ExperienceInput } from '@/lib/data/experiences/experienceRules';
+import { ExperienceSource } from '@/lib/data/experiences/experienceTypes';
 import {
   decodeProfileCursor,
   encodeProfileCursor,
@@ -237,6 +239,7 @@ export const createProfilesRepo = (orgId: string) => {
       billRateMax,
       bio,
       skills,
+      experiences,
     }: {
       candidateId: string;
       title: string;
@@ -244,22 +247,32 @@ export const createProfilesRepo = (orgId: string) => {
       billRateMax?: number;
       bio?: string;
       skills?: string[];
-    }) => {
-      const [profile] = await db
-        .insert(Profiles)
-        .values({
-          candidateId,
-          title,
-          billRateMin,
-          billRateMax,
-          bio,
-          skills,
-          organizationId: orgId,
-        })
-        .returning();
+      experiences?: (ExperienceInput & { source: ExperienceSource })[];
+    }) =>
+      await db.transaction(async (tx) => {
+        const [profile] = await tx
+          .insert(Profiles)
+          .values({
+            candidateId,
+            title,
+            billRateMin,
+            billRateMax,
+            bio,
+            skills,
+            organizationId: orgId,
+          })
+          .returning();
 
-      return profile;
-    },
+        if (experiences?.length) {
+          await tx
+            .insert(Experiences)
+            .values(
+              experiences.map((experience) => ({ ...experience, profileId: profile.id })),
+            );
+        }
+
+        return profile;
+      }),
     // Copies the profile's rate, summary, skills and experiences as a new draft on the
     // same candidate; undefined when the source isn't one of that candidate's profiles.
     // It lives here because Experiences has no organizationId: only the profile lookup

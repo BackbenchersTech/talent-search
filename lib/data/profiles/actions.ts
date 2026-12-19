@@ -20,6 +20,13 @@ import {
 import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { CandidateStatus } from '@/lib/data/candidates/candidateTypes';
 import {
+  ExperienceFieldErrors,
+  ExperienceInput,
+  ExperienceSchema,
+  reconcileEndDate,
+  validateExperienceDates,
+} from '@/lib/data/experiences/experienceRules';
+import {
   getFullProfileDetails,
   getProfilesPage,
   getPublishedProfilesByIds,
@@ -327,7 +334,10 @@ export async function createProfileFromResume(
       return { error: RESUME_UNREADABLE_ERROR };
     }
 
-    const { title, summary, skills } = scrubResumeProfile(extracted, active.candidate);
+    const { title, summary, skills, experiences } = scrubResumeProfile(
+      extracted,
+      active.candidate,
+    );
 
     const profile = await withProfilesRepo(orgId, (repo) =>
       repo.create({
@@ -335,6 +345,10 @@ export async function createProfileFromResume(
         title: title || PLACEHOLDER_PROFILE_TITLE,
         bio: summary || undefined,
         skills,
+        experiences: experiences.map((experience) => ({
+          ...experience,
+          source: 'RESUME',
+        })),
       }),
     );
 
@@ -851,36 +865,6 @@ export async function reorderProfileEducation(
   return {};
 }
 
-const LocationTypeSchema = z.enum(['REMOTE', 'HYBRID', 'ONSITE']);
-const ExperienceSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, { error: 'Please enter a title.' })
-    .max(200, { error: 'Title must be 200 characters or fewer.' }),
-  company: z
-    .string()
-    .trim()
-    .min(1, { error: 'Please enter a company.' })
-    .max(200, { error: 'Company must be 200 characters or fewer.' }),
-  startDate: z.iso.date({ error: 'Please enter a start date.' }),
-  endDate: z.iso.date({ error: 'Please enter a valid end date.' }).optional(),
-  isCurrent: z.boolean(),
-  description: z
-    .string()
-    .trim()
-    .max(2000, { error: 'Description must be 2000 characters or fewer.' })
-    .optional(),
-  locationText: z
-    .string()
-    .trim()
-    .max(200, { error: 'Location must be 200 characters or fewer.' })
-    .optional(),
-  locationType: LocationTypeSchema.optional(),
-});
-
-export type ExperienceInput = z.infer<typeof ExperienceSchema>;
-export type ExperienceFieldErrors = Partial<Record<keyof ExperienceInput, string>>;
 export type ExperienceMutationResult = {
   errors?: ExperienceFieldErrors;
   error?: string;
@@ -902,15 +886,6 @@ const collectExperienceFieldErrors = (
   return fieldErrors;
 };
 
-// The DB requires endDate when isCurrent is false, and forbids it when true.
-const reconcileEndDate = (input: ExperienceInput) => {
-  if (input.isCurrent) {
-    return { ...input, endDate: undefined };
-  }
-
-  return input;
-};
-
 // The form always submits the full record, so absent optional fields mean
 // "cleared" — write null rather than leaving the column untouched (drizzle
 // skips undefined keys in .set()).
@@ -920,18 +895,6 @@ const nullClearedFields = (input: ExperienceInput) => ({
   locationText: input.locationText ?? null,
   locationType: input.locationType ?? null,
 });
-
-const validateExperienceDates = (input: ExperienceInput): ExperienceFieldErrors => {
-  if (!input.isCurrent && !input.endDate) {
-    return { endDate: 'Enter an end date, or mark the role as current.' };
-  }
-
-  if (input.endDate && input.endDate < input.startDate) {
-    return { endDate: 'End date must be after the start date.' };
-  }
-
-  return {};
-};
 
 export async function addProfileExperience(
   profileUrlId: string,
@@ -961,7 +924,7 @@ export async function addProfileExperience(
         ...values,
         endDate,
         // Manually created experiences come from the SDR flow; RESUME is
-        // reserved for the (future) AI-agent import.
+        // set by createProfileFromResume.
         source: 'SDR',
       }),
     );

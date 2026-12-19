@@ -28,7 +28,6 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
     const list = Array.from(files);
     if (list.length === 0) return;
 
-    // TODO: kick off resume parsing + profile creation from the file.
     if (isPending) return;
 
     if (list.length > 1) {

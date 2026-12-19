@@ -17,6 +17,8 @@ import { MONTH_OPTIONS, YEAR_OPTIONS } from '@/lib/constants/dates';
 import {
   ExperienceFieldErrors,
   ExperienceInput,
+} from '@/lib/data/experiences/experienceRules';
+import {
   addProfileExperience,
   updateProfileExperience,
 } from '@/lib/data/profiles/actions';

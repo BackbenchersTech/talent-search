@@ -1,4 +1,4 @@
-import { ExperienceInput } from '@/lib/data/profiles/actions';
+import { ExperienceInput } from '@/lib/data/experiences/experienceRules';
 import { Experience } from '@/lib/data/experiences/experienceTypes';
 
 // Month/year are picked separately; the ISO date is computed on save as the
