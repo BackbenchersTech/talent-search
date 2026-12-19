@@ -13,11 +13,10 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { FormField, fieldId } from '@/app/s/[tenant]/_components/forms/FormField';
 import {
-  addProfileEducation,
   EducationFieldErrors,
   EducationInput,
-  updateProfileEducation,
-} from '@/lib/data/profiles/actions';
+} from '@/lib/data/education/educationRules';
+import { addProfileEducation, updateProfileEducation } from '@/lib/data/profiles/actions';
 import { DEGREE_LABELS, Education } from '@/lib/data/education/educationTypes';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';

@@ -85,6 +85,8 @@ export type CandidateLocationAndAvailability = Pick<
   'city' | 'state' | 'country' | 'availableFrom' | 'openToRelocation'
 >;
 
+export type CandidateLocation = Pick<Candidate, 'city' | 'state' | 'country'>;
+
 export type ExploreCandidate = Pick<Candidate, 'id'> & CandidateLocationAndAvailability;
 
 export type CandidateProfileSummary = Pick<Profile, 'id' | 'title' | 'refCode'>;

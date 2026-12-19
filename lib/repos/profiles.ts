@@ -1,4 +1,6 @@
 import { db } from '@/lib/db/client';
+import { CandidateLocation } from '@/lib/data/candidates/candidateTypes';
+import { EducationInput } from '@/lib/data/education/educationRules';
 import { ExperienceInput } from '@/lib/data/experiences/experienceRules';
 import { ExperienceSource } from '@/lib/data/experiences/experienceTypes';
 import {
@@ -6,7 +8,13 @@ import {
   encodeProfileCursor,
 } from '@/lib/data/profiles/profileTransforms';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
-import { Candidates, Experiences, Profiles, SharePageProfiles } from '@/lib/db/schema';
+import {
+  Candidates,
+  Education,
+  Experiences,
+  Profiles,
+  SharePageProfiles,
+} from '@/lib/db/schema';
 import {
   and,
   asc,
@@ -26,6 +34,32 @@ type GetAllOptions = {
   cursor?: string | null;
 };
 
+type FillIfBlank = {
+  education: EducationInput[];
+  location: CandidateLocation;
+};
+
+const LOCATION_KEYS = ['city', 'state', 'country'] as const;
+
+// Nothing is filled when a value already there differs from the new one, so parts of two
+// places are never mixed into one.
+const getBlankLocationFields = (
+  current: Record<(typeof LOCATION_KEYS)[number], string | null>,
+  incoming: CandidateLocation,
+) => {
+  const agrees = LOCATION_KEYS.every(
+    (key) => !current[key] || current[key].toLowerCase() === incoming[key]?.toLowerCase(),
+  );
+  const blanks: CandidateLocation = {};
+  if (!agrees) return blanks;
+
+  for (const key of LOCATION_KEYS) {
+    if (!current[key] && incoming[key]) blanks[key] = incoming[key];
+  }
+
+  return blanks;
+};
+
 export const createProfilesRepo = (orgId: string) => {
   const baseFilter = eq(Profiles.organizationId, orgId);
 
@@ -43,6 +77,49 @@ export const createProfilesRepo = (orgId: string) => {
           ),
         );
     }
+  };
+
+  // Adds what the candidate has none of and never replaces a value.
+  const fillCandidateBlanks = async (
+    tx: Pick<typeof db, 'select' | 'insert' | 'update'>,
+    candidateId: string,
+    { education, location }: FillIfBlank,
+  ) => {
+    const candidateFilter = and(
+      eq(Candidates.organizationId, orgId),
+      eq(Candidates.id, candidateId),
+    );
+
+    // The lock keeps two uploads for one candidate from both adding education.
+    const [candidate] = await tx
+      .select()
+      .from(Candidates)
+      .where(candidateFilter)
+      .for('no key update');
+    if (!candidate) return;
+
+    const blankLocation = getBlankLocationFields(candidate, location);
+    if (Object.keys(blankLocation).length) {
+      await tx
+        .update(Candidates)
+        .set({ ...blankLocation, updatedAt: new Date() })
+        .where(candidateFilter);
+    }
+
+    if (!education.length) return;
+
+    const existing = await tx
+      .select({ id: Education.id })
+      .from(Education)
+      .where(eq(Education.candidateId, candidateId))
+      .limit(1);
+    if (existing.length) return;
+
+    await tx
+      .insert(Education)
+      .values(
+        education.map((entry, orderIndex) => ({ ...entry, candidateId, orderIndex })),
+      );
   };
 
   const withCandidateColumns = {
@@ -240,6 +317,7 @@ export const createProfilesRepo = (orgId: string) => {
       bio,
       skills,
       experiences,
+      fillIfBlank,
     }: {
       candidateId: string;
       title: string;
@@ -248,6 +326,7 @@ export const createProfilesRepo = (orgId: string) => {
       bio?: string;
       skills?: string[];
       experiences?: (ExperienceInput & { source: ExperienceSource })[];
+      fillIfBlank?: FillIfBlank;
     }) =>
       await db.transaction(async (tx) => {
         const [profile] = await tx
@@ -269,6 +348,10 @@ export const createProfilesRepo = (orgId: string) => {
             .values(
               experiences.map((experience) => ({ ...experience, profileId: profile.id })),
             );
+        }
+
+        if (fillIfBlank) {
+          await fillCandidateBlanks(tx, candidateId, fillIfBlank);
         }
 
         return profile;

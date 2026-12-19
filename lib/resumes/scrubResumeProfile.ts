@@ -1,3 +1,5 @@
+import { CandidateLocation } from '@/lib/data/candidates/candidateTypes';
+import { EducationInput, EducationSchema } from '@/lib/data/education/educationRules';
 import {
   ExperienceInput,
   ExperienceSchema,
@@ -11,6 +13,7 @@ export const MAX_RESUME_SKILLS = 30;
 export const MAX_RESUME_EXPERIENCES = 20;
 
 const MAX_SKILL_LENGTH = 60;
+const MAX_PLACE_LENGTH = 60;
 const EARLIEST_EXPERIENCE_YEAR = 1950;
 
 export interface RawResumeExperience {
@@ -22,11 +25,25 @@ export interface RawResumeExperience {
   description: string;
 }
 
+export interface RawResumeEducation {
+  degree: EducationInput['degree'] | 'OTHER';
+  school: string;
+  fieldOfStudy: string;
+}
+
+export interface RawResumeLocation {
+  city: string;
+  state: string;
+  country: string;
+}
+
 export interface RawResumeProfile {
   title: string;
   summary: string;
   skills: string[];
   experiences: RawResumeExperience[];
+  education: RawResumeEducation[];
+  location: RawResumeLocation;
 }
 
 export interface ScrubbedResumeProfile {
@@ -34,6 +51,8 @@ export interface ScrubbedResumeProfile {
   summary: string;
   skills: string[];
   experiences: ExperienceInput[];
+  education: EducationInput[];
+  location: CandidateLocation;
 }
 
 export interface ResumeSubject {
@@ -49,6 +68,8 @@ const PHONE_PATTERN = /\+?\d(?:[\s().-]*\d){9,}/;
 const SENTENCE_BREAK = /(?<=[.!?])\s+/;
 const RESUME_DATE_PATTERN = /^(\d{4})(?:-(\d{2}))?(?:-\d{2})?$/;
 const BULLET_PREFIX = /^[-*•·–]\s*/;
+// letters and the punctuation in place names, so a street address or postal code fails
+const PLACE_PATTERN = /^[\p{L}\p{M} .'’()-]+$/u;
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -197,6 +218,43 @@ const scrubExperiences = (
   return result;
 };
 
+const scrubEducation = (
+  education: RawResumeEducation[],
+  identifies: (text: string) => boolean,
+) => {
+  const result: EducationInput[] = [];
+
+  for (const raw of education) {
+    const school = collapseWhitespace(raw.school);
+    const fieldOfStudy = collapseWhitespace(raw.fieldOfStudy);
+    if (identifies(school) || identifies(fieldOfStudy)) continue;
+
+    // 'OTHER' fails the degree check, as do a blank school and a blank field of study
+    const parsed = EducationSchema.safeParse({
+      school,
+      degree: raw.degree,
+      fieldOfStudy,
+    });
+    if (parsed.success) result.push(parsed.data);
+  }
+
+  return result;
+};
+
+const scrubPlace = (value: string) => {
+  const cleaned = collapseWhitespace(value);
+  if (cleaned.length > MAX_PLACE_LENGTH || !PLACE_PATTERN.test(cleaned)) return undefined;
+
+  return cleaned;
+};
+
+// Not checked against the person's name, because Austin, Jordan and Charlotte are both.
+const scrubLocation = ({ city, state, country }: RawResumeLocation) => ({
+  city: scrubPlace(city),
+  state: scrubPlace(state),
+  country: scrubPlace(country),
+});
+
 /**
  * Applies the limits the profile forms use and removes the person's name and any email
  * address or phone number. A field that can't be kept comes back empty: the title as '', the
@@ -213,5 +271,7 @@ export const scrubResumeProfile = (
     summary: scrubSummary(raw.summary, identifies),
     skills: scrubSkills(raw.skills, identifies),
     experiences: scrubExperiences(raw.experiences, identifies),
+    education: scrubEducation(raw.education, identifies),
+    location: scrubLocation(raw.location),
   };
 };

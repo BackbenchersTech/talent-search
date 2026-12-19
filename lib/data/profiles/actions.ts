@@ -20,6 +20,11 @@ import {
 import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { CandidateStatus } from '@/lib/data/candidates/candidateTypes';
 import {
+  EducationFieldErrors,
+  EducationInput,
+  EducationSchema,
+} from '@/lib/data/education/educationRules';
+import {
   ExperienceFieldErrors,
   ExperienceInput,
   ExperienceSchema,
@@ -337,10 +342,8 @@ export async function createProfileFromResume(
       return { error: RESUME_UNREADABLE_ERROR };
     }
 
-    const { title, summary, skills, experiences } = scrubResumeProfile(
-      extracted,
-      active.candidate,
-    );
+    const { title, summary, skills, experiences, education, location } =
+      scrubResumeProfile(extracted, active.candidate);
 
     const profile = await withProfilesRepo(orgId, (repo) =>
       repo.create({
@@ -352,6 +355,7 @@ export async function createProfileFromResume(
           ...experience,
           source: 'RESUME',
         })),
+        fillIfBlank: { education, location },
       }),
     );
 
@@ -360,7 +364,7 @@ export async function createProfileFromResume(
     return { error: 'Database error: Failed to create profile.' };
   }
 
-  revalidatePath(tenantRoutePattern(`/candidates/${candidateUrlId}`), 'page');
+  revalidateLocationAndAvailabilityPages();
 
   return { profileId: createdProfileId };
 }
@@ -690,23 +694,6 @@ export async function deleteProfile(profileUrlId: string): Promise<ProfileStatus
   return { removedFromSharePages };
 }
 
-const DegreeSchema = z.enum(['BACHELORS', 'MASTERS']);
-const EducationSchema = z.object({
-  school: z
-    .string()
-    .trim()
-    .min(1, { error: 'Please enter a school.' })
-    .max(200, { error: 'School must be 200 characters or fewer.' }),
-  degree: DegreeSchema,
-  fieldOfStudy: z
-    .string()
-    .trim()
-    .min(1, { error: 'Please enter a field of study.' })
-    .max(200, { error: 'Field of study must be 200 characters or fewer.' }),
-});
-
-export type EducationInput = z.infer<typeof EducationSchema>;
-export type EducationFieldErrors = Partial<Record<keyof EducationInput, string>>;
 export type EducationMutationResult = {
   errors?: EducationFieldErrors;
   error?: string;
