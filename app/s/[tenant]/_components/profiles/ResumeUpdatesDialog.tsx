@@ -143,6 +143,7 @@ export const ResumeUpdatesDialog = ({
     updates
       .filter(
         (update) =>
+          Boolean(unmatchedName) ||
           update.field === 'name' ||
           update.field === 'email' ||
           (update.field === 'education' && update.id),
