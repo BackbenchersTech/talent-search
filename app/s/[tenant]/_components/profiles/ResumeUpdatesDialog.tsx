@@ -10,9 +10,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { CandidateLocation, CandidateUpdate } from '@/lib/data/candidates/candidateTypes';
+import {
+  CandidateLocation,
+  CandidateName,
+  CandidateUpdate,
+} from '@/lib/data/candidates/candidateTypes';
 import { DEGREE_LABELS, Education } from '@/lib/data/education/educationTypes';
 import { useState } from 'react';
+
+const formatName = ({ firstName, lastName }: CandidateName) => `${firstName} ${lastName}`;
 
 const formatLocation = ({ city, state, country }: CandidateLocation) =>
   [city, state, country].filter(Boolean).join(', ');
@@ -32,6 +38,14 @@ const formatEducation = ({
 };
 
 const describeUpdate = (update: CandidateUpdate) => {
+  if (update.field === 'name') {
+    return {
+      heading: 'Change name',
+      value: formatName(update.to),
+      notes: [`Currently ${formatName(update.from)}`],
+    };
+  }
+
   if (update.field === 'location') {
     const previous = formatLocation(update.from);
 
@@ -108,11 +122,14 @@ export const ResumeUpdatesDialog = ({
   onSave,
   onClose,
 }: ResumeUpdatesDialogProps) => {
-  // Changing an entry can lose a real degree, such as half of a double major, so it has to
-  // be ticked on purpose.
+  // Changing the name or an education entry can lose something real, such as what the SDR
+  // typed or half of a double major, so it has to be ticked on purpose.
   const [skippedKeys, setSkippedKeys] = useState<string[]>(() =>
     updates
-      .filter((update) => update.field === 'education' && update.id)
+      .filter(
+        (update) =>
+          update.field === 'name' || (update.field === 'education' && update.id),
+      )
       .map((update) => update.key),
   );
   const acceptedKeys = updates

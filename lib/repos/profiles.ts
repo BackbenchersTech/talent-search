@@ -1,5 +1,10 @@
 import { db } from '@/lib/db/client';
-import { CandidateLocation, CandidateUpdate } from '@/lib/data/candidates/candidateTypes';
+import {
+  CandidateLocation,
+  CandidateName,
+  CandidateUpdate,
+  ResumeName,
+} from '@/lib/data/candidates/candidateTypes';
 import { EducationInput } from '@/lib/data/education/educationRules';
 import { ExperienceInput } from '@/lib/data/experiences/experienceRules';
 import { ExperienceSource } from '@/lib/data/experiences/experienceTypes';
@@ -35,6 +40,7 @@ type GetAllOptions = {
 };
 
 type ResumeCandidateValues = {
+  name?: ResumeName;
   education: EducationInput[];
   location: CandidateLocation;
 };
@@ -55,6 +61,30 @@ const isSameText = (a?: string | null, b?: string | null) =>
 
 const isDifferentPlace = (current: string | null, incoming?: string) =>
   Boolean(current && incoming && !isSameText(current, incoming));
+
+const isSameName = (a: string, b: string) =>
+  isSameText(a.replace(/’/g, "'"), b.replace(/’/g, "'"));
+
+const getNameUpdates = (
+  current: CandidateName,
+  incoming?: ResumeName,
+): CandidateUpdate[] => {
+  if (!incoming) return [];
+
+  const isSameFirst = [incoming.firstName, incoming.nickname].some(
+    (name) => name && isSameName(current.firstName, name),
+  );
+  const isSameLast = isSameName(current.lastName, incoming.lastName);
+  if (isSameFirst && isSameLast) return [];
+
+  const from = { firstName: current.firstName, lastName: current.lastName };
+  const to = {
+    firstName: isSameFirst ? current.firstName : incoming.firstName,
+    lastName: isSameLast ? current.lastName : incoming.lastName,
+  };
+
+  return [{ key: 'name', field: 'name', from, to }];
+};
 
 // A new country drops the old state and city, and a new state drops the old city, so parts
 // of two places are never mixed into one.
@@ -138,10 +168,11 @@ const getEducationUpdates = (current: EducationColumns[], incoming: EducationInp
 // Changes and additions only: apart from a moved location (see `mergeLocation`), what the
 // resume leaves out stays as it is.
 const compareWithCandidate = (
-  candidate: LocationColumns,
+  candidate: CandidateName & LocationColumns,
   education: EducationColumns[],
   incoming: ResumeCandidateValues,
 ) => [
+  ...getNameUpdates(candidate, incoming.name),
   ...getLocationUpdates(candidate, incoming.location),
   ...getEducationUpdates(education, incoming.education),
 ];
@@ -197,7 +228,12 @@ export const createProfilesRepo = (orgId: string) => {
     for (const update of compareWithCandidate(candidate, education, incoming)) {
       if (!accepted.includes(update.key)) continue;
 
-      if (update.field === 'location') {
+      if (update.field === 'name') {
+        await tx
+          .update(Candidates)
+          .set({ ...update.to, updatedAt: new Date() })
+          .where(candidateFilter);
+      } else if (update.field === 'location') {
         const { city = null, state = null, country = null } = update.to;
         await tx
           .update(Candidates)
@@ -405,7 +441,7 @@ export const createProfilesRepo = (orgId: string) => {
         ),
       }),
     findCandidateUpdates: async (
-      candidate: LocationColumns & { id: string },
+      candidate: CandidateName & LocationColumns & { id: string },
       incoming: ResumeCandidateValues,
     ) => compareWithCandidate(candidate, await findEducation(db, candidate.id), incoming),
     create: async ({

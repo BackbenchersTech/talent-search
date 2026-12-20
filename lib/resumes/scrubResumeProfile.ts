@@ -1,4 +1,4 @@
-import { CandidateLocation } from '@/lib/data/candidates/candidateTypes';
+import { CandidateLocation, ResumeName } from '@/lib/data/candidates/candidateTypes';
 import { EducationInput, EducationSchema } from '@/lib/data/education/educationRules';
 import {
   ExperienceInput,
@@ -14,6 +14,7 @@ export const MAX_RESUME_EXPERIENCES = 20;
 
 export const MAX_SKILL_LENGTH = 60;
 export const MAX_PLACE_LENGTH = 60;
+export const MAX_NAME_LENGTH = 60;
 const EARLIEST_EXPERIENCE_YEAR = 1950;
 
 export interface RawResumeExperience {
@@ -37,7 +38,14 @@ export interface RawResumeLocation {
   country: string;
 }
 
+export interface RawResumeName {
+  firstName: string;
+  lastName: string;
+  nickname: string;
+}
+
 export interface RawResumeProfile {
+  name: RawResumeName;
   title: string;
   summary: string;
   skills: string[];
@@ -47,6 +55,7 @@ export interface RawResumeProfile {
 }
 
 export interface ScrubbedResumeProfile {
+  name?: ResumeName;
   title: string;
   summary: string;
   skills: string[];
@@ -70,13 +79,16 @@ const RESUME_DATE_PATTERN = /^(\d{4})(?:-(\d{2}))?(?:-\d{2})?$/;
 const BULLET_PREFIX = /^[-*•·–]\s*/;
 // letters and the punctuation in place names, so a street address or postal code fails
 const PLACE_PATTERN = /^[\p{L}\p{M} .'’()-]+$/u;
+const NAME_PATTERN = /^[\p{L}\p{M} .'’-]+$/u;
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const buildNamePattern = ({ firstName, lastName }: ResumeSubject) => {
-  const words = [...firstName.split(/\s+/), ...lastName.split(/\s+/)].filter(
-    (word) => word.length > 1,
-  );
+const dropCredentials = (name: string) => name.split(',')[0];
+
+const buildNamePattern = (names: string[]) => {
+  const words = names
+    .flatMap((name) => name.split(/[\s()"“”]+/))
+    .filter((word) => word.length > 1);
   if (words.length === 0) return null;
 
   return new RegExp(
@@ -96,8 +108,13 @@ const buildOwnPhonePattern = (phone?: string | null) => {
 // must never appear. A sentence or line that holds one is dropped whole, because cutting the
 // name out of "Jane is a backend engineer." leaves a broken sentence, and a pronoun can't be
 // picked from a name.
-const createIdentifies = (subject: ResumeSubject) => {
-  const namePattern = buildNamePattern(subject);
+const createIdentifies = (subject: ResumeSubject, resumeName: RawResumeName) => {
+  const { firstName, lastName, nickname } = resumeName;
+  const namePattern = buildNamePattern([
+    subject.firstName,
+    subject.lastName,
+    ...[firstName, lastName, nickname].map(dropCredentials),
+  ]);
   const ownPhonePattern = buildOwnPhonePattern(subject.phone);
 
   return (text: string) =>
@@ -241,11 +258,25 @@ const scrubEducation = (
   return result;
 };
 
-const scrubPlace = (value: string) => {
+const keepIfMatches = (value: string, pattern: RegExp, maxLength: number) => {
   const cleaned = collapseWhitespace(value);
-  if (cleaned.length > MAX_PLACE_LENGTH || !PLACE_PATTERN.test(cleaned)) return undefined;
+  if (cleaned.length > maxLength || !pattern.test(cleaned)) return undefined;
 
   return cleaned;
+};
+
+const scrubPlace = (value: string) =>
+  keepIfMatches(value, PLACE_PATTERN, MAX_PLACE_LENGTH);
+
+const scrubNamePart = (value: string) =>
+  keepIfMatches(dropCredentials(value), NAME_PATTERN, MAX_NAME_LENGTH);
+
+const scrubName = ({ firstName, lastName, nickname }: RawResumeName) => {
+  const first = scrubNamePart(firstName);
+  const last = scrubNamePart(lastName);
+  if (!first || !last) return undefined;
+
+  return { firstName: first, lastName: last, nickname: scrubNamePart(nickname) };
 };
 
 // Not checked against the person's name, because Austin, Jordan and Charlotte are both.
@@ -264,9 +295,10 @@ export const scrubResumeProfile = (
   raw: RawResumeProfile,
   subject: ResumeSubject,
 ): ScrubbedResumeProfile => {
-  const identifies = createIdentifies(subject);
+  const identifies = createIdentifies(subject, raw.name);
 
   return {
+    name: scrubName(raw.name),
     title: scrubTitle(raw.title, identifies),
     summary: scrubSummary(raw.summary, identifies),
     skills: scrubSkills(raw.skills, identifies),

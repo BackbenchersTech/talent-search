@@ -88,7 +88,12 @@ export type CandidateLocationAndAvailability = Pick<
 
 export type CandidateLocation = Pick<Candidate, 'city' | 'state' | 'country'>;
 
+export type CandidateName = Pick<Candidate, 'firstName' | 'lastName'>;
+
+export type ResumeName = CandidateName & { nickname?: string };
+
 export type CandidateUpdate = { key: string } & (
+  | { field: 'name'; from: CandidateName; to: CandidateName }
   | { field: 'location'; from: CandidateLocation; to: CandidateLocation }
   | {
       field: 'education';

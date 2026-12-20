@@ -56,6 +56,7 @@ import {
 import { detectResumeFormat } from '@/lib/resumes/detectResumeFormat';
 import { extractResumeProfile } from '@/lib/resumes/extractResumeProfile';
 import {
+  MAX_NAME_LENGTH,
   MAX_PLACE_LENGTH,
   MAX_RESUME_EXPERIENCES,
   MAX_RESUME_SKILLS,
@@ -310,10 +311,19 @@ const RESUME_UNREADABLE_ERROR =
 
 const ResumePlaceSchema = z.string().min(1).max(MAX_PLACE_LENGTH).optional();
 
+const ResumeNamePartSchema = z.string().min(1).max(MAX_NAME_LENGTH);
+
 const AcceptedUpdatesSchema = z.array(z.string());
 
 // The draft goes to the browser and comes back, so it is checked again before it is written.
 const ResumeDraftSchema = z.object({
+  name: z
+    .object({
+      firstName: ResumeNamePartSchema,
+      lastName: ResumeNamePartSchema,
+      nickname: ResumeNamePartSchema.optional(),
+    })
+    .optional(),
   title: z.string().max(MAX_TITLE_LENGTH),
   summary: z.string().max(MAX_BIO_LENGTH),
   skills: z.array(z.string().min(1).max(MAX_SKILL_LENGTH)).max(MAX_RESUME_SKILLS),
@@ -413,7 +423,8 @@ export async function createProfileFromResume(
       return active;
     }
 
-    const { title, summary, skills, experiences, education, location } = parsed.data;
+    const { name, title, summary, skills, experiences, education, location } =
+      parsed.data;
 
     const profile = await withProfilesRepo(orgId, (repo) =>
       repo.create({
@@ -425,7 +436,7 @@ export async function createProfileFromResume(
           ...experience,
           source: 'RESUME',
         })),
-        candidateUpdates: { education, location, accepted: accepted.data },
+        candidateUpdates: { name, education, location, accepted: accepted.data },
       }),
     );
 
