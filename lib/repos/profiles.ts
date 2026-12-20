@@ -41,6 +41,7 @@ type GetAllOptions = {
 
 type ResumeCandidateValues = {
   name?: ResumeName;
+  email?: string;
   education: EducationInput[];
   location: CandidateLocation;
 };
@@ -48,6 +49,8 @@ type ResumeCandidateValues = {
 const LOCATION_KEYS = ['city', 'state', 'country'] as const;
 
 type LocationColumns = Record<(typeof LOCATION_KEYS)[number], string | null>;
+
+type CandidateColumns = CandidateName & LocationColumns & { email: string };
 
 type EducationColumns = {
   id: string;
@@ -84,6 +87,12 @@ const getNameUpdates = (
   };
 
   return [{ key: 'name', field: 'name', from, to }];
+};
+
+const getEmailUpdates = (current: string, incoming?: string): CandidateUpdate[] => {
+  if (!incoming || isSameText(current, incoming)) return [];
+
+  return [{ key: 'email', field: 'email', from: current, to: incoming }];
 };
 
 // A new country drops the old state and city, and a new state drops the old city, so parts
@@ -168,11 +177,12 @@ const getEducationUpdates = (current: EducationColumns[], incoming: EducationInp
 // Changes and additions only: apart from a moved location (see `mergeLocation`), what the
 // resume leaves out stays as it is.
 const compareWithCandidate = (
-  candidate: CandidateName & LocationColumns,
+  candidate: CandidateColumns,
   education: EducationColumns[],
   incoming: ResumeCandidateValues,
 ) => [
   ...getNameUpdates(candidate, incoming.name),
+  ...getEmailUpdates(candidate.email, incoming.email),
   ...getLocationUpdates(candidate, incoming.location),
   ...getEducationUpdates(education, incoming.education),
 ];
@@ -232,6 +242,11 @@ export const createProfilesRepo = (orgId: string) => {
         await tx
           .update(Candidates)
           .set({ ...update.to, updatedAt: new Date() })
+          .where(candidateFilter);
+      } else if (update.field === 'email') {
+        await tx
+          .update(Candidates)
+          .set({ email: update.to, updatedAt: new Date() })
           .where(candidateFilter);
       } else if (update.field === 'location') {
         const { city = null, state = null, country = null } = update.to;
@@ -441,7 +456,7 @@ export const createProfilesRepo = (orgId: string) => {
         ),
       }),
     findCandidateUpdates: async (
-      candidate: CandidateName & LocationColumns & { id: string },
+      candidate: CandidateColumns & { id: string },
       incoming: ResumeCandidateValues,
     ) => compareWithCandidate(candidate, await findEducation(db, candidate.id), incoming),
     create: async ({

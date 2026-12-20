@@ -92,8 +92,11 @@ export type CandidateName = Pick<Candidate, 'firstName' | 'lastName'>;
 
 export type ResumeName = CandidateName & { nickname?: string };
 
+export type EmailHolder = { email: string; name: string };
+
 export type CandidateUpdate = { key: string } & (
   | { field: 'name'; from: CandidateName; to: CandidateName }
+  | { field: 'email'; from: string; to: string }
   | { field: 'location'; from: CandidateLocation; to: CandidateLocation }
   | {
       field: 'education';

@@ -23,6 +23,7 @@ const SYSTEM_PROMPT = `You read one resume and fill in a draft profile that an a
   - firstName: the given name. lastName: the family name. Leave out middle names, initials, titles and credentials, such as "Dr.", "PMP" or "PhD".
   - nickname: another first name the resume shows the person goes by, such as "Bob" in "Robert (Bob) Smith".
   - Use an empty string for any part the resume doesn't give.
+- email: the person's own email address, exactly as written, never one belonging to a reference or an employer. Use an empty string if the resume doesn't give one.
 - title: the headline, or the most recent role, as a short job title such as "Senior Backend Engineer". At most ${MAX_TITLE_LENGTH} characters. Use an empty string if the resume has no clear title.
 - summary: two to four sentences, at most 900 characters, on the person's experience and strengths. Never use the person's name or a pronoun: write like "Backend engineer with 8 years of experience building payment systems." Leave out email addresses, phone numbers, links and street addresses.
 - skills: at most ${MAX_RESUME_SKILLS} technologies, tools, languages and methods the resume lists or clearly shows, each a short name such as "TypeScript", "AWS" or "Agile".
@@ -46,6 +47,7 @@ const ExtractedResumeSchema = z.object({
     lastName: z.string(),
     nickname: z.string(),
   }),
+  email: z.string(),
   title: z.string(),
   summary: z.string(),
   skills: z.array(z.string()),

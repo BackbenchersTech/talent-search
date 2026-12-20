@@ -1,5 +1,6 @@
 'use client';
 
+import { WarningNotice } from '@/app/s/[tenant]/_components/WarningNotice';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -14,6 +15,7 @@ import {
   CandidateLocation,
   CandidateName,
   CandidateUpdate,
+  EmailHolder,
 } from '@/lib/data/candidates/candidateTypes';
 import { DEGREE_LABELS, Education } from '@/lib/data/education/educationTypes';
 import { useState } from 'react';
@@ -43,6 +45,14 @@ const describeUpdate = (update: CandidateUpdate) => {
       heading: 'Change name',
       value: formatName(update.to),
       notes: [`Currently ${formatName(update.from)}`],
+    };
+  }
+
+  if (update.field === 'email') {
+    return {
+      heading: 'Change email',
+      value: update.to,
+      notes: [`Currently ${update.from}`],
     };
   }
 
@@ -95,7 +105,7 @@ const UpdateRow = ({ update, isChecked, onCheckedChange }: UpdateRowProps) => {
           onCheckedChange={onCheckedChange}
         />
 
-        <span className='flex min-w-0 flex-col text-sm'>
+        <span className='flex min-w-0 flex-col text-sm break-words'>
           <span className='font-medium text-black'>{heading}</span>
           <span className='text-black'>{value}</span>
           {notes.map((note, index) => (
@@ -111,6 +121,8 @@ const UpdateRow = ({ update, isChecked, onCheckedChange }: UpdateRowProps) => {
 
 interface ResumeUpdatesDialogProps {
   updates: CandidateUpdate[];
+  emailHolder?: EmailHolder;
+  unmatchedName?: string;
   isSaving: boolean;
   onSave: (acceptedUpdates: string[]) => void;
   onClose: () => void;
@@ -118,17 +130,22 @@ interface ResumeUpdatesDialogProps {
 
 export const ResumeUpdatesDialog = ({
   updates,
+  emailHolder,
+  unmatchedName,
   isSaving,
   onSave,
   onClose,
 }: ResumeUpdatesDialogProps) => {
-  // Changing the name or an education entry can lose something real, such as what the SDR
-  // typed or half of a double major, so it has to be ticked on purpose.
+  const hasUpdates = updates.length > 0;
+  // Changing the name, the email or an education entry can lose something real, such as
+  // what the SDR typed or half of a double major, so it has to be ticked on purpose.
   const [skippedKeys, setSkippedKeys] = useState<string[]>(() =>
     updates
       .filter(
         (update) =>
-          update.field === 'name' || (update.field === 'education' && update.id),
+          update.field === 'name' ||
+          update.field === 'email' ||
+          (update.field === 'education' && update.id),
       )
       .map((update) => update.key),
   );
@@ -158,28 +175,54 @@ export const ResumeUpdatesDialog = ({
     >
       <DialogContent className='max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[480px]'>
         <DialogHeader>
-          <DialogTitle>Update the candidate?</DialogTitle>
+          <DialogTitle>
+            {hasUpdates ? 'Update the candidate?' : 'Create the profile?'}
+          </DialogTitle>
           <DialogDescription>
-            These are saved on the candidate, so they affect all of their profiles. The
-            new profile is created whether you update or skip.
+            {hasUpdates
+              ? 'These are saved on the candidate, so they affect all of their profiles. The new profile is created whether you update or skip.'
+              : 'Nothing on the candidate will change.'}
           </DialogDescription>
         </DialogHeader>
 
-        <ul>
-          {updates.map((update) => (
-            <UpdateRow
-              key={update.key}
-              update={update}
-              isChecked={!skippedKeys.includes(update.key)}
-              onCheckedChange={(isChecked) => toggle(update.key, isChecked)}
-            />
-          ))}
-        </ul>
+        {unmatchedName && (
+          <WarningNotice>
+            <span className='font-medium'>Is this the right resume?</span> Neither the
+            name nor the email on it matches {unmatchedName}. A profile is created even if
+            you skip the updates.
+          </WarningNotice>
+        )}
+
+        {hasUpdates && (
+          <ul>
+            {updates.map((update) => (
+              <UpdateRow
+                key={update.key}
+                update={update}
+                isChecked={!skippedKeys.includes(update.key)}
+                onCheckedChange={(isChecked) => toggle(update.key, isChecked)}
+              />
+            ))}
+          </ul>
+        )}
+
+        {emailHolder && (
+          <p className='text-sm break-words text-gray-600'>
+            {emailHolder.email} on the resume belongs to {emailHolder.name}, so the email
+            can&apos;t be changed.
+          </p>
+        )}
 
         <DialogFooter>
-          <Button variant='outline' onClick={() => onSave([])} disabled={isSaving}>
-            Skip updates
-          </Button>
+          {hasUpdates ? (
+            <Button variant='outline' onClick={() => onSave([])} disabled={isSaving}>
+              Skip updates
+            </Button>
+          ) : (
+            <Button onClick={() => onSave([])} disabled={isSaving}>
+              {isSaving ? 'Saving…' : 'Create profile'}
+            </Button>
+          )}
 
           {acceptedKeys.length > 0 && (
             <Button onClick={() => onSave(acceptedKeys)} disabled={isSaving}>

@@ -8,6 +8,7 @@ import {
   validateExperienceDates,
 } from '@/lib/data/experiences/experienceRules';
 import { MAX_BIO_LENGTH, MAX_TITLE_LENGTH } from '@/lib/data/profiles/profileTypes';
+import { z } from 'zod';
 
 export const MAX_RESUME_SKILLS = 30;
 export const MAX_RESUME_EXPERIENCES = 20;
@@ -46,6 +47,7 @@ export interface RawResumeName {
 
 export interface RawResumeProfile {
   name: RawResumeName;
+  email: string;
   title: string;
   summary: string;
   skills: string[];
@@ -56,6 +58,7 @@ export interface RawResumeProfile {
 
 export interface ScrubbedResumeProfile {
   name?: ResumeName;
+  email?: string;
   title: string;
   summary: string;
   skills: string[];
@@ -279,6 +282,12 @@ const scrubName = ({ firstName, lastName, nickname }: RawResumeName) => {
   return { firstName: first, lastName: last, nickname: scrubNamePart(nickname) };
 };
 
+const scrubEmail = (email: string) => {
+  const parsed = z.email().safeParse(email.trim());
+
+  return parsed.success ? parsed.data : undefined;
+};
+
 // Not checked against the person's name, because Austin, Jordan and Charlotte are both.
 const scrubLocation = ({ city, state, country }: RawResumeLocation) => ({
   city: scrubPlace(city),
@@ -299,6 +308,7 @@ export const scrubResumeProfile = (
 
   return {
     name: scrubName(raw.name),
+    email: scrubEmail(raw.email),
     title: scrubTitle(raw.title, identifies),
     summary: scrubSummary(raw.summary, identifies),
     skills: scrubSkills(raw.skills, identifies),

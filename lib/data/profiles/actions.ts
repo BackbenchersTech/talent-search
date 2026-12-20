@@ -1,7 +1,7 @@
 'use server';
 
 import { getAppContext } from '@/lib/auth/getAppContext';
-import { withCandidatesRepo } from '@/lib/repos/candidates';
+import { isEmailTaken, withCandidatesRepo } from '@/lib/repos/candidates';
 import { withEducationRepo } from '@/lib/repos/education';
 import { withExperiencesRepo } from '@/lib/repos/experiences';
 import { withProfilesRepo } from '@/lib/repos/profiles';
@@ -18,7 +18,11 @@ import {
   ProfileStatus,
 } from '@/lib/data/profiles/profileTypes';
 import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
-import { CandidateStatus, CandidateUpdate } from '@/lib/data/candidates/candidateTypes';
+import {
+  CandidateStatus,
+  CandidateUpdate,
+  EmailHolder,
+} from '@/lib/data/candidates/candidateTypes';
 import {
   EducationFieldErrors,
   EducationInput,
@@ -324,6 +328,7 @@ const ResumeDraftSchema = z.object({
       nickname: ResumeNamePartSchema.optional(),
     })
     .optional(),
+  email: z.email().optional(),
   title: z.string().max(MAX_TITLE_LENGTH),
   summary: z.string().max(MAX_BIO_LENGTH),
   skills: z.array(z.string().min(1).max(MAX_SKILL_LENGTH)).max(MAX_RESUME_SKILLS),
@@ -348,6 +353,9 @@ export async function readResume(
 ): Promise<{
   draft?: ScrubbedResumeProfile;
   updates?: CandidateUpdate[];
+  emailHolder?: EmailHolder;
+  /** The candidate's name, set when neither the name nor the email on the resume matches. */
+  unmatchedName?: string;
   error?: string;
 }> {
   const candidateId = decodeCandidateId(candidateUrlId);
@@ -385,12 +393,33 @@ export async function readResume(
       return { error: RESUME_UNREADABLE_ERROR };
     }
 
-    const draft = scrubResumeProfile(extracted, active.candidate);
-    const updates = await withProfilesRepo(orgId, (repo) =>
-      repo.findCandidateUpdates(active.candidate, draft),
+    const { candidate } = active;
+    const draft = scrubResumeProfile(extracted, candidate);
+    const found = await withProfilesRepo(orgId, (repo) =>
+      repo.findCandidateUpdates(candidate, draft),
     );
 
-    return { draft, updates };
+    const { email } = draft;
+    const isSameEmail = email?.toLowerCase() === candidate.email.toLowerCase();
+    const holder =
+      email && !isSameEmail
+        ? await withCandidatesRepo(orgId, (repo) => repo.getByEmail(email))
+        : undefined;
+    const isNewName = found.some((update) => update.field === 'name');
+
+    return {
+      draft,
+      // an address another candidate has can't be saved, so it is reported, not offered
+      updates: holder ? found.filter((update) => update.field !== 'email') : found,
+      emailHolder:
+        email && holder
+          ? { email, name: `${holder.firstName} ${holder.lastName}` }
+          : undefined,
+      unmatchedName:
+        isNewName && !isSameEmail
+          ? `${candidate.firstName} ${candidate.lastName}`
+          : undefined,
+    };
   } catch {
     return { error: RESUME_UNREADABLE_ERROR };
   }
@@ -423,7 +452,7 @@ export async function createProfileFromResume(
       return active;
     }
 
-    const { name, title, summary, skills, experiences, education, location } =
+    const { name, email, title, summary, skills, experiences, education, location } =
       parsed.data;
 
     const profile = await withProfilesRepo(orgId, (repo) =>
@@ -436,12 +465,24 @@ export async function createProfileFromResume(
           ...experience,
           source: 'RESUME',
         })),
-        candidateUpdates: { name, education, location, accepted: accepted.data },
+        candidateUpdates: {
+          name,
+          email,
+          education,
+          location,
+          accepted: accepted.data,
+        },
       }),
     );
 
     createdProfileId = createProfileId(profile.id);
-  } catch {
+  } catch (error) {
+    if (isEmailTaken(error)) {
+      return {
+        error: 'Another candidate now has that email address. Untick it and try again.',
+      };
+    }
+
     return { error: 'Database error: Failed to create profile.' };
   }
 

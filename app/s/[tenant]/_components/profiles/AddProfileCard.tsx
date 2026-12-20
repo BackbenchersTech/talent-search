@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { CandidateUpdate } from '@/lib/data/candidates/candidateTypes';
+import { CandidateUpdate, EmailHolder } from '@/lib/data/candidates/candidateTypes';
 import { createProfileFromResume, readResume } from '@/lib/data/profiles/actions';
 import { ProfileOption } from '@/lib/data/profiles/profileTypes';
 import { MAX_RESUME_BYTES, RESUME_TOO_LARGE_ERROR } from '@/lib/data/profiles/resumeFile';
@@ -23,6 +23,8 @@ interface AddProfileCardProps {
 interface ResumeReview {
   draft: ScrubbedResumeProfile;
   updates: CandidateUpdate[];
+  emailHolder?: EmailHolder;
+  unmatchedName?: string;
 }
 
 export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
@@ -76,8 +78,13 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
         return;
       }
 
-      if (read.updates?.length) {
-        setReview({ draft: read.draft, updates: read.updates });
+      if (read.updates?.length || read.emailHolder) {
+        setReview({
+          draft: read.draft,
+          updates: read.updates ?? [],
+          emailHolder: read.emailHolder,
+          unmatchedName: read.unmatchedName,
+        });
         return;
       }
 
@@ -144,6 +151,8 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
       {review && (
         <ResumeUpdatesDialog
           updates={review.updates}
+          emailHolder={review.emailHolder}
+          unmatchedName={review.unmatchedName}
           isSaving={isPending}
           onSave={(acceptedUpdates) =>
             startTransition(() => createProfile(review.draft, acceptedUpdates))
