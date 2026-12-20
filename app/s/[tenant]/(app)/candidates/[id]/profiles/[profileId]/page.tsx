@@ -7,6 +7,7 @@ import { ProfileStatusButton } from '@/app/s/[tenant]/_components/profiles/Profi
 import { ShareProfileButton } from '@/app/s/[tenant]/_components/profiles/ShareProfileButton';
 import { Button } from '@/components/ui/button';
 import { getAppContext } from '@/lib/auth/getAppContext';
+import { CandidateStatus } from '@/lib/data/candidates/candidateTypes';
 import {
   getFullProfileDetails,
   getProfileSharePageCount,
@@ -86,7 +87,11 @@ const ProfileDetailPage = async (props: {
           }
           endActions={
             <>
-              <ProfileActionsMenu profile={profile} sharePageCount={sharePageCount} />
+              <ProfileActionsMenu
+                profile={profile}
+                sharePageCount={sharePageCount}
+                canDuplicate={candidate?.status === CandidateStatus.ACTIVE}
+              />
               <ProfileStatusButton
                 profile={profile}
                 candidate={headerCandidate}

@@ -11,6 +11,7 @@ import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { getCandidateById, getCandidateSdr } from '@/lib/data/candidates/candidateData';
+import { CandidateStatus } from '@/lib/data/candidates/candidateTypes';
 import {
   getCandidateProfiles,
   getCandidateSharePageCount,
@@ -128,9 +129,15 @@ const CandidateDetailPage = async (props: {
               showStatus
             />
           ))}
-          <AddProfileCard
-            profiles={jobProfiles.map(({ id, title, status }) => ({ id, title, status }))}
-          />
+          {status === CandidateStatus.ACTIVE && (
+            <AddProfileCard
+              profiles={jobProfiles.map(({ id, title, status }) => ({
+                id,
+                title,
+                status,
+              }))}
+            />
+          )}
         </ProfileGrid>
       </section>
     </PageContainer>

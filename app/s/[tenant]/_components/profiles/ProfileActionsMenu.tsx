@@ -32,11 +32,13 @@ type Confirmation = 'unpublish' | 'archive' | 'delete';
 interface ProfileActionsMenuProps {
   profile: Profile;
   sharePageCount: number;
+  canDuplicate: boolean;
 }
 
 export const ProfileActionsMenu = ({
   profile,
   sharePageCount,
+  canDuplicate,
 }: ProfileActionsMenuProps) => {
   const router = useRouter();
   const { tenant } = useParams<{ tenant: string }>();
@@ -119,6 +121,8 @@ export const ProfileActionsMenu = ({
     }
   };
 
+  const hasItemsAboveDelete = canDuplicate || profile.status !== ProfileStatus.ARCHIVED;
+
   const deleteDescription = [
     `This permanently deletes ‘${profile.title}’ and its experiences.`,
     sharePageCount ? sharePageDeleteNotice(sharePageCount) : '',
@@ -143,9 +147,11 @@ export const ProfileActionsMenu = ({
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align='end'>
-          <DropdownMenuItem disabled={isPending} onSelect={handleDuplicate}>
-            Duplicate
-          </DropdownMenuItem>
+          {canDuplicate && (
+            <DropdownMenuItem disabled={isPending} onSelect={handleDuplicate}>
+              Duplicate
+            </DropdownMenuItem>
+          )}
 
           {profile.status === ProfileStatus.PUBLISHED && (
             <DropdownMenuItem disabled={isPending} onSelect={requestUnpublish}>
@@ -159,7 +165,7 @@ export const ProfileActionsMenu = ({
             </DropdownMenuItem>
           )}
 
-          <DropdownMenuSeparator />
+          {hasItemsAboveDelete && <DropdownMenuSeparator />}
 
           <DropdownMenuItem
             variant='destructive'
