@@ -1,9 +1,11 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { CandidateUpdate } from '@/lib/data/candidates/candidateTypes';
 import { createProfileFromResume, readResume } from '@/lib/data/profiles/actions';
 import { ProfileOption } from '@/lib/data/profiles/profileTypes';
 import { MAX_RESUME_BYTES, RESUME_TOO_LARGE_ERROR } from '@/lib/data/profiles/resumeFile';
+import type { ScrubbedResumeProfile } from '@/lib/resumes/scrubResumeProfile';
 import { tenantPath } from '@/lib/tenancy/paths';
 import { cn } from '@/lib/utils/cn';
 import { ArrowUpTrayIcon } from '@heroicons/react/24/outline';
@@ -11,10 +13,16 @@ import { useParams, useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { CreateProfileDialog } from './CreateProfileDialog';
+import { ResumeUpdatesDialog } from './ResumeUpdatesDialog';
 
 interface AddProfileCardProps {
   /** The candidate's existing profiles, offered as a starting point for a new one. */
   profiles: ProfileOption[];
+}
+
+interface ResumeReview {
+  draft: ScrubbedResumeProfile;
+  updates: CandidateUpdate[];
 }
 
 export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
@@ -22,13 +30,29 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
   const { tenant, id } = useParams<{ tenant: string; id: string }>();
   const [isDragging, setIsDragging] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [review, setReview] = useState<ResumeReview | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const createProfile = async (
+    draft: ScrubbedResumeProfile,
+    acceptedUpdates: string[],
+  ) => {
+    const result = await createProfileFromResume(id, draft, acceptedUpdates);
+
+    if (result.error) {
+      toast.error(result.error);
+      return;
+    }
+
+    setReview(null);
+    router.push(tenantPath(tenant, `/candidates/${id}/profiles/${result.profileId}`));
+  };
 
   const handleFiles = (files: FileList | File[]) => {
     const list = Array.from(files);
     if (list.length === 0) return;
 
-    if (isPending) return;
+    if (isPending || review) return;
 
     if (list.length > 1) {
       toast.error('Drop one resume at a time.');
@@ -52,14 +76,12 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
         return;
       }
 
-      const result = await createProfileFromResume(id, read.draft);
-
-      if (result.error) {
-        toast.error(result.error);
+      if (read.updates?.length) {
+        setReview({ draft: read.draft, updates: read.updates });
         return;
       }
 
-      router.push(tenantPath(tenant, `/candidates/${id}/profiles/${result.profileId}`));
+      await createProfile(read.draft, []);
     });
   };
 
@@ -117,6 +139,17 @@ export const AddProfileCard = ({ profiles }: AddProfileCardProps) => {
             </button>
           </CreateProfileDialog>
         </>
+      )}
+
+      {review && (
+        <ResumeUpdatesDialog
+          updates={review.updates}
+          isSaving={isPending}
+          onSave={(acceptedUpdates) =>
+            startTransition(() => createProfile(review.draft, acceptedUpdates))
+          }
+          onClose={() => setReview(null)}
+        />
       )}
     </div>
   );

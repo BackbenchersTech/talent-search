@@ -1,5 +1,5 @@
 import { db } from '@/lib/db/client';
-import { CandidateLocation } from '@/lib/data/candidates/candidateTypes';
+import { CandidateLocation, CandidateUpdate } from '@/lib/data/candidates/candidateTypes';
 import { EducationInput } from '@/lib/data/education/educationRules';
 import { ExperienceInput } from '@/lib/data/experiences/experienceRules';
 import { ExperienceSource } from '@/lib/data/experiences/experienceTypes';
@@ -34,31 +34,117 @@ type GetAllOptions = {
   cursor?: string | null;
 };
 
-type FillIfBlank = {
+type ResumeCandidateValues = {
   education: EducationInput[];
   location: CandidateLocation;
 };
 
 const LOCATION_KEYS = ['city', 'state', 'country'] as const;
 
-// Nothing is filled when a value already there differs from the new one, so parts of two
-// places are never mixed into one.
-const getBlankLocationFields = (
-  current: Record<(typeof LOCATION_KEYS)[number], string | null>,
-  incoming: CandidateLocation,
-) => {
-  const agrees = LOCATION_KEYS.every(
-    (key) => !current[key] || current[key].toLowerCase() === incoming[key]?.toLowerCase(),
-  );
-  const blanks: CandidateLocation = {};
-  if (!agrees) return blanks;
+type LocationColumns = Record<(typeof LOCATION_KEYS)[number], string | null>;
 
-  for (const key of LOCATION_KEYS) {
-    if (!current[key] && incoming[key]) blanks[key] = incoming[key];
-  }
-
-  return blanks;
+type EducationColumns = {
+  id: string;
+  degree: EducationInput['degree'];
+  school: string | null;
+  fieldOfStudy: string | null;
 };
+
+const isSameText = (a?: string | null, b?: string | null) =>
+  a?.toLowerCase() === b?.toLowerCase();
+
+const isDifferentPlace = (current: string | null, incoming?: string) =>
+  Boolean(current && incoming && !isSameText(current, incoming));
+
+// A new country drops the old state and city, and a new state drops the old city, so parts
+// of two places are never mixed into one.
+const mergeLocation = (
+  current: LocationColumns,
+  incoming: CandidateLocation,
+): CandidateLocation => {
+  const isNewCountry = isDifferentPlace(current.country, incoming.country);
+  const isNewState = isNewCountry || isDifferentPlace(current.state, incoming.state);
+  const kept = {
+    city: isNewState ? null : current.city,
+    state: isNewCountry ? null : current.state,
+    country: current.country,
+  };
+
+  return {
+    city: incoming.city ?? kept.city ?? undefined,
+    state: incoming.state ?? kept.state ?? undefined,
+    country: incoming.country ?? kept.country ?? undefined,
+  };
+};
+
+const getLocationUpdates = (
+  current: LocationColumns,
+  incoming: CandidateLocation,
+): CandidateUpdate[] => {
+  const to = mergeLocation(current, incoming);
+  if (LOCATION_KEYS.every((key) => isSameText(current[key], to[key]))) return [];
+
+  const from = {
+    city: current.city ?? undefined,
+    state: current.state ?? undefined,
+    country: current.country ?? undefined,
+  };
+
+  return [{ key: 'location', field: 'location', from, to }];
+};
+
+const isSameSchool = (a: EducationColumns | EducationInput, b: EducationInput) =>
+  a.degree === b.degree && isSameText(a.school, b.school);
+
+const isSameEducation = (a: EducationColumns | EducationInput, b: EducationInput) =>
+  isSameSchool(a, b) && isSameText(a.fieldOfStudy, b.fieldOfStudy);
+
+const getEducationUpdates = (current: EducationColumns[], incoming: EducationInput[]) => {
+  // an entry the resume repeats as it is can't also be the one another entry changes
+  const changeable = current.filter(
+    (row) => !incoming.some((entry) => isSameEducation(row, entry)),
+  );
+  const updates: CandidateUpdate[] = [];
+  const existing = current.map(({ degree, school, fieldOfStudy }) => ({
+    degree,
+    school: school ?? undefined,
+    fieldOfStudy: fieldOfStudy ?? undefined,
+  }));
+
+  incoming.forEach((entry, index) => {
+    const isListed =
+      current.some((row) => isSameEducation(row, entry)) ||
+      incoming.slice(0, index).some((earlier) => isSameEducation(earlier, entry));
+    if (isListed) return;
+
+    const position = changeable.findIndex((row) => isSameSchool(row, entry));
+    const [row] = position === -1 ? [] : changeable.splice(position, 1);
+
+    updates.push({
+      // the row id stops an accepted addition from saving as an overwrite, when a matching
+      // entry was added while the dialog was open
+      key: `education-${index}-${row?.id ?? 'new'}`,
+      field: 'education',
+      id: row?.id,
+      previousFieldOfStudy: row?.fieldOfStudy ?? undefined,
+      existing: row ? undefined : existing,
+      to: entry,
+    });
+  });
+
+  return updates;
+};
+
+// Changes and additions only: apart from a moved location (see `mergeLocation`), what the
+// resume leaves out stays as it is.
+const compareWithCandidate = (
+  candidate: LocationColumns,
+  education: EducationColumns[],
+  incoming: ResumeCandidateValues,
+) => [
+  ...getLocationUpdates(candidate, incoming.location),
+  ...getEducationUpdates(education, incoming.education),
+];
 
 export const createProfilesRepo = (orgId: string) => {
   const baseFilter = eq(Profiles.organizationId, orgId);
@@ -79,11 +165,18 @@ export const createProfilesRepo = (orgId: string) => {
     }
   };
 
-  // Adds what the candidate has none of and never replaces a value.
-  const fillCandidateBlanks = async (
+  const findEducation = (client: Pick<typeof db, 'select'>, candidateId: string) =>
+    client
+      .select()
+      .from(Education)
+      .where(eq(Education.candidateId, candidateId))
+      .orderBy(asc(Education.orderIndex));
+
+  // Writes only the additions and changes that the SDR accepted.
+  const applyCandidateUpdates = async (
     tx: Pick<typeof db, 'select' | 'insert' | 'update'>,
     candidateId: string,
-    { education, location }: FillIfBlank,
+    { accepted, ...incoming }: ResumeCandidateValues & { accepted: string[] },
   ) => {
     const candidateFilter = and(
       eq(Candidates.organizationId, orgId),
@@ -98,28 +191,30 @@ export const createProfilesRepo = (orgId: string) => {
       .for('no key update');
     if (!candidate) return;
 
-    const blankLocation = getBlankLocationFields(candidate, location);
-    if (Object.keys(blankLocation).length) {
-      await tx
-        .update(Candidates)
-        .set({ ...blankLocation, updatedAt: new Date() })
-        .where(candidateFilter);
+    const education = await findEducation(tx, candidateId);
+    let orderIndex = Math.max(-1, ...education.map((row) => row.orderIndex)) + 1;
+
+    for (const update of compareWithCandidate(candidate, education, incoming)) {
+      if (!accepted.includes(update.key)) continue;
+
+      if (update.field === 'location') {
+        const { city = null, state = null, country = null } = update.to;
+        await tx
+          .update(Candidates)
+          .set({ city, state, country, updatedAt: new Date() })
+          .where(candidateFilter);
+      } else if (update.id) {
+        await tx
+          .update(Education)
+          .set(update.to)
+          .where(
+            and(eq(Education.candidateId, candidateId), eq(Education.id, update.id)),
+          );
+      } else {
+        await tx.insert(Education).values({ ...update.to, candidateId, orderIndex });
+        orderIndex += 1;
+      }
     }
-
-    if (!education.length) return;
-
-    const existing = await tx
-      .select({ id: Education.id })
-      .from(Education)
-      .where(eq(Education.candidateId, candidateId))
-      .limit(1);
-    if (existing.length) return;
-
-    await tx
-      .insert(Education)
-      .values(
-        education.map((entry, orderIndex) => ({ ...entry, candidateId, orderIndex })),
-      );
   };
 
   const withCandidateColumns = {
@@ -309,6 +404,10 @@ export const createProfilesRepo = (orgId: string) => {
           status ? eq(Profiles.status, status) : undefined,
         ),
       }),
+    findCandidateUpdates: async (
+      candidate: LocationColumns & { id: string },
+      incoming: ResumeCandidateValues,
+    ) => compareWithCandidate(candidate, await findEducation(db, candidate.id), incoming),
     create: async ({
       candidateId,
       title,
@@ -317,7 +416,7 @@ export const createProfilesRepo = (orgId: string) => {
       bio,
       skills,
       experiences,
-      fillIfBlank,
+      candidateUpdates,
     }: {
       candidateId: string;
       title: string;
@@ -326,7 +425,7 @@ export const createProfilesRepo = (orgId: string) => {
       bio?: string;
       skills?: string[];
       experiences?: (ExperienceInput & { source: ExperienceSource })[];
-      fillIfBlank?: FillIfBlank;
+      candidateUpdates?: ResumeCandidateValues & { accepted: string[] };
     }) =>
       await db.transaction(async (tx) => {
         const [profile] = await tx
@@ -350,8 +449,8 @@ export const createProfilesRepo = (orgId: string) => {
             );
         }
 
-        if (fillIfBlank) {
-          await fillCandidateBlanks(tx, candidateId, fillIfBlank);
+        if (candidateUpdates?.accepted.length) {
+          await applyCandidateUpdates(tx, candidateId, candidateUpdates);
         }
 
         return profile;

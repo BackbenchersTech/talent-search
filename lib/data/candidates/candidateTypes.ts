@@ -1,3 +1,4 @@
+import type { EducationInput } from '@/lib/data/education/educationRules';
 import type { Profile } from '@/lib/data/profiles/profileTypes';
 import { SORT_ORDER, type SortOrder } from '@/lib/constants/sort';
 
@@ -86,6 +87,23 @@ export type CandidateLocationAndAvailability = Pick<
 >;
 
 export type CandidateLocation = Pick<Candidate, 'city' | 'state' | 'country'>;
+
+export type CandidateUpdate = { key: string } & (
+  | { field: 'location'; from: CandidateLocation; to: CandidateLocation }
+  | {
+      field: 'education';
+      /** Set when an existing entry would change, and left out for a new one. */
+      id?: string;
+      previousFieldOfStudy?: string;
+      /** The candidate's entries, sent with a new one so a duplicate can be spotted. */
+      existing?: {
+        degree: EducationInput['degree'];
+        school?: string;
+        fieldOfStudy?: string;
+      }[];
+      to: EducationInput;
+    }
+);
 
 export type ExploreCandidate = Pick<Candidate, 'id'> & CandidateLocationAndAvailability;
 

@@ -18,7 +18,7 @@ import {
   ProfileStatus,
 } from '@/lib/data/profiles/profileTypes';
 import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
-import { CandidateStatus } from '@/lib/data/candidates/candidateTypes';
+import { CandidateStatus, CandidateUpdate } from '@/lib/data/candidates/candidateTypes';
 import {
   EducationFieldErrors,
   EducationInput,
@@ -308,7 +308,9 @@ const PLACEHOLDER_PROFILE_TITLE = 'Untitled profile';
 const RESUME_UNREADABLE_ERROR =
   'The resume could not be read. Try again, or create the profile manually.';
 
-const ResumePlaceSchema = z.string().max(MAX_PLACE_LENGTH).optional();
+const ResumePlaceSchema = z.string().min(1).max(MAX_PLACE_LENGTH).optional();
+
+const AcceptedUpdatesSchema = z.array(z.string());
 
 // The draft goes to the browser and comes back, so it is checked again before it is written.
 const ResumeDraftSchema = z.object({
@@ -333,7 +335,11 @@ const ResumeDraftSchema = z.object({
 export async function readResume(
   candidateUrlId: string,
   formData: FormData,
-): Promise<{ draft?: ScrubbedResumeProfile; error?: string }> {
+): Promise<{
+  draft?: ScrubbedResumeProfile;
+  updates?: CandidateUpdate[];
+  error?: string;
+}> {
   const candidateId = decodeCandidateId(candidateUrlId);
   if (!candidateId) {
     return { error: 'Candidate not found.' };
@@ -369,7 +375,12 @@ export async function readResume(
       return { error: RESUME_UNREADABLE_ERROR };
     }
 
-    return { draft: scrubResumeProfile(extracted, active.candidate) };
+    const draft = scrubResumeProfile(extracted, active.candidate);
+    const updates = await withProfilesRepo(orgId, (repo) =>
+      repo.findCandidateUpdates(active.candidate, draft),
+    );
+
+    return { draft, updates };
   } catch {
     return { error: RESUME_UNREADABLE_ERROR };
   }
@@ -378,6 +389,7 @@ export async function readResume(
 export async function createProfileFromResume(
   candidateUrlId: string,
   draft: ScrubbedResumeProfile,
+  acceptedUpdates: string[],
 ): Promise<{ profileId?: string; error?: string }> {
   const candidateId = decodeCandidateId(candidateUrlId);
   if (!candidateId) {
@@ -385,8 +397,9 @@ export async function createProfileFromResume(
   }
 
   const parsed = ResumeDraftSchema.safeParse(draft);
-  if (!parsed.success) {
-    console.error('Resume draft failed validation:', parsed.error);
+  const accepted = AcceptedUpdatesSchema.safeParse(acceptedUpdates);
+  if (!parsed.success || !accepted.success) {
+    console.error('Resume draft failed validation:', parsed.error ?? accepted.error);
     return { error: RESUME_UNREADABLE_ERROR };
   }
 
@@ -412,7 +425,7 @@ export async function createProfileFromResume(
           ...experience,
           source: 'RESUME',
         })),
-        fillIfBlank: { education, location },
+        candidateUpdates: { education, location, accepted: accepted.data },
       }),
     );
 
