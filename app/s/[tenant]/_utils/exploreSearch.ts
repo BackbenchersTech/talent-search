@@ -31,13 +31,24 @@ type ExploreQuery = {
 const splitWords = (text: string) =>
   text.toLowerCase().match(/\.?[\p{L}\p{N}]+(?:\.[\p{L}\p{N}]+)*(?:\+\+|#)?/gu) ?? [];
 
+const dropJsSuffix = (word: string) => word.replace(/(?<=.)\.js$/, '');
+
+// Indexing only, so "react" finds "React.js" and ".net" finds "ASP.NET" without a
+// search for "asp.net" also bringing up everything .NET
+const addShortForms = (word: string) => {
+  if (word.endsWith('.js')) return [word, dropJsSuffix(word)];
+  if (/.\.net$/.test(word)) return [word, '.net'];
+
+  return [word];
+};
+
 const toSingular = (word: string) =>
   word.length > 3 && word.endsWith('s') && !word.endsWith('ss')
     ? word.slice(0, -1)
     : word;
 
 const parseExploreQuery = (text: string): ExploreQuery => {
-  const words = splitWords(getSearchTerms(text).join(' '));
+  const words = splitWords(getSearchTerms(text).join(' ')).map(dropJsSuffix);
   const partialWord = /[\s,]$/.test(text) ? undefined : words.at(-1);
 
   return {
@@ -53,7 +64,8 @@ const parseExploreQuery = (text: string): ExploreQuery => {
 export const createExploreSearch = (profiles: ExploreProfile[]) => {
   const index = new MiniSearch({
     fields: [...TEXT_FIELDS, 'refCode'],
-    tokenize: splitWords,
+    tokenize: (text) => splitWords(text).flatMap(addShortForms),
+    searchOptions: { tokenize: splitWords },
     processTerm: toSingular,
   });
   index.addAll(
