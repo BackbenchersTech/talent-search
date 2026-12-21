@@ -5,7 +5,9 @@ import { ExploreEmptyState } from '@/app/s/[tenant]/_components/profiles/Explore
 import { ExploreSearch } from '@/app/s/[tenant]/_components/profiles/ExploreSearch';
 import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
 import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
+import { ContactUsDialog } from '@/app/s/[tenant]/_components/requests/ContactUsDialog';
 import { createExploreSearch } from '@/app/s/[tenant]/_utils/exploreSearch';
+import { Button } from '@/components/ui/button';
 import { ExploreProfile } from '@/lib/data/profiles/profileTypes';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
@@ -76,8 +78,12 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
         {results.length === 0 && (
           <ExploreEmptyState
             title='No candidates found'
-            description='Try a different search or check back later.'
-          />
+            description="Don't see what you need? Contact us to find the perfect match."
+          >
+            <ContactUsDialog>
+              <Button>Contact us</Button>
+            </ContactUsDialog>
+          </ExploreEmptyState>
         )}
 
         {totalPages > 1 && (
