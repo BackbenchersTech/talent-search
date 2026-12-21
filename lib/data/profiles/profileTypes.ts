@@ -46,3 +46,5 @@ export type ProfileCardData = Pick<
 > & {
   candidate: Pick<ExploreCandidate, 'city' | 'state' | 'country' | 'availableFrom'>;
 };
+
+export type ExploreProfile = ProfileCardData & Pick<Profile, 'refCode'>;

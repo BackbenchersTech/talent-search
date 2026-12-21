@@ -5,7 +5,7 @@ import { encodeUUID } from '@/lib/utils/base62';
 import { createUrlIdDecoder } from '@/lib/utils/createUrlIdDecoder';
 import { normalize } from '@/lib/utils/normalize';
 import { InferSelectModel } from 'drizzle-orm';
-import { ProfileCardData, REF_CODE_LENGTH } from './profileTypes';
+import { ExploreProfile, ProfileCardData, REF_CODE_LENGTH } from './profileTypes';
 
 export const PROFILE_ID_PREFIX = 'prof_';
 export const createProfileId = (id: string) => `${PROFILE_ID_PREFIX}${encodeUUID(id)}`;
@@ -46,10 +46,11 @@ export function mapProfileRowToProfileCard(
       keyof ProfileCardData['candidate']
     >;
   },
-): Omit<ProfileCardData, 'yearsOfExperience'> {
+): Omit<ExploreProfile, 'yearsOfExperience'> {
   // Explore sends this to the browser, so fields are listed rather than spread
   return {
     id: createProfileId(row.id),
+    refCode: createRefCode(row.id),
     ...normalize({
       title: row.title,
       skills: row.skills,

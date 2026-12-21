@@ -1,0 +1,111 @@
+import { getSearchTerms, isRefCode } from '@/lib/data/candidates/candidateSearch';
+import { ExploreProfile } from '@/lib/data/profiles/profileTypes';
+import MiniSearch from 'minisearch';
+
+const TEXT_FIELDS = ['title', 'skills', 'location'];
+
+const FILLER_WORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'experience',
+  'for',
+  'in',
+  'of',
+  'or',
+  'the',
+  'with',
+]);
+
+const MIN_TYPO_LENGTH = 5;
+
+const TYPO_TOLERANCE = 0.2;
+
+type ExploreQuery = {
+  words: string[];
+  // the last word, while it may still be being typed
+  partialWord?: string;
+};
+
+// not split on every symbol, so C++, C#, .NET and Node.js stay whole
+const splitWords = (text: string) =>
+  text.toLowerCase().match(/\.?[\p{L}\p{N}]+(?:\.[\p{L}\p{N}]+)*(?:\+\+|#)?/gu) ?? [];
+
+const toSingular = (word: string) =>
+  word.length > 3 && word.endsWith('s') && !word.endsWith('ss')
+    ? word.slice(0, -1)
+    : word;
+
+const parseExploreQuery = (text: string): ExploreQuery => {
+  const words = splitWords(getSearchTerms(text).join(' '));
+  const partialWord = /[\s,]$/.test(text) ? undefined : words.at(-1);
+
+  return {
+    words: [...new Set(words)].filter(
+      (word) => word === partialWord || !FILLER_WORDS.has(word),
+    ),
+    partialWord,
+  };
+};
+
+// Expects the profiles newest first. Returns a function from the typed text to the
+// matching profiles: most words matched, then most of them in the title, then newest.
+export const createExploreSearch = (profiles: ExploreProfile[]) => {
+  const index = new MiniSearch({
+    fields: [...TEXT_FIELDS, 'refCode'],
+    tokenize: splitWords,
+    processTerm: toSingular,
+  });
+  index.addAll(
+    profiles.map(({ id, title, skills, refCode, candidate }) => ({
+      id,
+      title,
+      refCode,
+      skills: skills.join(', '),
+      location: [candidate.city, candidate.state, candidate.country].join(' '),
+    })),
+  );
+
+  const findWord = (word: string, prefix: boolean) => {
+    const isCode = isRefCode(word);
+    const fields = isCode ? [...TEXT_FIELDS, 'refCode'] : TEXT_FIELDS;
+    const results = index.search(word, { fields, prefix });
+
+    // Typos are only guessed for longer words that nothing has as spelled, so "scala"
+    // doesn't also bring up "scale".
+    if (results.length || isCode || word.length < MIN_TYPO_LENGTH) return results;
+
+    return index.search(word, { fields, fuzzy: TYPO_TOLERANCE });
+  };
+
+  const rank = ({ words, partialWord }: ExploreQuery) => {
+    const hits = new Map<string, { words: number; titleWords: number }>();
+
+    words.forEach((word) => {
+      findWord(word, word === partialWord).forEach(({ id, match }) => {
+        const hit = hits.get(id) ?? { words: 0, titleWords: 0 };
+        const inTitle = Object.values(match).some((fields) => fields.includes('title'));
+
+        hits.set(id, {
+          words: hit.words + 1,
+          titleWords: hit.titleWords + (inTitle ? 1 : 0),
+        });
+      });
+    });
+
+    return profiles
+      .flatMap((profile) => {
+        const hit = hits.get(profile.id);
+
+        return hit ? [{ profile, ...hit }] : [];
+      })
+      .toSorted((a, b) => b.words - a.words || b.titleWords - a.titleWords)
+      .map(({ profile }) => profile);
+  };
+
+  return (text: string) => {
+    const query = parseExploreQuery(text);
+
+    return query.words.length ? rank(query) : profiles;
+  };
+};

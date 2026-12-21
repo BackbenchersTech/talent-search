@@ -4,14 +4,15 @@ import { Pagination } from '@/app/s/[tenant]/_components/Pagination';
 import { ExploreSearch } from '@/app/s/[tenant]/_components/profiles/ExploreSearch';
 import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
 import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
-import { ProfileCardData } from '@/lib/data/profiles/profileTypes';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { createExploreSearch } from '@/app/s/[tenant]/_utils/exploreSearch';
+import { ExploreProfile } from '@/lib/data/profiles/profileTypes';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 const MIN_PAGE_SIZE = 15;
 const MIN_ROWS = 4;
 
 interface ExploreProfilesProps {
-  profiles: ProfileCardData[];
+  profiles: ExploreProfile[];
   isProfileOpen: boolean;
 }
 
@@ -21,6 +22,9 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
   const [columns, setColumns] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const [searchText, setSearchText] = useState('');
+  const search = useMemo(() => createExploreSearch(profiles), [profiles]);
+  const results = useMemo(() => search(searchText), [search, searchText]);
 
   // Not measured while a profile is open: the list narrows then, and the clicked card
   // could move to another page. A layout effect, so it stops before that is observed.
@@ -37,7 +41,7 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
   }, [isProfileOpen]);
 
   const pageSize = columns * Math.max(MIN_ROWS, Math.ceil(MIN_PAGE_SIZE / columns));
-  const totalPages = Math.max(1, Math.ceil(profiles.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
   // opening a profile reloads the list, which can come back shorter
   const page = Math.min(Math.floor(firstIndex / pageSize) + 1, totalPages);
 
@@ -46,15 +50,20 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
     listRef.current?.scrollIntoView();
   };
 
+  const changeSearch = (text: string) => {
+    setSearchText(text);
+    setFirstIndex(0);
+  };
+
   return (
     <>
       <div className='mt-5 w-full max-w-[500px]'>
-        <ExploreSearch />
+        <ExploreSearch value={searchText} onSearch={changeSearch} />
       </div>
 
       <div ref={listRef} className='mt-6 w-full scroll-mt-6'>
         <ProfileGrid ref={gridRef}>
-          {profiles.slice((page - 1) * pageSize, page * pageSize).map((p) => (
+          {results.slice((page - 1) * pageSize, page * pageSize).map((p) => (
             <ProfileCard
               key={p.id}
               profileWithCandidate={p}
@@ -68,7 +77,7 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
             <Pagination
               page={page}
               pageSize={pageSize}
-              total={profiles.length}
+              total={results.length}
               totalPages={totalPages}
               onPageChange={changePage}
             />
