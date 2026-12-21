@@ -16,7 +16,6 @@ export const createProfileId = (id: string) => `${PROFILE_ID_PREFIX}${encodeUUID
 export const decodeProfileId = createUrlIdDecoder(PROFILE_ID_PREFIX);
 export const createRefCode = (id: string) => id.slice(-REF_CODE_LENGTH).toUpperCase();
 
-// --- Main mapper ---
 export function mapProfileRowToProfileCard(
   row: Pick<
     InferSelectModel<typeof Profiles>,
