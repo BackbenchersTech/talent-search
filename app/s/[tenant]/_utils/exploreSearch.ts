@@ -2,7 +2,11 @@ import { getSearchTerms, isRefCode } from '@/lib/data/candidates/candidateSearch
 import { ExploreProfile } from '@/lib/data/profiles/profileTypes';
 import MiniSearch from 'minisearch';
 
-const TEXT_FIELDS = ['title', 'skills', 'location'];
+const JOB_TITLES_FIELD = 'jobTitles';
+
+const TEXT_FIELDS = ['title', 'skills', 'location', JOB_TITLES_FIELD];
+
+const NO_HITS = { words: 0, titleWords: 0, cardWords: 0 };
 
 const FILLER_WORDS = new Set([
   'a',
@@ -72,6 +76,7 @@ const parseExploreQuery = (text: string): ExploreQuery => {
 // Expects the profiles newest first. Returns a function from the typed text to the
 // matching profiles: most words matched, then most of them in the title, then newest.
 // Enough years for what was asked counts as one more word, behind a real one on a tie.
+// A word on the card outranks one found only in a past job's title.
 export const createExploreSearch = (profiles: ExploreProfile[]) => {
   const index = new MiniSearch({
     fields: [...TEXT_FIELDS, 'refCode'],
@@ -80,12 +85,13 @@ export const createExploreSearch = (profiles: ExploreProfile[]) => {
     processTerm: toSingular,
   });
   index.addAll(
-    profiles.map(({ id, title, skills, refCode, candidate }) => ({
+    profiles.map(({ id, title, jobTitles, skills, refCode, candidate }) => ({
       id,
       title,
       refCode,
       skills: skills.join(', '),
       location: [candidate.city, candidate.state, candidate.country].join(' '),
+      [JOB_TITLES_FIELD]: jobTitles.join('\n'),
     })),
   );
 
@@ -102,30 +108,36 @@ export const createExploreSearch = (profiles: ExploreProfile[]) => {
   };
 
   const rank = ({ words, partialWord, minYears }: ExploreQuery) => {
-    const hits = new Map<string, { words: number; titleWords: number }>();
+    const hits = new Map<string, typeof NO_HITS>();
 
     words.forEach((word) => {
       findWord(word, word === partialWord).forEach(({ id, match }) => {
-        const hit = hits.get(id) ?? { words: 0, titleWords: 0 };
-        const inTitle = Object.values(match).some((fields) => fields.includes('title'));
+        const hit = hits.get(id) ?? NO_HITS;
+        const foundIn = Object.values(match).flat();
+        const onCard = foundIn.some((field) => field !== JOB_TITLES_FIELD);
 
         hits.set(id, {
           words: hit.words + 1,
-          titleWords: hit.titleWords + (inTitle ? 1 : 0),
+          titleWords: hit.titleWords + (foundIn.includes('title') ? 1 : 0),
+          cardWords: hit.cardWords + (onCard ? 1 : 0),
         });
       });
     });
 
     return profiles
       .flatMap((profile) => {
-        const hit = hits.get(profile.id) ?? { words: 0, titleWords: 0 };
+        const hit = hits.get(profile.id) ?? NO_HITS;
         const hasYears = minYears !== undefined && profile.yearsOfExperience >= minYears;
         const terms = hit.words + (hasYears ? 1 : 0);
 
         return terms ? [{ profile, terms, ...hit }] : [];
       })
       .toSorted(
-        (a, b) => b.terms - a.terms || b.words - a.words || b.titleWords - a.titleWords,
+        (a, b) =>
+          b.terms - a.terms ||
+          b.words - a.words ||
+          b.titleWords - a.titleWords ||
+          b.cardWords - a.cardWords,
       )
       .map(({ profile }) => profile);
   };

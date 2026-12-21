@@ -20,10 +20,10 @@ import { ProfileStatus } from './profileTypes';
 const mapWithYearsOfExperience = async <Row extends { id: string }, Mapped>(
   orgId: string,
   rows: Row[],
-  mapRow: (row: Row) => Mapped,
+  mapRow: (row: Row, experiences: { title: string }[]) => Mapped,
 ) => {
   const experiences = await withProfilesRepo(orgId, (repo) =>
-    repo.getExperienceDates(rows.map((row) => row.id)),
+    repo.getExperienceTitlesAndDates(rows.map((row) => row.id)),
   );
 
   const experiencesByProfileId = Map.groupBy(
@@ -31,16 +31,23 @@ const mapWithYearsOfExperience = async <Row extends { id: string }, Mapped>(
     (experience) => experience.profileId,
   );
 
-  return rows.map((row) => ({
-    ...mapRow(row),
-    yearsOfExperience: getYearsOfExperience(experiencesByProfileId.get(row.id) ?? []),
-  }));
+  return rows.map((row) => {
+    const profileExperiences = experiencesByProfileId.get(row.id) ?? [];
+
+    return {
+      ...mapRow(row, profileExperiences),
+      yearsOfExperience: getYearsOfExperience(profileExperiences),
+    };
+  });
 };
 
 export async function getPublishedProfileCards(orgId: string) {
   const rows = await withProfilesRepo(orgId, (repo) => repo.getPublishedCards());
 
-  return mapWithYearsOfExperience(orgId, rows, mapProfileRowToProfileCard);
+  return mapWithYearsOfExperience(orgId, rows, (row, experiences) => ({
+    ...mapProfileRowToProfileCard(row),
+    jobTitles: experiences.map(({ title }) => title),
+  }));
 }
 
 export async function getPublishedProfilesByIds(orgId: string, profileIds: string[]) {

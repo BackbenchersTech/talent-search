@@ -47,4 +47,6 @@ export type ProfileCardData = Pick<
   candidate: Pick<ExploreCandidate, 'city' | 'state' | 'country' | 'availableFrom'>;
 };
 
-export type ExploreProfile = ProfileCardData & Pick<Profile, 'refCode'>;
+// jobTitles are searched but not shown on the card
+export type ExploreProfile = ProfileCardData &
+  Pick<Profile, 'refCode'> & { jobTitles: string[] };

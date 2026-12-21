@@ -46,7 +46,7 @@ export function mapProfileRowToProfileCard(
       keyof ProfileCardData['candidate']
     >;
   },
-): Omit<ExploreProfile, 'yearsOfExperience'> {
+): Omit<ExploreProfile, 'yearsOfExperience' | 'jobTitles'> {
   // Explore sends this to the browser, so fields are listed rather than spread
   return {
     id: createProfileId(row.id),

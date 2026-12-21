@@ -282,11 +282,12 @@ export const createProfilesRepo = (orgId: string) => {
             .where(and(baseFilter, inArray(Profiles.candidateId, candidateIds)))
             .orderBy(asc(Profiles.createdAt))
         : [],
-    getExperienceDates: async (profileIds: string[]) =>
+    getExperienceTitlesAndDates: async (profileIds: string[]) =>
       profileIds.length
         ? await db
             .select({
               profileId: Experiences.profileId,
+              title: Experiences.title,
               startDate: Experiences.startDate,
               endDate: Experiences.endDate,
             })
