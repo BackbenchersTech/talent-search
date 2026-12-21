@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { reorderProfileEducation } from '@/lib/data/profiles/actions';
-import { DEGREE_LABELS, Education } from '@/lib/data/education/educationTypes';
+import { DEGREE_LABELS, EducationDetailData } from '@/lib/data/education/educationTypes';
 import {
   DndContext,
   DragEndEvent,
@@ -33,11 +33,11 @@ import { Bars2Icon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/o
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
-const educationCredential = (education: Education) =>
+const educationCredential = (education: EducationDetailData) =>
   [DEGREE_LABELS[education.degree], education.fieldOfStudy].filter(Boolean).join(' · ');
 
 // Flat single-line label for screen reader announcements.
-const educationLabel = (education: Education) =>
+const educationLabel = (education: EducationDetailData) =>
   [education.school, educationCredential(education)].filter(Boolean).join(', ');
 
 const MOVE_UP_LABEL = 'Move up';
@@ -52,7 +52,7 @@ const restrictToVerticalAxis: Modifier = ({ transform }) => ({
 });
 
 interface SortableEducationRowProps {
-  education: Education;
+  education: EducationDetailData;
   position: number;
   total: number;
   onMove: (educationId: string, direction: -1 | 1) => void;
@@ -134,7 +134,7 @@ const SortableEducationRow = ({
 
 interface ReorderEducationDialogProps {
   profileId: string;
-  education: Education[];
+  education: EducationDetailData[];
   onClose: () => void;
 }
 

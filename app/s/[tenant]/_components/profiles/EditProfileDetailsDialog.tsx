@@ -39,6 +39,11 @@ const RATE_RANGE_ERROR =
 export type EditableProfileCandidate = CandidateLocationAndAvailability &
   Partial<Pick<Candidate, 'firstName'>>;
 
+export type EditableProfile = Pick<
+  Profile,
+  'id' | 'title' | 'billRateMin' | 'billRateMax'
+>;
+
 export type ProfileDetailsFocus = 'title' | 'billRate' | 'availableFrom';
 
 type DetailsDraft = {
@@ -47,7 +52,7 @@ type DetailsDraft = {
   billRateMax: string;
 };
 
-const toDraft = (profile: Profile): DetailsDraft => ({
+const toDraft = (profile: EditableProfile): DetailsDraft => ({
   title: profile.title,
   billRateMin: profile.billRateMin?.toString() ?? '',
   billRateMax: profile.billRateMax?.toString() ?? '',
@@ -68,7 +73,7 @@ const EditProfileDetailsForm = ({
   focus,
   onSuccess,
 }: {
-  profile: Profile;
+  profile: EditableProfile;
   candidate: EditableProfileCandidate;
   focus: ProfileDetailsFocus;
   onSuccess: () => void;
@@ -213,7 +218,7 @@ const EditProfileDetailsForm = ({
 };
 
 interface EditProfileDetailsDialogProps {
-  profile: Profile;
+  profile: EditableProfile;
   candidate: EditableProfileCandidate;
   focus?: ProfileDetailsFocus;
   open: boolean;
@@ -256,7 +261,7 @@ export const EditProfileDetailsButton = ({
   candidate,
   trigger = 'pencil',
 }: {
-  profile: Profile;
+  profile: EditableProfile;
   candidate: EditableProfileCandidate;
   trigger?: 'pencil' | 'addAvailability';
 }) => {

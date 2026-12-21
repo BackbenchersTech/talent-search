@@ -25,7 +25,7 @@ import {
 import {
   LOCATION_TYPE_LABELS,
   LocationType,
-  Experience,
+  ExperienceDetailData,
 } from '@/lib/data/experiences/experienceTypes';
 import {
   ExperienceDraft,
@@ -104,7 +104,7 @@ const emptyDraft: ExperienceDraft = {
 
 interface ExperienceDialogProps {
   profileId: string;
-  experience?: Experience;
+  experience?: ExperienceDetailData;
   onClose: () => void;
 }
 

@@ -1,5 +1,5 @@
 import { ExperienceInput } from '@/lib/data/experiences/experienceRules';
-import { Experience } from '@/lib/data/experiences/experienceTypes';
+import { ExperienceDetailData } from '@/lib/data/experiences/experienceTypes';
 
 // Month/year are picked separately; the ISO date is computed on save as the
 // first day of the chosen month.
@@ -15,7 +15,7 @@ export const splitDate = (value?: string) => ({
   year: value?.slice(0, 4) ?? '',
 });
 
-export const createEditDraft = (experience: Experience): ExperienceDraft => {
+export const createEditDraft = (experience: ExperienceDetailData): ExperienceDraft => {
   const start = splitDate(experience.startDate);
   const end = splitDate(experience.endDate);
 
@@ -44,7 +44,7 @@ export const formatYearMonth = (value?: string) => {
   return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 };
 
-export const formatDateRange = (experience: Experience) => {
+export const formatDateRange = (experience: ExperienceDetailData) => {
   const start = formatYearMonth(experience.startDate);
   const end = experience.isCurrent
     ? 'Present'
@@ -56,7 +56,7 @@ export const formatDateRange = (experience: Experience) => {
 };
 
 // Dates are stored as first-of-month, so tenure is measured at month granularity.
-export const formatTenure = (experience: Experience) => {
+export const formatTenure = (experience: ExperienceDetailData) => {
   const start = new Date(`${experience.startDate}T00:00:00`);
   if (Number.isNaN(start.getTime())) {
     return null;

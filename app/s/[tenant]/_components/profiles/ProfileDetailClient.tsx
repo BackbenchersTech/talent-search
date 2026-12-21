@@ -5,9 +5,9 @@ import { RequestInterviewDialog } from '@/app/s/[tenant]/_components/requests/Re
 import { ShortlistToggleButton } from '@/app/s/[tenant]/_components/shortlist/ShortlistToggleButton';
 import { Button } from '@/components/ui/button';
 import { CandidateLocationAndAvailability } from '@/lib/data/candidates/candidateTypes';
-import { Education } from '@/lib/data/education/educationTypes';
-import { Experience } from '@/lib/data/experiences/experienceTypes';
-import { Profile } from '@/lib/data/profiles/profileTypes';
+import { EducationDetailData } from '@/lib/data/education/educationTypes';
+import { ExperienceDetailData } from '@/lib/data/experiences/experienceTypes';
+import { ProfileDetailData } from '@/lib/data/profiles/profileTypes';
 import { ChevronDoubleRightIcon } from '@heroicons/react/24/outline';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ReactNode } from 'react';
@@ -31,12 +31,12 @@ export const ProfileDetailClient = ({
   education,
   experiences,
 }: {
-  profile?: Profile;
+  profile?: ProfileDetailData;
   candidate?: CandidateLocationAndAvailability;
   // Only passed on a share page that shows names
   candidateName?: string;
-  education: Education[];
-  experiences: Experience[];
+  education: EducationDetailData[];
+  experiences: ExperienceDetailData[];
 }) => {
   const router = useRouter();
   const pathname = usePathname();

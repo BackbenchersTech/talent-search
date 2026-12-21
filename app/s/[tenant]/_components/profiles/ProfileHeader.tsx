@@ -1,6 +1,6 @@
 import { LocationAndAvailabilityLine } from '@/app/s/[tenant]/_components/candidates/LocationAndAvailabilityLine';
 import { formatBillRate } from '@/app/s/[tenant]/_utils/billRate';
-import { Profile } from '@/lib/data/profiles/profileTypes';
+import { Profile, ProfileDetailData } from '@/lib/data/profiles/profileTypes';
 import { ReactNode } from 'react';
 import {
   EditableProfileCandidate,
@@ -9,7 +9,7 @@ import {
 import { ProfileStatusBadge } from './ProfileStatusBadge';
 
 interface ProfileHeaderProps {
-  profile: Profile;
+  profile: ProfileDetailData & Partial<Pick<Profile, 'status'>>;
   candidate?: EditableProfileCandidate;
   editable?: boolean;
   hideStatus?: boolean;
@@ -43,7 +43,7 @@ export const ProfileHeader = ({
                 {candidateName || title}
               </h1>
 
-              {!hideStatus && <ProfileStatusBadge status={status} />}
+              {!hideStatus && status && <ProfileStatusBadge status={status} />}
 
               {editable && candidate && (
                 <EditProfileDetailsButton profile={profile} candidate={candidate} />

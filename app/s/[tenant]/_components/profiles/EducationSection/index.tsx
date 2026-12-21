@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { removeProfileEducation } from '@/lib/data/profiles/actions';
-import { DEGREE_LABELS, Education } from '@/lib/data/education/educationTypes';
+import { DEGREE_LABELS, EducationDetailData } from '@/lib/data/education/educationTypes';
 import {
   ChevronUpDownIcon,
   PencilIcon,
@@ -24,7 +24,7 @@ import { ReorderEducationDialog } from './ReorderEducationDialog';
 
 interface EducationSectionProps {
   profileId: string;
-  education: Education[];
+  education: EducationDetailData[];
   editable?: boolean;
 }
 
@@ -35,7 +35,7 @@ const REORDER_EDUCATION_LABEL = 'Reorder education';
 
 interface RemoveEducationDialogProps {
   profileId: string;
-  education: Education;
+  education: EducationDetailData;
   onClose: () => void;
 }
 
@@ -99,10 +99,14 @@ export const EducationSection = ({
   education = [],
   editable = false,
 }: EducationSectionProps) => {
-  const [dialogEducation, setDialogEducation] = useState<Education | null>(null);
+  const [dialogEducation, setDialogEducation] = useState<EducationDetailData | null>(
+    null,
+  );
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isReorderDialogOpen, setIsReorderDialogOpen] = useState(false);
-  const [removalCandidate, setRemovalCandidate] = useState<Education | null>(null);
+  const [removalCandidate, setRemovalCandidate] = useState<EducationDetailData | null>(
+    null,
+  );
 
   if (!education.length && !editable) {
     return null;

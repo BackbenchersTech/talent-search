@@ -21,6 +21,19 @@ export type Experience = {
   updatedAt: Date;
 };
 
+export type ExperienceDetailData = Pick<
+  Experience,
+  | 'id'
+  | 'title'
+  | 'company'
+  | 'startDate'
+  | 'endDate'
+  | 'isCurrent'
+  | 'description'
+  | 'locationText'
+  | 'locationType'
+>;
+
 export const LOCATION_TYPE_LABELS: Record<LocationType, string> = {
   REMOTE: 'Remote',
   HYBRID: 'Hybrid',

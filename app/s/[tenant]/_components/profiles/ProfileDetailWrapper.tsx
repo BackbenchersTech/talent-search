@@ -20,7 +20,17 @@ export const ProfileDetailWrapper = async ({
 
   return (
     <ProfileDetailClient
-      profile={profile}
+      profile={
+        profile && {
+          id: profile.id,
+          refCode: profile.refCode,
+          title: profile.title,
+          bio: profile.bio,
+          skills: profile.skills,
+          billRateMin: profile.billRateMin,
+          billRateMax: profile.billRateMax,
+        }
+      }
       candidate={
         candidate && {
           city: candidate.city,
@@ -31,8 +41,23 @@ export const ProfileDetailWrapper = async ({
         }
       }
       candidateName={candidateName}
-      education={education}
-      experiences={experiences}
+      education={education.map(({ id, school, degree, fieldOfStudy }) => ({
+        id,
+        school,
+        degree,
+        fieldOfStudy,
+      }))}
+      experiences={experiences.map((experience) => ({
+        id: experience.id,
+        title: experience.title,
+        company: experience.company,
+        startDate: experience.startDate,
+        endDate: experience.endDate,
+        isCurrent: experience.isCurrent,
+        description: experience.description,
+        locationText: experience.locationText,
+        locationType: experience.locationType,
+      }))}
     />
   );
 };

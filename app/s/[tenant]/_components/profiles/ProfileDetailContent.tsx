@@ -1,15 +1,15 @@
-import { Education } from '@/lib/data/education/educationTypes';
-import { Experience } from '@/lib/data/experiences/experienceTypes';
-import { Profile } from '@/lib/data/profiles/profileTypes';
+import { EducationDetailData } from '@/lib/data/education/educationTypes';
+import { ExperienceDetailData } from '@/lib/data/experiences/experienceTypes';
+import { ProfileDetailData } from '@/lib/data/profiles/profileTypes';
 import { EducationSection } from './EducationSection';
 import { ExperienceSection } from './ExperienceSection';
 import { SkillsSection } from './SkillsSection';
 import { SummarySection } from './SummarySection';
 
 interface ProfileDetailContentProps {
-  profile: Profile;
-  education: Education[];
-  experiences: Experience[];
+  profile: ProfileDetailData;
+  education: EducationDetailData[];
+  experiences: ExperienceDetailData[];
   editable?: boolean;
 }
 

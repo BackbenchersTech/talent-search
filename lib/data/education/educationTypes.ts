@@ -8,6 +8,11 @@ export type Education = {
   createdAt: Date;
 };
 
+export type EducationDetailData = Pick<
+  Education,
+  'id' | 'school' | 'degree' | 'fieldOfStudy'
+>;
+
 export const DEGREE_LABELS: Record<Education['degree'], string> = {
   BACHELORS: "Bachelor's",
   MASTERS: "Master's",

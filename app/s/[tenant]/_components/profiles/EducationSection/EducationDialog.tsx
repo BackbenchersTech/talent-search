@@ -17,7 +17,11 @@ import {
   EducationInput,
 } from '@/lib/data/education/educationRules';
 import { addProfileEducation, updateProfileEducation } from '@/lib/data/profiles/actions';
-import { DEGREE_LABELS, Education } from '@/lib/data/education/educationTypes';
+import {
+  DEGREE_LABELS,
+  Education,
+  EducationDetailData,
+} from '@/lib/data/education/educationTypes';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
@@ -31,7 +35,7 @@ const emptyDraft: EducationInput = {
 
 interface EducationDialogProps {
   profileId: string;
-  education?: Education;
+  education?: EducationDetailData;
   onClose: () => void;
 }
 

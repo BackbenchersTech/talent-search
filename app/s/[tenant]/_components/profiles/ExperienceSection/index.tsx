@@ -10,7 +10,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { removeProfileExperience } from '@/lib/data/profiles/actions';
-import { LOCATION_TYPE_LABELS, Experience } from '@/lib/data/experiences/experienceTypes';
+import {
+  LOCATION_TYPE_LABELS,
+  ExperienceDetailData,
+} from '@/lib/data/experiences/experienceTypes';
 import { formatDateRange, formatTenure } from '@/app/s/[tenant]/_utils/experienceFormat';
 import { PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { useState, useTransition } from 'react';
@@ -19,7 +22,7 @@ import { ExperienceDialog } from './ExperienceDialog';
 
 interface ExperienceSectionProps {
   profileId: string;
-  experiences: Experience[];
+  experiences: ExperienceDetailData[];
   editable?: boolean;
 }
 
@@ -29,7 +32,7 @@ const REMOVE_EXPERIENCE_LABEL = 'Remove experience';
 
 interface RemoveExperienceDialogProps {
   profileId: string;
-  experience: Experience;
+  experience: ExperienceDetailData;
   onClose: () => void;
 }
 
@@ -91,9 +94,13 @@ export const ExperienceSection = ({
   experiences = [],
   editable = false,
 }: ExperienceSectionProps) => {
-  const [dialogExperience, setDialogExperience] = useState<Experience | null>(null);
+  const [dialogExperience, setDialogExperience] = useState<ExperienceDetailData | null>(
+    null,
+  );
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [removalCandidate, setRemovalCandidate] = useState<Experience | null>(null);
+  const [removalCandidate, setRemovalCandidate] = useState<ExperienceDetailData | null>(
+    null,
+  );
 
   if (!experiences.length && !editable) {
     return null;
