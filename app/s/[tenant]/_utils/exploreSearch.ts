@@ -8,6 +8,7 @@ const FILLER_WORDS = new Set([
   'a',
   'an',
   'and',
+  'exp',
   'experience',
   'for',
   'in',
@@ -21,10 +22,15 @@ const MIN_TYPO_LENGTH = 5;
 
 const TYPO_TOLERANCE = 0.2;
 
+// "7 years", "7+ yrs exp", "7 years of experience". A range such as "5-7 years" asks for the lower number.
+const YEARS_PATTERN =
+  /(?<![\p{L}\p{N}.])(\d{1,2})\s*(?:(?:-|–|to)\s*\d{1,2}\s*)?\+?\s*(?:years?|yrs?|yoe)(?![\p{L}\p{N}])(?:\s+(?:of\s+)?exp(?:erience)?(?![\p{L}\p{N}]))?/giu;
+
 type ExploreQuery = {
   words: string[];
   // the last word, while it may still be being typed
   partialWord?: string;
+  minYears?: number;
 };
 
 // not split on every symbol, so C++, C#, .NET and Node.js stay whole
@@ -48,19 +54,24 @@ const toSingular = (word: string) =>
     : word;
 
 const parseExploreQuery = (text: string): ExploreQuery => {
-  const words = splitWords(getSearchTerms(text).join(' ')).map(dropJsSuffix);
-  const partialWord = /[\s,]$/.test(text) ? undefined : words.at(-1);
+  const [askedYears] = text.matchAll(YEARS_PATTERN);
+  // taken out first, so the word before "7 years" counts as finished
+  const rest = text.replace(YEARS_PATTERN, ' ');
+  const words = splitWords(getSearchTerms(rest).join(' ')).map(dropJsSuffix);
+  const partialWord = /[\s,]$/.test(rest) ? undefined : words.at(-1);
 
   return {
     words: [...new Set(words)].filter(
       (word) => word === partialWord || !FILLER_WORDS.has(word),
     ),
     partialWord,
+    minYears: askedYears && Number(askedYears[1]),
   };
 };
 
 // Expects the profiles newest first. Returns a function from the typed text to the
 // matching profiles: most words matched, then most of them in the title, then newest.
+// Enough years for what was asked counts as one more word, behind a real one on a tie.
 export const createExploreSearch = (profiles: ExploreProfile[]) => {
   const index = new MiniSearch({
     fields: [...TEXT_FIELDS, 'refCode'],
@@ -90,7 +101,7 @@ export const createExploreSearch = (profiles: ExploreProfile[]) => {
     return index.search(word, { fields, fuzzy: TYPO_TOLERANCE });
   };
 
-  const rank = ({ words, partialWord }: ExploreQuery) => {
+  const rank = ({ words, partialWord, minYears }: ExploreQuery) => {
     const hits = new Map<string, { words: number; titleWords: number }>();
 
     words.forEach((word) => {
@@ -107,17 +118,23 @@ export const createExploreSearch = (profiles: ExploreProfile[]) => {
 
     return profiles
       .flatMap((profile) => {
-        const hit = hits.get(profile.id);
+        const hit = hits.get(profile.id) ?? { words: 0, titleWords: 0 };
+        const hasYears = minYears !== undefined && profile.yearsOfExperience >= minYears;
+        const terms = hit.words + (hasYears ? 1 : 0);
 
-        return hit ? [{ profile, ...hit }] : [];
+        return terms ? [{ profile, terms, ...hit }] : [];
       })
-      .toSorted((a, b) => b.words - a.words || b.titleWords - a.titleWords)
+      .toSorted(
+        (a, b) => b.terms - a.terms || b.words - a.words || b.titleWords - a.titleWords,
+      )
       .map(({ profile }) => profile);
   };
 
   return (text: string) => {
     const query = parseExploreQuery(text);
 
-    return query.words.length ? rank(query) : profiles;
+    const isBlank = !query.words.length && query.minYears === undefined;
+
+    return isBlank ? profiles : rank(query);
   };
 };
