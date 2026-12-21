@@ -1,7 +1,16 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
-export const ProfileGrid = ({ children }: { children: ReactNode }) => (
-  <div className='grid w-full grid-cols-[repeat(auto-fit,minmax(350px,1fr))] gap-5'>
+export const ProfileGrid = ({
+  children,
+  ref,
+}: {
+  children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+}) => (
+  <div
+    ref={ref}
+    className='grid w-full grid-cols-[repeat(auto-fill,minmax(min(350px,100%),1fr))] gap-5'
+  >
     {children}
   </div>
 );

@@ -38,7 +38,7 @@ const PublicPage = async ({
         <div className='flex flex-col'>
           <h1 className='text-2xl font-semibold'>Explore candidates</h1>
 
-          <ExploreProfiles profiles={profiles} />
+          <ExploreProfiles profiles={profiles} isProfileOpen={!!profileId} />
         </div>
       </div>
 

@@ -5,24 +5,44 @@ import { ExploreSearch } from '@/app/s/[tenant]/_components/profiles/ExploreSear
 import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
 import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
 import { ProfileCardData } from '@/lib/data/profiles/profileTypes';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
-const PAGE_SIZE = 15;
+const MIN_PAGE_SIZE = 15;
+const MIN_ROWS = 4;
 
 interface ExploreProfilesProps {
   profiles: ProfileCardData[];
+  isProfileOpen: boolean;
 }
 
-export const ExploreProfiles = ({ profiles }: ExploreProfilesProps) => {
-  const [selectedPage, setSelectedPage] = useState(1);
+export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProps) => {
+  // the first card shown rather than the page number, so a resize keeps it on screen
+  const [firstIndex, setFirstIndex] = useState(0);
+  const [columns, setColumns] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
-  const totalPages = Math.max(1, Math.ceil(profiles.length / PAGE_SIZE));
+  // Not measured while a profile is open: the list narrows then, and the clicked card
+  // could move to another page. A layout effect, so it stops before that is observed.
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || isProfileOpen) return;
+
+    const observer = new ResizeObserver(() => {
+      setColumns(getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+    });
+    observer.observe(grid);
+
+    return () => observer.disconnect();
+  }, [isProfileOpen]);
+
+  const pageSize = columns * Math.max(MIN_ROWS, Math.ceil(MIN_PAGE_SIZE / columns));
+  const totalPages = Math.max(1, Math.ceil(profiles.length / pageSize));
   // opening a profile reloads the list, which can come back shorter
-  const page = Math.min(selectedPage, totalPages);
+  const page = Math.min(Math.floor(firstIndex / pageSize) + 1, totalPages);
 
   const changePage = (nextPage: number) => {
-    setSelectedPage(nextPage);
+    setFirstIndex((nextPage - 1) * pageSize);
     listRef.current?.scrollIntoView();
   };
 
@@ -33,8 +53,8 @@ export const ExploreProfiles = ({ profiles }: ExploreProfilesProps) => {
       </div>
 
       <div ref={listRef} className='mt-6 w-full scroll-mt-6'>
-        <ProfileGrid>
-          {profiles.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((p) => (
+        <ProfileGrid ref={gridRef}>
+          {profiles.slice((page - 1) * pageSize, page * pageSize).map((p) => (
             <ProfileCard
               key={p.id}
               profileWithCandidate={p}
@@ -47,7 +67,7 @@ export const ExploreProfiles = ({ profiles }: ExploreProfilesProps) => {
           <div className='mt-8'>
             <Pagination
               page={page}
-              pageSize={PAGE_SIZE}
+              pageSize={pageSize}
               total={profiles.length}
               totalPages={totalPages}
               itemsLabel='profiles'
