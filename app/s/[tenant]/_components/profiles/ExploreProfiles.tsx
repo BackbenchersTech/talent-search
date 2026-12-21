@@ -63,14 +63,13 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
           ))}
         </ProfileGrid>
 
-        {profiles.length > 0 && (
-          <div className='mt-8'>
+        {totalPages > 1 && (
+          <div className='mt-8 flex justify-center'>
             <Pagination
               page={page}
               pageSize={pageSize}
               total={profiles.length}
               totalPages={totalPages}
-              itemsLabel='profiles'
               onPageChange={changePage}
             />
           </div>

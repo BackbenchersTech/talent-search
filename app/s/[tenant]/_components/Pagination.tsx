@@ -25,7 +25,7 @@ interface PaginationProps {
   pageSize: number;
   total: number;
   totalPages: number;
-  itemsLabel: string;
+  itemsLabel?: string;
   onPageChange: (page: number) => void;
   disabled?: boolean;
 }
@@ -46,9 +46,11 @@ export const Pagination = ({
 
   return (
     <div className='flex flex-wrap items-center justify-between gap-2'>
-      <span className='text-muted-foreground text-sm'>
-        Showing {start}-{end} of {total} {itemsLabel}
-      </span>
+      {itemsLabel && (
+        <span className='text-muted-foreground text-sm'>
+          Showing {start}-{end} of {total} {itemsLabel}
+        </span>
+      )}
 
       {totalPages > 1 && (
         <div className='flex flex-wrap items-center gap-1'>
