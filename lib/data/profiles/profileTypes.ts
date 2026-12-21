@@ -41,3 +41,10 @@ export type ProfileWithCandidate = Profile & {
   candidate: ExploreCandidate;
   yearsOfExperience: number;
 };
+
+export type ProfileCardData = Pick<
+  ProfileWithCandidate,
+  'id' | 'title' | 'skills' | 'billRateMin' | 'billRateMax' | 'yearsOfExperience'
+> & {
+  candidate: Pick<ExploreCandidate, 'city' | 'state' | 'country' | 'availableFrom'>;
+};

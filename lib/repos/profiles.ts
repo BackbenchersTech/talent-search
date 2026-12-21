@@ -337,6 +337,26 @@ export const createProfilesRepo = (orgId: string) => {
             : null,
       };
     },
+    // Used in public page, only lists published profiles.
+    getPublishedCards: async () =>
+      await db
+        .select({
+          id: Profiles.id,
+          title: Profiles.title,
+          skills: Profiles.skills,
+          billRateMin: Profiles.billRateMin,
+          billRateMax: Profiles.billRateMax,
+          candidate: {
+            city: Candidates.city,
+            state: Candidates.state,
+            country: Candidates.country,
+            availableFrom: Candidates.availableFrom,
+          },
+        })
+        .from(Profiles)
+        .innerJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
+        .where(and(baseFilter, eq(Profiles.status, ProfileStatus.PUBLISHED)))
+        .orderBy(desc(Profiles.createdAt), desc(Profiles.id)),
     // Any status: which of these profiles exist in this agency.
     getExistingIds: async (ids: string[]) =>
       ids.length

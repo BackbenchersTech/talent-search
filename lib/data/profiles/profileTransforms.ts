@@ -5,7 +5,7 @@ import { decodeUUID, encodeUUID } from '@/lib/utils/base62';
 import { createUrlIdDecoder } from '@/lib/utils/createUrlIdDecoder';
 import { normalize } from '@/lib/utils/normalize';
 import { InferSelectModel } from 'drizzle-orm';
-import { REF_CODE_LENGTH } from './profileTypes';
+import { ProfileCardData, REF_CODE_LENGTH } from './profileTypes';
 
 export const PROFILE_ID_PREFIX = 'prof_';
 export const createProfileId = (id: string) => `${PROFILE_ID_PREFIX}${encodeUUID(id)}`;
@@ -50,6 +50,35 @@ export function mapProfileRowToProfileWithCandidate(
       ...normalize(candidateFields),
       id: createCandidateId(candidateId),
     },
+  };
+}
+
+export function mapProfileRowToProfileCard(
+  row: Pick<
+    InferSelectModel<typeof Profiles>,
+    'id' | 'title' | 'skills' | 'billRateMin' | 'billRateMax'
+  > & {
+    candidate: Pick<
+      InferSelectModel<typeof Candidates>,
+      keyof ProfileCardData['candidate']
+    >;
+  },
+): Omit<ProfileCardData, 'yearsOfExperience'> {
+  // Explore sends this to the browser, so fields are listed rather than spread
+  return {
+    id: createProfileId(row.id),
+    ...normalize({
+      title: row.title,
+      skills: row.skills,
+      billRateMin: row.billRateMin,
+      billRateMax: row.billRateMax,
+    }),
+    candidate: normalize({
+      city: row.candidate.city,
+      state: row.candidate.state,
+      country: row.candidate.country,
+      availableFrom: row.candidate.availableFrom,
+    }),
   };
 }
 

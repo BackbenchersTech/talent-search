@@ -1,73 +1,61 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import { Pagination } from '@/app/s/[tenant]/_components/Pagination';
+import { ExploreSearch } from '@/app/s/[tenant]/_components/profiles/ExploreSearch';
 import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
 import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
-import { loadMoreProfiles } from '@/lib/data/profiles/actions';
-import { ProfileWithCandidate } from '@/lib/data/profiles/profileTypes';
-import { ArrowDownIcon } from '@heroicons/react/24/outline';
-import { useState, useTransition } from 'react';
+import { ProfileCardData } from '@/lib/data/profiles/profileTypes';
+import { useRef, useState } from 'react';
+
+const PAGE_SIZE = 15;
 
 interface ExploreProfilesProps {
-  initialRows: ProfileWithCandidate[];
-  initialCursor: string | null;
-  total: number;
+  profiles: ProfileCardData[];
 }
 
-export const ExploreProfiles = ({
-  initialRows,
-  initialCursor,
-  total,
-}: ExploreProfilesProps) => {
-  const [rows, setRows] = useState(initialRows);
-  const [cursor, setCursor] = useState(initialCursor);
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+export const ExploreProfiles = ({ profiles }: ExploreProfilesProps) => {
+  const [selectedPage, setSelectedPage] = useState(1);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const loadMore = () => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        const page = await loadMoreProfiles(cursor);
+  const totalPages = Math.max(1, Math.ceil(profiles.length / PAGE_SIZE));
+  // opening a profile reloads the list, which can come back shorter
+  const page = Math.min(selectedPage, totalPages);
 
-        setRows((prev) => [...prev, ...page.rows]);
-        setCursor(page.nextCursor);
-      } catch {
-        setError('Failed to load profiles. Try again.');
-      }
-    });
+  const changePage = (nextPage: number) => {
+    setSelectedPage(nextPage);
+    listRef.current?.scrollIntoView();
   };
 
   return (
-    <div className='w-full'>
-      <ProfileGrid>
-        {rows.map((p) => (
-          <ProfileCard key={p.id} profileWithCandidate={p} href={`?profileId=${p.id}`} />
-        ))}
-      </ProfileGrid>
-
-      <div className='mt-8 flex flex-col items-center gap-2'>
-        {cursor ? (
-          <>
-            <Button variant='outline' onClick={loadMore} disabled={isPending}>
-              <ArrowDownIcon className='size-4' />
-              {isPending ? 'Loading…' : 'Load more'}
-            </Button>
-
-            <span className='text-muted-foreground text-sm'>
-              Showing {rows.length} of {total} profiles
-            </span>
-          </>
-        ) : (
-          rows.length > 0 && (
-            <span className='text-muted-foreground text-sm'>
-              Showing all {total} profiles
-            </span>
-          )
-        )}
-
-        {error && <span className='text-destructive text-sm'>{error}</span>}
+    <>
+      <div className='mt-5 w-full max-w-[500px]'>
+        <ExploreSearch />
       </div>
-    </div>
+
+      <div ref={listRef} className='mt-6 w-full scroll-mt-6'>
+        <ProfileGrid>
+          {profiles.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((p) => (
+            <ProfileCard
+              key={p.id}
+              profileWithCandidate={p}
+              href={`?profileId=${p.id}`}
+            />
+          ))}
+        </ProfileGrid>
+
+        {profiles.length > 0 && (
+          <div className='mt-8'>
+            <Pagination
+              page={page}
+              pageSize={PAGE_SIZE}
+              total={profiles.length}
+              totalPages={totalPages}
+              itemsLabel='profiles'
+              onPageChange={changePage}
+            />
+          </div>
+        )}
+      </div>
+    </>
   );
 };

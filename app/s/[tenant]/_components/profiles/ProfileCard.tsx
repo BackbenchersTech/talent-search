@@ -2,7 +2,7 @@
 
 import { formatAvailability } from '@/app/s/[tenant]/_utils/availability';
 import { formatBillRate } from '@/app/s/[tenant]/_utils/billRate';
-import { ProfileWithCandidate } from '@/lib/data/profiles/profileTypes';
+import { Profile, ProfileCardData } from '@/lib/data/profiles/profileTypes';
 import { cn } from '@/lib/utils/cn';
 import { ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
@@ -10,7 +10,7 @@ import { ProfileCardSkills } from './ProfileCardSkills';
 import { ProfileStatusBadge } from './ProfileStatusBadge';
 
 interface ProfileCardProps {
-  profileWithCandidate: ProfileWithCandidate;
+  profileWithCandidate: ProfileCardData & Partial<Pick<Profile, 'status'>>;
   href: string;
   showStatus?: boolean;
   // Only passed on a share page that shows names
@@ -47,7 +47,7 @@ export const ProfileCard = ({
       className='group block rounded-md bg-white p-3 shadow ring-1 ring-gray-200 transition-all hover:bg-gray-100/70 hover:shadow-md hover:ring-2 hover:ring-gray-600 active:shadow-none'
     >
       <article className='relative flex h-full flex-col p-1'>
-        {showStatus && (
+        {showStatus && status && (
           <section className='mb-0.5'>
             <ProfileStatusBadge status={status} />
           </section>

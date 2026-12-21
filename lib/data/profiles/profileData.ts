@@ -12,6 +12,7 @@ import { withProfilesRepo } from '@/lib/repos/profiles';
 import {
   decodeProfileId,
   mapProfileRowToProfile,
+  mapProfileRowToProfileCard,
   mapProfileRowToProfileWithCandidate,
 } from './profileTransforms';
 import { ProfileStatus, type ProfileWithCandidate } from './profileTypes';
@@ -31,13 +32,22 @@ const mapWithYearsOfExperience = async <Row extends { id: string }, Mapped>(
     repo.getExperienceDates(rows.map((row) => row.id)),
   );
 
+  const experiencesByProfileId = Map.groupBy(
+    experiences,
+    (experience) => experience.profileId,
+  );
+
   return rows.map((row) => ({
     ...mapRow(row),
-    yearsOfExperience: getYearsOfExperience(
-      experiences.filter((experience) => experience.profileId === row.id),
-    ),
+    yearsOfExperience: getYearsOfExperience(experiencesByProfileId.get(row.id) ?? []),
   }));
 };
+
+export async function getPublishedProfileCards(orgId: string) {
+  const rows = await withProfilesRepo(orgId, (repo) => repo.getPublishedCards());
+
+  return mapWithYearsOfExperience(orgId, rows, mapProfileRowToProfileCard);
+}
 
 export async function getProfilesPage(
   orgId: string,
