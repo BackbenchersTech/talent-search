@@ -8,10 +8,6 @@ import {
 import { EducationInput } from '@/lib/data/education/educationRules';
 import { ExperienceInput } from '@/lib/data/experiences/experienceRules';
 import { ExperienceSource } from '@/lib/data/experiences/experienceTypes';
-import {
-  decodeProfileCursor,
-  encodeProfileCursor,
-} from '@/lib/data/profiles/profileTransforms';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import {
   Candidates,
@@ -29,15 +25,8 @@ import {
   eq,
   getTableColumns,
   inArray,
-  lt,
   ne,
-  or,
 } from 'drizzle-orm';
-
-type GetAllOptions = {
-  limit?: number;
-  cursor?: string | null;
-};
 
 type ResumeCandidateValues = {
   name?: ResumeName;
@@ -306,38 +295,6 @@ export const createProfilesRepo = (orgId: string) => {
             .where(and(baseFilter, inArray(Experiences.profileId, profileIds)))
         : [],
     // Used in public page, only lists published profiles.
-    getAllWithCandidate: async ({ limit = 20, cursor }: GetAllOptions = {}) => {
-      // Newest-first with an id tie-breaker keeps the keyset stable when
-      // profiles share a createdAt timestamp.
-      const after = cursor ? decodeProfileCursor(cursor) : null;
-      const cursorFilter = after
-        ? or(
-            lt(Profiles.createdAt, after.createdAt),
-            and(eq(Profiles.createdAt, after.createdAt), lt(Profiles.id, after.id)),
-          )
-        : undefined;
-
-      const rows = await db
-        .select(withCandidateColumns)
-        .from(Profiles)
-        .leftJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
-        .where(
-          and(baseFilter, eq(Profiles.status, ProfileStatus.PUBLISHED), cursorFilter),
-        )
-        .orderBy(desc(Profiles.createdAt), desc(Profiles.id))
-        .limit(limit);
-
-      const lastRow = rows.at(-1);
-
-      return {
-        rows,
-        nextCursor:
-          rows.length === limit && lastRow
-            ? encodeProfileCursor(lastRow.createdAt, lastRow.id)
-            : null,
-      };
-    },
-    // Used in public page, only lists published profiles.
     getPublishedCards: async () =>
       await db
         .select({
@@ -427,14 +384,6 @@ export const createProfilesRepo = (orgId: string) => {
           ),
         )
         .orderBy(SharePageProfiles.addedAt, SharePageProfiles.profileId),
-    countAll: async () => {
-      const [{ total }] = await db
-        .select({ total: count() })
-        .from(Profiles)
-        .where(and(baseFilter, eq(Profiles.status, ProfileStatus.PUBLISHED)));
-
-      return total;
-    },
     countSharePages: async (profileId: string) => {
       const [{ total }] = await db
         .select({ total: count() })

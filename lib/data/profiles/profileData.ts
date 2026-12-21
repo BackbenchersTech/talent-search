@@ -15,13 +15,7 @@ import {
   mapProfileRowToProfileCard,
   mapProfileRowToProfileWithCandidate,
 } from './profileTransforms';
-import { ProfileStatus, type ProfileWithCandidate } from './profileTypes';
-
-export type ProfilesPage = {
-  rows: ProfileWithCandidate[];
-  nextCursor: string | null;
-  total: number;
-};
+import { ProfileStatus } from './profileTypes';
 
 const mapWithYearsOfExperience = async <Row extends { id: string }, Mapped>(
   orgId: string,
@@ -47,30 +41,6 @@ export async function getPublishedProfileCards(orgId: string) {
   const rows = await withProfilesRepo(orgId, (repo) => repo.getPublishedCards());
 
   return mapWithYearsOfExperience(orgId, rows, mapProfileRowToProfileCard);
-}
-
-export async function getProfilesPage(
-  orgId: string,
-  { cursor, limit = 24 }: { cursor?: string | null; limit?: number } = {},
-): Promise<ProfilesPage> {
-  const { rows, nextCursor, total } = await withProfilesRepo(orgId, async (repo) => {
-    const [page, total] = await Promise.all([
-      repo.getAllWithCandidate({ limit, cursor }),
-      repo.countAll(),
-    ]);
-
-    return { ...page, total };
-  });
-
-  return {
-    rows: await mapWithYearsOfExperience(
-      orgId,
-      rows,
-      mapProfileRowToProfileWithCandidate,
-    ),
-    nextCursor,
-    total,
-  };
 }
 
 export async function getPublishedProfilesByIds(orgId: string, profileIds: string[]) {

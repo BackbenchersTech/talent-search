@@ -35,14 +35,9 @@ import {
   reconcileEndDate,
   validateExperienceDates,
 } from '@/lib/data/experiences/experienceRules';
-import {
-  getFullProfileDetails,
-  getProfilesPage,
-  getPublishedProfilesByIds,
-  ProfilesPage,
-} from './profileData';
+import { getFullProfileDetails, getPublishedProfilesByIds } from './profileData';
 import { getMissingPublishRequirements } from './publishRules';
-import { EXPLORE_PAGE_SIZE, ProfileWithCandidate } from './profileTypes';
+import { ProfileWithCandidate } from './profileTypes';
 import { MAX_REQUEST_PROFILES } from '@/lib/data/requests/requestTypes';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
@@ -107,23 +102,6 @@ export type State = {
   };
   success?: boolean;
 };
-
-// The public page grid's "load more": returns the rows immediately after `cursor`,
-// with profile/candidate ids already in their public URL form (prof_/cand_) —
-// the same identifiers shareable links already carry.
-export async function loadMoreProfiles(
-  cursor: string | null,
-  limit = EXPLORE_PAGE_SIZE,
-): Promise<ProfilesPage> {
-  const tenant = (await headers()).get(TENANT_HEADER);
-  const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
-
-  if (!orgId) {
-    notFound();
-  }
-
-  return getProfilesPage(orgId, { cursor, limit });
-}
 
 // Public: the cards for a visitor's shortlist, which lives in their browser. Ids that
 // aren't valid, aren't published any more or belong to another agency are left out.

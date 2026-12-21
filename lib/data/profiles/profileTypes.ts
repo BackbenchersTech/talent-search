@@ -4,8 +4,6 @@ export const MAX_BIO_LENGTH = 1000;
 
 export const MAX_TITLE_LENGTH = 200;
 
-export const EXPLORE_PAGE_SIZE = 24;
-
 export const REF_CODE_LENGTH = 6;
 
 export const ProfileStatus = {
