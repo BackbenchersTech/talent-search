@@ -5,7 +5,7 @@ import { CandidatesSearch } from '@/app/s/[tenant]/_components/candidates/Candid
 import { getCandidatesTableColumns } from '@/app/s/[tenant]/_components/candidates/CandidatesTableColumns';
 import { CreateCandidateButtonAndDialog } from '@/app/s/[tenant]/_components/candidates/CreateCandidateButtonAndDialog';
 import { DataTable } from '@/app/s/[tenant]/_components/candidates/DataTable';
-import { TablePagination } from '@/app/s/[tenant]/_components/candidates/TablePagination';
+import { Pagination } from '@/app/s/[tenant]/_components/Pagination';
 import { StatusFilter } from '@/app/s/[tenant]/_components/StatusFilter';
 import { CandidatesPage } from '@/lib/data/candidates/candidateData';
 import {
@@ -166,11 +166,12 @@ export const CandidatesTable = ({
       </div>
 
       {candidatesPage.total > 0 && (
-        <TablePagination
+        <Pagination
           page={candidatesPage.page}
           pageSize={pageSize}
           total={candidatesPage.total}
           totalPages={candidatesPage.totalPages}
+          itemsLabel='candidates'
           onPageChange={handlePageChange}
           disabled={isPending}
         />
