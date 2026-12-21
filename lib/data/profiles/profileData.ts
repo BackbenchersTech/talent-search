@@ -13,7 +13,7 @@ import {
   decodeProfileId,
   mapProfileRowToProfile,
   mapProfileRowToProfileCard,
-  mapProfileRowToProfileWithCandidate,
+  mapProfileRowToShortlistProfile,
 } from './profileTransforms';
 import { ProfileStatus } from './profileTypes';
 
@@ -52,10 +52,10 @@ export async function getPublishedProfileCards(orgId: string) {
 
 export async function getPublishedProfilesByIds(orgId: string, profileIds: string[]) {
   const rows = await withProfilesRepo(orgId, (repo) =>
-    repo.getPublishedWithCandidateByIds(profileIds),
+    repo.getPublishedTitlesByIds(profileIds),
   );
 
-  return mapWithYearsOfExperience(orgId, rows, mapProfileRowToProfileWithCandidate);
+  return rows.map(mapProfileRowToShortlistProfile);
 }
 
 export async function getSharePageProfiles(
@@ -72,12 +72,12 @@ export async function getSharePageProfiles(
       const { firstName, lastName, ...profileRow } = row;
 
       return {
-        ...mapProfileRowToProfileWithCandidate(profileRow),
+        ...mapProfileRowToProfileCard(profileRow),
         candidateName: `${firstName} ${lastName}`,
       };
     }
 
-    return mapProfileRowToProfileWithCandidate(row);
+    return mapProfileRowToProfileCard(row);
   });
 }
 

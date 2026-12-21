@@ -50,3 +50,8 @@ export type ProfileCardData = Pick<
 // jobTitles are searched but not shown on the card
 export type ExploreProfile = ProfileCardData &
   Pick<Profile, 'refCode'> & { jobTitles: string[] };
+
+// candidateName is only there on a share page that shows names
+export type ShortlistProfile = Pick<Profile, 'id' | 'title' | 'refCode'> & {
+  candidateName?: string;
+};

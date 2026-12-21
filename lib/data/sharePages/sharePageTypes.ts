@@ -1,4 +1,4 @@
-import type { ProfileWithCandidate } from '@/lib/data/profiles/profileTypes';
+import type { Profile, ProfileCardData } from '@/lib/data/profiles/profileTypes';
 
 export const MAX_SHARE_PAGE_PROFILES = 50;
 
@@ -86,9 +86,10 @@ export type SelectableSharePageProfilesPage = {
 export type PublicSharePage = Pick<SharePage, 'title' | 'access'>;
 
 // candidateName is only there when the page shows names
-export type SharePageProfileWithCandidate = ProfileWithCandidate & {
-  candidateName?: string;
-};
+export type SharePageProfileWithCandidate = ProfileCardData &
+  Pick<Profile, 'refCode'> & {
+    candidateName?: string;
+  };
 
 export type SharePageView =
   | { kind: 'unavailable' }

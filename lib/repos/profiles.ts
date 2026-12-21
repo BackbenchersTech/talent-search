@@ -16,17 +16,7 @@ import {
   Profiles,
   SharePageProfiles,
 } from '@/lib/db/schema';
-import {
-  and,
-  asc,
-  count,
-  countDistinct,
-  desc,
-  eq,
-  getTableColumns,
-  inArray,
-  ne,
-} from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, inArray, ne } from 'drizzle-orm';
 
 type ResumeCandidateValues = {
   name?: ResumeName;
@@ -257,15 +247,17 @@ export const createProfilesRepo = (orgId: string) => {
     }
   };
 
-  const withCandidateColumns = {
-    ...getTableColumns(Profiles),
+  const cardColumns = {
+    id: Profiles.id,
+    title: Profiles.title,
+    skills: Profiles.skills,
+    billRateMin: Profiles.billRateMin,
+    billRateMax: Profiles.billRateMax,
     candidate: {
-      id: Profiles.candidateId,
       city: Candidates.city,
       state: Candidates.state,
       country: Candidates.country,
       availableFrom: Candidates.availableFrom,
-      openToRelocation: Candidates.openToRelocation,
     },
   };
 
@@ -298,19 +290,7 @@ export const createProfilesRepo = (orgId: string) => {
     // Used in public page, only lists published profiles.
     getPublishedCards: async () =>
       await db
-        .select({
-          id: Profiles.id,
-          title: Profiles.title,
-          skills: Profiles.skills,
-          billRateMin: Profiles.billRateMin,
-          billRateMax: Profiles.billRateMax,
-          candidate: {
-            city: Candidates.city,
-            state: Candidates.state,
-            country: Candidates.country,
-            availableFrom: Candidates.availableFrom,
-          },
-        })
+        .select(cardColumns)
         .from(Profiles)
         .innerJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
         .where(and(baseFilter, eq(Profiles.status, ProfileStatus.PUBLISHED)))
@@ -341,12 +321,11 @@ export const createProfilesRepo = (orgId: string) => {
             .where(and(baseFilter, inArray(Profiles.id, ids)))
         : [],
     // Used in public page, only lists published profiles.
-    getPublishedWithCandidateByIds: async (ids: string[]) =>
+    getPublishedTitlesByIds: async (ids: string[]) =>
       ids.length
         ? await db
-            .select(withCandidateColumns)
+            .select({ id: Profiles.id, title: Profiles.title })
             .from(Profiles)
-            .leftJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
             .where(
               and(
                 baseFilter,
@@ -363,7 +342,7 @@ export const createProfilesRepo = (orgId: string) => {
     ) =>
       await db
         .select({
-          ...withCandidateColumns,
+          ...cardColumns,
           ...(withNames
             ? { firstName: Candidates.firstName, lastName: Candidates.lastName }
             : {}),

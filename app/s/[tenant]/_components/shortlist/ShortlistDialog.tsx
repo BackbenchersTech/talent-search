@@ -14,8 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { ShortlistProfile } from '@/lib/data/profiles/profileTypes';
 import { MAX_REQUEST_PROFILES } from '@/lib/data/requests/requestTypes';
-import { SharePageProfileWithCandidate } from '@/lib/data/sharePages/sharePageTypes';
 import { cn } from '@/lib/utils/cn';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
@@ -23,7 +23,7 @@ import { useEffect, useState } from 'react';
 
 export type LoadShortlistProfiles = (
   profileUrlIds: string[],
-) => Promise<SharePageProfileWithCandidate[]>;
+) => Promise<ShortlistProfile[]>;
 
 interface ShortlistDialogProps {
   open: boolean;
@@ -44,7 +44,7 @@ interface ShortlistBodyProps {
 const ShortlistBody = ({ onClose, onSent, loadProfiles }: ShortlistBodyProps) => {
   const { profileIds, remove, keepOnly, clear } = useShortlist();
   const [idsOnOpen] = useState(profileIds);
-  const [loaded, setLoaded] = useState<SharePageProfileWithCandidate[] | null>(null);
+  const [loaded, setLoaded] = useState<ShortlistProfile[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {

@@ -5,6 +5,7 @@ import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
 import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
+import { ShortlistProfile } from '@/lib/data/profiles/profileTypes';
 import { MAX_REQUEST_PROFILES } from '@/lib/data/requests/requestTypes';
 import { TENANT_HEADER } from '@/lib/tenancy/config';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
@@ -30,7 +31,6 @@ import {
   SHARE_SLUG_MAX_LENGTH,
   SHARE_TITLE_MAX_LENGTH,
   ShareAccess,
-  SharePageProfileWithCandidate,
   SharePageStatus,
 } from './sharePageTypes';
 
@@ -458,7 +458,7 @@ export async function unlockSharePage(
 export async function loadSharePageShortlist(
   slug: string,
   profileUrlIds: string[],
-): Promise<SharePageProfileWithCandidate[]> {
+): Promise<ShortlistProfile[]> {
   const validatedFields = ShortlistLoadSchema.safeParse({ slug, profileUrlIds });
   if (!validatedFields.success) {
     return [];
@@ -476,7 +476,12 @@ export async function loadSharePageShortlist(
   }
 
   // in the order the visitor shortlisted them
-  return [...new Set(validatedFields.data.profileUrlIds)].flatMap(
-    (id) => view.profiles.find((profile) => profile.id === id) ?? [],
-  );
+  return [...new Set(validatedFields.data.profileUrlIds)].flatMap((id) => {
+    const profile = view.profiles.find((profile) => profile.id === id);
+    if (!profile) return [];
+
+    const { title, refCode, candidateName } = profile;
+
+    return { id, title, refCode, candidateName };
+  });
 }

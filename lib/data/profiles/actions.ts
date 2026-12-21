@@ -37,7 +37,7 @@ import {
 } from '@/lib/data/experiences/experienceRules';
 import { getFullProfileDetails, getPublishedProfilesByIds } from './profileData';
 import { getMissingPublishRequirements } from './publishRules';
-import { ProfileWithCandidate } from './profileTypes';
+import { ShortlistProfile } from './profileTypes';
 import { MAX_REQUEST_PROFILES } from '@/lib/data/requests/requestTypes';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
@@ -107,7 +107,7 @@ export type State = {
 // aren't valid, aren't published any more or belong to another agency are left out.
 export async function loadShortlistProfiles(
   profileUrlIds: string[],
-): Promise<ProfileWithCandidate[]> {
+): Promise<ShortlistProfile[]> {
   const tenant = (await headers()).get(TENANT_HEADER);
   const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
 
