@@ -1,6 +1,7 @@
 'use client';
 
 import { Pagination } from '@/app/s/[tenant]/_components/Pagination';
+import { ExploreEmptyState } from '@/app/s/[tenant]/_components/profiles/ExploreEmptyState';
 import { ExploreSearch } from '@/app/s/[tenant]/_components/profiles/ExploreSearch';
 import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
 import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
@@ -61,7 +62,7 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
         <ExploreSearch value={searchText} onSearch={changeSearch} />
       </div>
 
-      <div ref={listRef} className='mt-6 w-full scroll-mt-6'>
+      <div ref={listRef} className='mt-6 flex w-full flex-1 scroll-mt-6 flex-col'>
         <ProfileGrid ref={gridRef}>
           {results.slice((page - 1) * pageSize, page * pageSize).map((p) => (
             <ProfileCard
@@ -71,6 +72,13 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
             />
           ))}
         </ProfileGrid>
+
+        {results.length === 0 && (
+          <ExploreEmptyState
+            title='No candidates found'
+            description='Try a different search or check back later.'
+          />
+        )}
 
         {totalPages > 1 && (
           <div className='mt-8 flex justify-center'>
