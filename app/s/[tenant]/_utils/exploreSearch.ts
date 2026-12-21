@@ -1,4 +1,5 @@
 import { getSearchTerms, isRefCode } from '@/lib/data/candidates/candidateSearch';
+import { US_STATES } from '@/lib/data/candidates/usStates';
 import { ExploreProfile } from '@/lib/data/profiles/profileTypes';
 import MiniSearch from 'minisearch';
 
@@ -21,6 +22,33 @@ const FILLER_WORDS = new Set([
   'the',
   'with',
 ]);
+
+const SYNONYM_GROUPS = [
+  ['developer', 'engineer'],
+  ['javascript', 'js'],
+  ['typescript', 'ts'],
+  ['kubernetes', 'k8s'],
+  ['postgres', 'postgresql'],
+  ['golang', 'go'],
+  ['react', 'reactjs'],
+  ['node', 'nodejs'],
+  ['vue', 'vuejs'],
+  ['next', 'nextjs'],
+  ['.net', 'dotnet'],
+  ['c#', 'csharp'],
+  ['c++', 'cpp'],
+];
+
+const SYNONYMS = new Map(
+  SYNONYM_GROUPS.flatMap((group) => group.map((word) => [word, group] as const)),
+);
+
+// "front end", "front-end" and "frontend" are one word to a visitor
+const SPLIT_PAIRS = /\b(?:front|back)[\s-]+end\b|\bfull[\s-]+stack\b/gi;
+
+// TN is also Tamil Nadu and PA is Pará, so states are only spelled both ways for the US.
+// A blank country counts as the US, as the form's placeholders do.
+const US_COUNTRIES = new Set(['', 'us', 'usa', 'unitedstates', 'unitedstatesofamerica']);
 
 const MIN_TYPO_LENGTH = 5;
 
@@ -52,22 +80,45 @@ const addShortForms = (word: string) => {
   return [word];
 };
 
+// Indexing only, like addShortForms: a profile that says one word also says the other
+const addSynonyms = (word: string) => SYNONYMS.get(word) ?? [word];
+
+const toJoined = (pair: string) => pair.toLowerCase().replace(/[\s-]+/, '');
+
 const toSingular = (word: string) =>
   word.length > 3 && word.endsWith('s') && !word.endsWith('ss')
     ? word.slice(0, -1)
     : word;
 
+const toLetters = (text = '') => text.toLowerCase().replace(/[^a-z]/g, '');
+
+const STATE_FORMS = new Map(
+  Object.entries(US_STATES).flatMap(([code, name]): [string, string][] => [
+    [code.toLowerCase(), name],
+    [toLetters(name), code],
+  ]),
+);
+
+const isStateCode = (word: string) => Object.hasOwn(US_STATES, word.toUpperCase());
+
+// "TX" for Texas and "Texas" for TX, so either spelling finds both
+const getOtherStateForm = ({ state, country }: ExploreProfile['candidate']) =>
+  US_COUNTRIES.has(toLetters(country)) ? STATE_FORMS.get(toLetters(state)) : undefined;
+
 const parseExploreQuery = (text: string): ExploreQuery => {
   const [askedYears] = text.matchAll(YEARS_PATTERN);
   // taken out first, so the word before "7 years" counts as finished
-  const rest = text.replace(YEARS_PATTERN, ' ');
+  const rest = text.replace(YEARS_PATTERN, ' ').replace(SPLIT_PAIRS, toJoined);
   const words = splitWords(getSearchTerms(rest).join(' ')).map(dropJsSuffix);
   const partialWord = /[\s,]$/.test(rest) ? undefined : words.at(-1);
+  const uniqueWords = [...new Set(words)];
+  const searchedWords = uniqueWords.filter(
+    (word) => word === partialWord || !FILLER_WORDS.has(word),
+  );
 
   return {
-    words: [...new Set(words)].filter(
-      (word) => word === partialWord || !FILLER_WORDS.has(word),
-    ),
+    // "OR" and "IN" on their own mean Oregon and Indiana, not filler
+    words: searchedWords.length ? searchedWords : uniqueWords.filter(isStateCode),
     partialWord,
     minYears: askedYears && Number(askedYears[1]),
   };
@@ -80,7 +131,10 @@ const parseExploreQuery = (text: string): ExploreQuery => {
 export const createExploreSearch = (profiles: ExploreProfile[]) => {
   const index = new MiniSearch({
     fields: [...TEXT_FIELDS, 'refCode'],
-    tokenize: (text) => splitWords(text).flatMap(addShortForms),
+    tokenize: (text) =>
+      [...splitWords(text), ...(text.match(SPLIT_PAIRS) ?? []).map(toJoined)]
+        .flatMap(addShortForms)
+        .flatMap(addSynonyms),
     searchOptions: { tokenize: splitWords },
     processTerm: toSingular,
   });
@@ -90,7 +144,12 @@ export const createExploreSearch = (profiles: ExploreProfile[]) => {
       title,
       refCode,
       skills: skills.join(', '),
-      location: [candidate.city, candidate.state, candidate.country].join(' '),
+      location: [
+        candidate.city,
+        candidate.state,
+        candidate.country,
+        getOtherStateForm(candidate),
+      ].join(' '),
       [JOB_TITLES_FIELD]: jobTitles.join('\n'),
     })),
   );
