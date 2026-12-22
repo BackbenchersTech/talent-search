@@ -52,7 +52,8 @@ export type ProfileDetailData = Pick<
   'id' | 'refCode' | 'title' | 'bio' | 'skills' | 'billRateMin' | 'billRateMax'
 >;
 
-// jobTitles are searched but not shown on the card
+// jobTitles are searched but not shown on the card, and openToRelocation is filtered on
+// but not shown either
 export type ExploreProfile = ProfileCardData &
   Pick<Profile, 'refCode'> & {
     jobTitles: string[];

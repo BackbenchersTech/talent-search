@@ -1,6 +1,6 @@
 import { ExploreProfile } from '@/lib/data/profiles/profileTypes';
 
-// Kept as typed text so an input can show it as is
+// Kept as typed text so an input can show it as is, except relocation, which is a switch
 export type ExploreFilterValues = {
   maxBillRate: string;
   availableBy: string;
@@ -37,8 +37,8 @@ export const hasFilters = (filters: ExploreFilterValues) =>
   getMinYears(filters) !== undefined ||
   filters.openToRelocation;
 
-// A profile is within budget when the lowest rate it asks for fits under the limit,
-// so $80-$120 stays for a limit of $90.
+// Every filter that is set must pass. For the rate, a profile is within budget when the
+// lowest rate it asks for fits under the limit, so $80-$120 stays for a limit of $90.
 export const filterExploreProfiles = (
   profiles: ExploreProfile[],
   filters: ExploreFilterValues,
