@@ -23,7 +23,7 @@ const PublicLayout = async ({
           <header className='flex h-14 shrink-0 items-center justify-end gap-4 border-b px-6 sm:gap-6'>
             <Link
               href={tenantPath(tenant, '/candidates')}
-              className='text-sm font-semibold text-black hover:text-indigo-600 hover:underline'
+              className='hover:text-brand text-sm font-semibold text-black hover:underline'
             >
               Sign in
             </Link>

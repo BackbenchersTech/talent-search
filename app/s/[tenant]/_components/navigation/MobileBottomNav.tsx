@@ -23,7 +23,7 @@ export const MobileBottomNav = () => {
                 href={item.href}
                 className={cn(
                   'group flex aspect-square w-[40px] flex-col items-center justify-center gap-1 text-black',
-                  { 'text-indigo-600': isActive(pathName, item.href) },
+                  { 'text-brand': isActive(pathName, item.href) },
                 )}
               >
                 <div className='transition-all duration-300'>

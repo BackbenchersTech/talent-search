@@ -16,7 +16,7 @@ export const MobileTopNav = () => {
               <SignedOut>
                 <SignInButton mode='modal'>
                   <button className='group relative flex w-full cursor-pointer flex-col items-center justify-center px-3 py-2 hover:bg-[#F5F7FF]'>
-                    <div className='flex h-fit w-fit flex-col items-center justify-center text-black group-hover:text-indigo-600'>
+                    <div className='group-hover:text-brand flex h-fit w-fit flex-col items-center justify-center text-black'>
                       <div className='mb-[1px] px-2 py-1'>
                         <ArrowRightEndOnRectangleIcon className='size-6' />
                       </div>
