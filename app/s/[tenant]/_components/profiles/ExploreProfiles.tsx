@@ -2,10 +2,16 @@
 
 import { Pagination } from '@/app/s/[tenant]/_components/Pagination';
 import { ExploreEmptyState } from '@/app/s/[tenant]/_components/profiles/ExploreEmptyState';
+import { ExploreFilters } from '@/app/s/[tenant]/_components/profiles/ExploreFilters';
 import { ExploreSearch } from '@/app/s/[tenant]/_components/profiles/ExploreSearch';
 import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
 import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
 import { ContactUsDialog } from '@/app/s/[tenant]/_components/requests/ContactUsDialog';
+import {
+  ExploreFilterValues,
+  filterExploreProfiles,
+  NO_FILTERS,
+} from '@/app/s/[tenant]/_utils/exploreFilters';
 import { createExploreSearch } from '@/app/s/[tenant]/_utils/exploreSearch';
 import { Button } from '@/components/ui/button';
 import { ExploreProfile } from '@/lib/data/profiles/profileTypes';
@@ -27,7 +33,11 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
   const gridRef = useRef<HTMLDivElement>(null);
   const [searchText, setSearchText] = useState('');
   const search = useMemo(() => createExploreSearch(profiles), [profiles]);
-  const results = useMemo(() => search(searchText), [search, searchText]);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const results = useMemo(
+    () => filterExploreProfiles(search(searchText), filters),
+    [search, searchText, filters],
+  );
 
   // Not measured while a profile is open: the list narrows then, and the clicked card
   // could move to another page. A layout effect, so it stops before that is observed.
@@ -58,10 +68,19 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
     setFirstIndex(0);
   };
 
+  const changeFilters = (nextFilters: ExploreFilterValues) => {
+    setFilters(nextFilters);
+    setFirstIndex(0);
+  };
+
   return (
     <>
-      <div className='mt-5 w-full max-w-[500px]'>
-        <ExploreSearch value={searchText} onSearch={changeSearch} />
+      <div className='mt-5 flex w-full flex-wrap items-center gap-2'>
+        <div className='max-w-[500px] min-w-60 flex-1'>
+          <ExploreSearch value={searchText} onSearch={changeSearch} />
+        </div>
+
+        <ExploreFilters filters={filters} onChange={changeFilters} />
       </div>
 
       <div ref={listRef} className='mt-6 flex w-full flex-1 scroll-mt-6 flex-col'>
