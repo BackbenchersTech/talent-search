@@ -31,6 +31,9 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
   const [columns, setColumns] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [areFiltersBelowSearch, setAreFiltersBelowSearch] = useState(false);
   const [searchText, setSearchText] = useState('');
   const search = useMemo(() => createExploreSearch(profiles), [profiles]);
   const [filters, setFilters] = useState(NO_FILTERS);
@@ -52,6 +55,26 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
 
     return () => observer.disconnect();
   }, [isProfileOpen]);
+
+  // CSS can't say whether a flex item wrapped, so measure it
+  useLayoutEffect(() => {
+    const search = searchRef.current;
+    const filters = filtersRef.current;
+    if (!search || !filters) return;
+
+    const measure = () => {
+      setAreFiltersBelowSearch(
+        filters.getBoundingClientRect().top >= search.getBoundingClientRect().bottom,
+      );
+    };
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(search);
+    observer.observe(filters);
+
+    return () => observer.disconnect();
+  }, []);
 
   const pageSize = columns * Math.max(MIN_ROWS, Math.ceil(MIN_PAGE_SIZE / columns));
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
@@ -76,11 +99,16 @@ export const ExploreProfiles = ({ profiles, isProfileOpen }: ExploreProfilesProp
   return (
     <>
       <div className='mt-5 flex w-full flex-wrap items-center gap-2'>
-        <div className='max-w-[500px] min-w-60 flex-1'>
+        <div ref={searchRef} className='max-w-[500px] min-w-60 flex-1'>
           <ExploreSearch value={searchText} onSearch={changeSearch} />
         </div>
 
-        <ExploreFilters filters={filters} onChange={changeFilters} />
+        <ExploreFilters
+          ref={filtersRef}
+          isBelowSearch={areFiltersBelowSearch}
+          filters={filters}
+          onChange={changeFilters}
+        />
       </div>
 
       <div ref={listRef} className='mt-6 flex w-full flex-1 scroll-mt-6 flex-col'>
