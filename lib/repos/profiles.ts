@@ -290,7 +290,14 @@ export const createProfilesRepo = (orgId: string) => {
     // Used in public page, only lists published profiles.
     getPublishedCards: async () =>
       await db
-        .select(cardColumns)
+        .select({
+          ...cardColumns,
+          // Only Explore filters on this, so it isn't in cardColumns, which share pages use too
+          candidate: {
+            ...cardColumns.candidate,
+            openToRelocation: Candidates.openToRelocation,
+          },
+        })
         .from(Profiles)
         .innerJoin(Candidates, eq(Profiles.candidateId, Candidates.id))
         .where(and(baseFilter, eq(Profiles.status, ProfileStatus.PUBLISHED)))

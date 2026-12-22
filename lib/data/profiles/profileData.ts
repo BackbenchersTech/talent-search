@@ -44,10 +44,18 @@ const mapWithYearsOfExperience = async <Row extends { id: string }, Mapped>(
 export async function getPublishedProfileCards(orgId: string) {
   const rows = await withProfilesRepo(orgId, (repo) => repo.getPublishedCards());
 
-  return mapWithYearsOfExperience(orgId, rows, (row, experiences) => ({
-    ...mapProfileRowToProfileCard(row),
-    jobTitles: experiences.map(({ title }) => title),
-  }));
+  return mapWithYearsOfExperience(orgId, rows, (row, experiences) => {
+    const card = mapProfileRowToProfileCard(row);
+
+    return {
+      ...card,
+      candidate: {
+        ...card.candidate,
+        openToRelocation: row.candidate.openToRelocation ?? undefined,
+      },
+      jobTitles: experiences.map(({ title }) => title),
+    };
+  });
 }
 
 export async function getPublishedProfilesByIds(orgId: string, profileIds: string[]) {

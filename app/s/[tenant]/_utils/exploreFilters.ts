@@ -5,12 +5,14 @@ export type ExploreFilterValues = {
   maxBillRate: string;
   availableBy: string;
   minYears: string;
+  openToRelocation: boolean;
 };
 
 export const NO_FILTERS: ExploreFilterValues = {
   maxBillRate: '',
   availableBy: '',
   minYears: '',
+  openToRelocation: false,
 };
 
 export const getMaxBillRate = ({ maxBillRate }: ExploreFilterValues) => {
@@ -32,7 +34,8 @@ export const getMinYears = ({ minYears }: ExploreFilterValues) => {
 export const hasFilters = (filters: ExploreFilterValues) =>
   getMaxBillRate(filters) !== undefined ||
   getAvailableBy(filters) !== undefined ||
-  getMinYears(filters) !== undefined;
+  getMinYears(filters) !== undefined ||
+  filters.openToRelocation;
 
 // A profile is within budget when the lowest rate it asks for fits under the limit,
 // so $80-$120 stays for a limit of $90.
@@ -47,7 +50,11 @@ export const filterExploreProfiles = (
   const minYears = getMinYears(filters);
 
   return profiles.filter(
-    ({ billRateMin, yearsOfExperience, candidate: { availableFrom } }) => {
+    ({
+      billRateMin,
+      yearsOfExperience,
+      candidate: { availableFrom, openToRelocation },
+    }) => {
       const fitsRate =
         maxBillRate === undefined ||
         (billRateMin !== undefined && billRateMin <= maxBillRate);
@@ -55,8 +62,10 @@ export const filterExploreProfiles = (
         availableBy === undefined ||
         (availableFrom !== undefined && availableFrom <= availableBy);
       const fitsYears = minYears === undefined || yearsOfExperience >= minYears;
+      // not answered counts as no
+      const fitsRelocation = !filters.openToRelocation || openToRelocation === true;
 
-      return fitsRate && fitsDate && fitsYears;
+      return fitsRate && fitsDate && fitsYears && fitsRelocation;
     },
   );
 };

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { AvailableByFilter } from './AvailableByFilter';
 import { MaxBillRateFilter } from './MaxBillRateFilter';
 import { MinYearsFilter } from './MinYearsFilter';
+import { OpenToRelocationFilter } from './OpenToRelocationFilter';
 
 interface ExploreFiltersProps {
   filters: ExploreFilterValues;
@@ -36,6 +37,11 @@ export const ExploreFilters = ({ filters, onChange }: ExploreFiltersProps) => (
       value={filters.minYears}
       minYears={getMinYears(filters)}
       onChange={(minYears) => onChange({ ...filters, minYears })}
+    />
+
+    <OpenToRelocationFilter
+      isOn={filters.openToRelocation}
+      onChange={(openToRelocation) => onChange({ ...filters, openToRelocation })}
     />
 
     {hasFilters(filters) && (
