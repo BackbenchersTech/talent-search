@@ -51,7 +51,7 @@ export const FilterButton = ({
 
         {/* Anchored to the whole button, X included, and aligned to its end, since the
             filters sit at the right of the page and the text grows toward the start */}
-        <PopoverContent anchor={buttonRef} align='end' className='w-64 p-3'>
+        <PopoverContent anchor={buttonRef} align='end' className='w-72 p-3'>
           <PopoverTitle className={cn('px-0 pt-0', isTitleHidden && 'sr-only')}>
             {title}
           </PopoverTitle>
