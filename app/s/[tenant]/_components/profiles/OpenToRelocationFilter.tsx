@@ -16,6 +16,7 @@ export const OpenToRelocationFilter = ({
 }: OpenToRelocationFilterProps) => (
   <FilterButton
     title='Open to relocation'
+    isTitleHidden
     label='Open to relocation'
     isApplied={isOn}
     onClear={() => onChange(false)}

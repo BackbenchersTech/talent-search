@@ -14,6 +14,8 @@ import { ReactNode, useRef } from 'react';
 interface FilterButtonProps {
   // heads the popover and names the clear button, as in "Clear maximum hourly rate filter"
   title: string;
+  // for a popover whose content already says what it is; the title stays for screen readers
+  isTitleHidden?: boolean;
   // what the button says, which can show the chosen value
   label: string;
   isApplied: boolean;
@@ -24,6 +26,7 @@ interface FilterButtonProps {
 
 export const FilterButton = ({
   title,
+  isTitleHidden,
   label,
   isApplied,
   onClear,
@@ -49,7 +52,9 @@ export const FilterButton = ({
         {/* Anchored to the whole button, X included, and aligned to its end, since the
             filters sit at the right of the page and the text grows toward the start */}
         <PopoverContent anchor={buttonRef} align='end' className='w-64 p-3'>
-          <PopoverTitle className='px-0 pt-0'>{title}</PopoverTitle>
+          <PopoverTitle className={cn('px-0 pt-0', isTitleHidden && 'sr-only')}>
+            {title}
+          </PopoverTitle>
 
           {children}
         </PopoverContent>

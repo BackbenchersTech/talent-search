@@ -20,7 +20,14 @@ interface ExploreFiltersProps {
 }
 
 export const ExploreFilters = ({ filters, onChange }: ExploreFiltersProps) => (
-  <div className='ml-auto flex items-center gap-2'>
+  <div className='ml-auto flex flex-wrap items-center gap-2'>
+    {/* First: it grows the right-aligned group leftward, so no filter moves */}
+    {hasFilters(filters) && (
+      <Button variant='ghost' onClick={() => onChange(NO_FILTERS)}>
+        Clear all
+      </Button>
+    )}
+
     <MaxBillRateFilter
       value={filters.maxBillRate}
       maxBillRate={getMaxBillRate(filters)}
@@ -43,11 +50,5 @@ export const ExploreFilters = ({ filters, onChange }: ExploreFiltersProps) => (
       isOn={filters.openToRelocation}
       onChange={(openToRelocation) => onChange({ ...filters, openToRelocation })}
     />
-
-    {hasFilters(filters) && (
-      <Button variant='ghost' onClick={() => onChange(NO_FILTERS)}>
-        Clear all
-      </Button>
-    )}
   </div>
 );
