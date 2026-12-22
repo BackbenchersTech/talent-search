@@ -2,11 +2,13 @@
 
 import {
   ExploreFilterValues,
+  getAvailableBy,
   getMaxBillRate,
   hasFilters,
   NO_FILTERS,
 } from '@/app/s/[tenant]/_utils/exploreFilters';
 import { Button } from '@/components/ui/button';
+import { AvailableByFilter } from './AvailableByFilter';
 import { MaxBillRateFilter } from './MaxBillRateFilter';
 
 interface ExploreFiltersProps {
@@ -20,6 +22,12 @@ export const ExploreFilters = ({ filters, onChange }: ExploreFiltersProps) => (
       value={filters.maxBillRate}
       maxBillRate={getMaxBillRate(filters)}
       onChange={(maxBillRate) => onChange({ ...filters, maxBillRate })}
+    />
+
+    <AvailableByFilter
+      value={filters.availableBy}
+      availableBy={getAvailableBy(filters)}
+      onChange={(availableBy) => onChange({ ...filters, availableBy })}
     />
 
     {hasFilters(filters) && (

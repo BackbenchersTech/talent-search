@@ -8,16 +8,21 @@ const toDateValue = (date: Date) =>
 // UTC, so the server and the browser agree on which dates have passed
 const getUtcToday = () => new Date().toISOString().slice(0, 10);
 
-export const formatAvailability = (availableFrom: string, { short = false } = {}) => {
-  const today = getUtcToday();
-  if (availableFrom <= today) return 'Available now';
+// The year is left out for a date in the current year
+export const formatDateValue = (dateValue: string) => {
+  const [year, month, day] = dateValue.split('-').map(Number);
 
-  const [year, month, day] = availableFrom.split('-').map(Number);
-  const date = new Date(year, month - 1, day).toLocaleDateString('en-US', {
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
-    year: availableFrom.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
+    year: dateValue.slice(0, 4) === getUtcToday().slice(0, 4) ? undefined : 'numeric',
   });
+};
+
+export const formatAvailability = (availableFrom: string, { short = false } = {}) => {
+  if (availableFrom <= getUtcToday()) return 'Available now';
+
+  const date = formatDateValue(availableFrom);
 
   return short ? `Available ${date}` : `Available from ${date}`;
 };
