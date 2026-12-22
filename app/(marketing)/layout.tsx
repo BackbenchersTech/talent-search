@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Cruflo',
   description:
-    'Discover top-tier candidates with our private, searchable talent showcase. Browse profiles, filter by skills, and connect with professionals looking for their next opportunity.',
+    'Cruflo is a tool for IT and consulting agencies to showcase their available consultants to clients.',
 };
 
 const MarketingLayout = ({ children }: { children: React.ReactNode }) => {

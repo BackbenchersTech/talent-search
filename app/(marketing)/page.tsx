@@ -1,12 +1,17 @@
-import { Hero } from '@/components/sections/Hero';
-
 export default function Home() {
   return (
-    <main className='mx-auto w-full max-w-[1600px] px-6 md:px-8 lg:px-14'>
-      <Hero
-        title='Find your next expert'
-        description='Find top-tier talent for your teams.'
-      />
+    <main>
+      <section className='mx-auto max-w-4xl pt-8 text-center sm:pt-16'>
+        <h1 className='text-4xl leading-tight font-medium sm:text-5xl'>
+          Your talent pool is your next sales channel
+        </h1>
+
+        <p className='mx-auto mt-6 max-w-xl text-gray-800'>
+          Publish beautiful, anonymized talent profiles that help potential clients
+          discover your consultants, explore their expertise, and request interviews —
+          bringing new opportunities directly to your business.
+        </p>
+      </section>
     </main>
   );
 }
