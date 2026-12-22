@@ -37,7 +37,8 @@ export const ExploreFilters = ({
       isBelowSearch ? 'grow' : 'ml-auto',
     )}
   >
-    {/* First: it grows the right-aligned group leftward, so no filter moves */}
+    {/* First: it grows the right-aligned group leftward, so no filter moves; below the
+        search box it is last, at the right end of the line */}
     {hasFilters(filters) && (
       <Button
         variant='ghost'

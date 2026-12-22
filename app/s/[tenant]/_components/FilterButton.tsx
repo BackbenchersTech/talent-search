@@ -13,6 +13,7 @@ import { ReactNode, useRef } from 'react';
 
 interface FilterButtonProps {
   // heads the popover and names the clear button, as in "Clear maximum hourly rate filter"
+  // (it doesn't show as the heading when isTitleHidden is set)
   title: string;
   // for a popover whose content already says what it is; the title stays for screen readers
   isTitleHidden?: boolean;
@@ -50,7 +51,9 @@ export const FilterButton = ({
         </PopoverTrigger>
 
         {/* Anchored to the whole button, X included, and aligned to its end, since the
-            filters sit at the right of the page and the text grows toward the start */}
+            filters sit at the right of the page and the text grows toward the start;
+            it stays aligned to the end when they wrap below the search and start at
+            the left */}
         <PopoverContent anchor={buttonRef} align='end' className='w-72 p-3'>
           <PopoverTitle className={cn('px-0 pt-0', isTitleHidden && 'sr-only')}>
             {title}
