@@ -4,9 +4,14 @@ import { ExploreProfile } from '@/lib/data/profiles/profileTypes';
 export type ExploreFilterValues = {
   maxBillRate: string;
   availableBy: string;
+  minYears: string;
 };
 
-export const NO_FILTERS: ExploreFilterValues = { maxBillRate: '', availableBy: '' };
+export const NO_FILTERS: ExploreFilterValues = {
+  maxBillRate: '',
+  availableBy: '',
+  minYears: '',
+};
 
 export const getMaxBillRate = ({ maxBillRate }: ExploreFilterValues) => {
   const limit = Number(maxBillRate);
@@ -18,8 +23,16 @@ export const getMaxBillRate = ({ maxBillRate }: ExploreFilterValues) => {
 export const getAvailableBy = ({ availableBy }: ExploreFilterValues) =>
   /^\d{4}-\d{2}-\d{2}$/.test(availableBy) ? availableBy : undefined;
 
+export const getMinYears = ({ minYears }: ExploreFilterValues) => {
+  const years = Number(minYears);
+
+  return years > 0 ? years : undefined;
+};
+
 export const hasFilters = (filters: ExploreFilterValues) =>
-  getMaxBillRate(filters) !== undefined || getAvailableBy(filters) !== undefined;
+  getMaxBillRate(filters) !== undefined ||
+  getAvailableBy(filters) !== undefined ||
+  getMinYears(filters) !== undefined;
 
 // A profile is within budget when the lowest rate it asks for fits under the limit,
 // so $80-$120 stays for a limit of $90.
@@ -31,15 +44,19 @@ export const filterExploreProfiles = (
 
   const maxBillRate = getMaxBillRate(filters);
   const availableBy = getAvailableBy(filters);
+  const minYears = getMinYears(filters);
 
-  return profiles.filter(({ billRateMin, candidate: { availableFrom } }) => {
-    const fitsRate =
-      maxBillRate === undefined ||
-      (billRateMin !== undefined && billRateMin <= maxBillRate);
-    const fitsDate =
-      availableBy === undefined ||
-      (availableFrom !== undefined && availableFrom <= availableBy);
+  return profiles.filter(
+    ({ billRateMin, yearsOfExperience, candidate: { availableFrom } }) => {
+      const fitsRate =
+        maxBillRate === undefined ||
+        (billRateMin !== undefined && billRateMin <= maxBillRate);
+      const fitsDate =
+        availableBy === undefined ||
+        (availableFrom !== undefined && availableFrom <= availableBy);
+      const fitsYears = minYears === undefined || yearsOfExperience >= minYears;
 
-    return fitsRate && fitsDate;
-  });
+      return fitsRate && fitsDate && fitsYears;
+    },
+  );
 };
