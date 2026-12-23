@@ -1,3 +1,4 @@
+import { POSTGRES_ERROR_CODE } from '@/lib/constants/postgres';
 import { generatePasscode } from '@/lib/data/sharePages/passcode';
 import { ProfileStatus } from '@/lib/data/profiles/profileTypes';
 import {
@@ -33,7 +34,10 @@ const isSlugTaken = (error: unknown) => {
     constraint_name?: string;
   };
 
-  return code === '23505' && constraint_name === SLUG_UNIQUE_CONSTRAINT;
+  return (
+    code === POSTGRES_ERROR_CODE.UNIQUE_VIOLATION &&
+    constraint_name === SLUG_UNIQUE_CONSTRAINT
+  );
 };
 
 // The transaction has to roll back on a taken slug, so the error is caught outside it.

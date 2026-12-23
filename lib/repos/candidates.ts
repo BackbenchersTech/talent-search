@@ -20,6 +20,7 @@ import {
   CandidatesSortColumn,
   WorkAuthorization,
 } from '@/lib/data/candidates/candidateTypes';
+import { POSTGRES_ERROR_CODE } from '@/lib/constants/postgres';
 import { SORT_ORDER } from '@/lib/constants/sort';
 
 type GetPaginatedOptions = {
@@ -37,7 +38,10 @@ export const isEmailTaken = (error: unknown) => {
     constraint_name?: string;
   };
 
-  return code === '23505' && constraint_name === candidateEmailUniqueIndex;
+  return (
+    code === POSTGRES_ERROR_CODE.UNIQUE_VIOLATION &&
+    constraint_name === candidateEmailUniqueIndex
+  );
 };
 
 // first-of-chain tie-breakers keep pagination stable

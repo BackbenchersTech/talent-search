@@ -1,3 +1,4 @@
+import { POSTGRES_ERROR_CODE } from '@/lib/constants/postgres';
 import { generateRecipientToken } from '@/lib/data/sharePages/recipientToken';
 import { db } from '@/lib/db/client';
 import { SharePageRecipients, recipientEmailUniqueConstraint } from '@/lib/db/schema';
@@ -9,7 +10,10 @@ const isEmailTaken = (error: unknown) => {
     constraint_name?: string;
   };
 
-  return code === '23505' && constraint_name === recipientEmailUniqueConstraint;
+  return (
+    code === POSTGRES_ERROR_CODE.UNIQUE_VIOLATION &&
+    constraint_name === recipientEmailUniqueConstraint
+  );
 };
 
 export const createSharePageRecipientsRepo = (orgId: string) => {

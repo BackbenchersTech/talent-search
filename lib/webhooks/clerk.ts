@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { POSTGRES_ERROR_CODE } from '@/lib/constants/postgres';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
 import type { MembershipRole } from '@/lib/db/schema';
 import { withMembershipsRepo } from '@/lib/repos/memberships';
@@ -20,7 +21,10 @@ import { retryPromise } from '../utils/retryPromise';
 const isUniqueViolation = (error: unknown) => {
   const e = error as { code?: string; cause?: { code?: string } };
 
-  return e?.code === '23505' || e?.cause?.code === '23505';
+  return (
+    e?.code === POSTGRES_ERROR_CODE.UNIQUE_VIOLATION ||
+    e?.cause?.code === POSTGRES_ERROR_CODE.UNIQUE_VIOLATION
+  );
 };
 
 const mapClerkRole = (clerkRole: string): MembershipRole => {
