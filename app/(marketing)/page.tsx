@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+
 export default function Home() {
   return (
     <main>
@@ -11,6 +14,10 @@ export default function Home() {
           discover your consultants, explore their expertise, and request interviews —
           bringing new opportunities directly to your business.
         </p>
+
+        <Button asChild size='lg' className='mt-8 rounded-full'>
+          <Link href='/early-access'>Get early access</Link>
+        </Button>
       </section>
     </main>
   );

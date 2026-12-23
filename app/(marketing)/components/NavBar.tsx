@@ -8,12 +8,21 @@ export const NavBar = () => {
           Cruflo
         </Link>
 
-        <Link
-          href='/login'
-          className='rounded-full bg-gray-100/80 px-4 py-2 duration-300 hover:bg-gray-200/80'
-        >
-          Log in
-        </Link>
+        <div className='flex items-center gap-2'>
+          <Link
+            href='/login'
+            className='rounded-full bg-gray-100/80 px-4 py-2 duration-300 hover:bg-gray-200/80'
+          >
+            Log in
+          </Link>
+
+          <Link
+            href='/early-access'
+            className='bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-4 py-2 duration-300'
+          >
+            Get early access
+          </Link>
+        </div>
       </div>
     </div>
   );
