@@ -35,9 +35,12 @@ import { toast } from 'sonner';
 const ACCESS_OPTIONS = Object.entries(SHARE_ACCESS_LABELS) as [ShareAccess, string][];
 
 const ACCESS_HINTS: Record<ShareAccess, string> = {
-  open: 'Anyone with the link can view the page.',
-  passcode: 'Viewers need an automatically generated passcode to view the page.',
+  open: 'Anyone with the link can view the page. Visits are not tracked.',
+  private:
+    'For specific people. Add recipients to send each a personal link and see who opened it. Anyone else needs an auttomatically generated passcode.',
 };
+
+const HAS_RECIPIENTS_HINT = 'Remove recipients to make this page open.';
 
 const OPEN_NAMES_WARNING =
   'Anyone visiting this page can see candidate names, and it may appear in search results.';
@@ -47,6 +50,7 @@ const ADDRESS_CHANGE_WARNING = 'Links to the old address will stop working.';
 interface SharePageFormProps {
   /** The page being edited; without it the form creates a page. */
   sharePage?: SharePageSettings;
+  hasRecipients?: boolean;
   /** Creates the page already published with this profile on it. */
   profileId?: string;
   /** With `profileId` it gets the page that was created, instead of the editor opening. */
@@ -57,10 +61,11 @@ interface SharePageFormProps {
  * This is a separate component so that closing the dialog discards its state
  * (Radix unmounts the content). Don't switch to <form action>: React resets the
  * form after an action, so a failed save would snap the Access select back to
- * Open while the state still says Passcode.
+ * Open while the state still says Private.
  */
 export const SharePageForm = ({
   sharePage,
+  hasRecipients,
   profileId,
   onSuccess,
 }: SharePageFormProps) => {
@@ -85,6 +90,9 @@ export const SharePageForm = ({
   } | null>(null);
   const [isSaving, startTransition] = useTransition();
 
+  const accessOptions = hasRecipients
+    ? ACCESS_OPTIONS.filter(([value]) => value !== ShareAccess.OPEN)
+    : ACCESS_OPTIONS;
   const trimmedSlug = slug.trim();
   const slugError =
     (isEditingAddress || trimmedSlug ? getShareSlugError(trimmedSlug) : null) ??
@@ -113,7 +121,7 @@ export const SharePageForm = ({
     setShowCandidateNames(checked);
 
     if (checked) {
-      setAccess(ShareAccess.PASSCODE);
+      setAccess(ShareAccess.PRIVATE);
     }
   };
 
@@ -243,7 +251,7 @@ export const SharePageForm = ({
             onChange={(event) => setAccess(event.target.value as ShareAccess)}
             disabled={isSaving}
           >
-            {ACCESS_OPTIONS.map(([value, label]) => (
+            {accessOptions.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
@@ -251,6 +259,10 @@ export const SharePageForm = ({
           </NativeSelect>
 
           <p className='text-sm text-gray-500'>{ACCESS_HINTS[access]}</p>
+
+          {hasRecipients && (
+            <p className='text-sm text-gray-500'>{HAS_RECIPIENTS_HINT}</p>
+          )}
 
           {showCandidateNames && access === ShareAccess.OPEN && (
             <p className='text-sm text-amber-600'>{OPEN_NAMES_WARNING}</p>

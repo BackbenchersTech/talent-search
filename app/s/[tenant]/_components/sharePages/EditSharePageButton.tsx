@@ -9,10 +9,14 @@ const EDIT_LABEL = 'Edit share page';
 
 interface EditSharePageButtonProps {
   sharePage: SharePageSettings;
+  hasRecipients: boolean;
 }
 
-export const EditSharePageButton = ({ sharePage }: EditSharePageButtonProps) => (
-  <SharePageDialog sharePage={sharePage}>
+export const EditSharePageButton = ({
+  sharePage,
+  hasRecipients,
+}: EditSharePageButtonProps) => (
+  <SharePageDialog sharePage={sharePage} hasRecipients={hasRecipients}>
     <Button
       variant='ghost'
       size='icon-sm'

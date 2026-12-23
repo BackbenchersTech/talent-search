@@ -13,12 +13,14 @@ import { KeyIcon, LinkIcon, LockClosedIcon, UserIcon } from '@heroicons/react/24
 interface SharePageSettingsCardProps {
   tenant: string;
   sharePage: SharePage;
+  hasRecipients: boolean;
   className?: string;
 }
 
 export const SharePageSettingsCard = ({
   tenant,
   sharePage,
+  hasRecipients,
   className,
 }: SharePageSettingsCardProps) => {
   const { id, title, slug, showCandidateNames, access, passcode } = sharePage;
@@ -29,6 +31,7 @@ export const SharePageSettingsCard = ({
       action={
         <EditSharePageButton
           sharePage={{ id, title, slug, showCandidateNames, access }}
+          hasRecipients={hasRecipients}
         />
       }
       className={className}
@@ -53,7 +56,7 @@ export const SharePageSettingsCard = ({
           {SHARE_ACCESS_LABELS[access]}
         </InfoItem>
 
-        {access === ShareAccess.PASSCODE && passcode && (
+        {access === ShareAccess.PRIVATE && passcode && (
           <InfoItem
             icon={KeyIcon}
             label='Passcode'

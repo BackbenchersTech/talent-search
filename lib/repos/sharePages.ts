@@ -11,6 +11,7 @@ import {
   Candidates,
   Profiles,
   SharePageProfiles,
+  SharePageRecipients,
   SharePages,
   Users,
 } from '@/lib/db/schema';
@@ -275,7 +276,7 @@ export const createSharePagesRepo = (orgId: string) => {
             ...values,
             orgId,
             createdBy: userId,
-            passcode: values.access === ShareAccess.PASSCODE ? generatePasscode() : null,
+            passcode: values.access === ShareAccess.PRIVATE ? generatePasscode() : null,
           })
           .returning();
 
@@ -312,7 +313,7 @@ export const createSharePagesRepo = (orgId: string) => {
                 createdBy: userId,
                 status: SharePageStatus.PUBLISHED,
                 passcode:
-                  values.access === ShareAccess.PASSCODE ? generatePasscode() : null,
+                  values.access === ShareAccess.PRIVATE ? generatePasscode() : null,
               })
               .returning();
 
@@ -323,8 +324,8 @@ export const createSharePagesRepo = (orgId: string) => {
             return { page };
           }),
       ),
-    // Turning access back to passcode issues a new one, so cookies from an earlier
-    // passcode stay invalid.
+    // Turning access back to private issues a new passcode, so cookies from an earlier
+    // one stay invalid.
     update: async (id: string, values: Partial<PageValues>) =>
       await catchSlugTaken(
         async () =>
@@ -340,8 +341,21 @@ export const createSharePagesRepo = (orgId: string) => {
             }
 
             const access = values.access ?? existing.access;
+
+            if (access === ShareAccess.OPEN) {
+              const [recipient] = await tx
+                .select({ id: SharePageRecipients.id })
+                .from(SharePageRecipients)
+                .where(eq(SharePageRecipients.sharePageId, id))
+                .limit(1);
+
+              if (recipient) {
+                return { error: 'has_recipients' } as const;
+              }
+            }
+
             const passcode =
-              access === ShareAccess.PASSCODE
+              access === ShareAccess.PRIVATE
                 ? (existing.passcode ?? generatePasscode())
                 : null;
 
@@ -358,7 +372,7 @@ export const createSharePagesRepo = (orgId: string) => {
       const [page] = await db
         .update(SharePages)
         .set({ passcode: generatePasscode() })
-        .where(and(pageFilter(id), eq(SharePages.access, ShareAccess.PASSCODE)))
+        .where(and(pageFilter(id), eq(SharePages.access, ShareAccess.PRIVATE)))
         .returning();
 
       return page as SharePageRow | undefined;

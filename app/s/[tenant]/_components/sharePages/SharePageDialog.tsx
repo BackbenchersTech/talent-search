@@ -20,11 +20,16 @@ const EDIT_DESCRIPTION = "Change the page name, address and how it's shared.";
 interface SharePageDialogProps {
   /** The page being edited; without it the dialog creates a page. */
   sharePage?: SharePageSettings;
+  hasRecipients?: boolean;
   /** Element that opens the dialog (button, link, etc.). */
   children: ReactNode;
 }
 
-export const SharePageDialog = ({ sharePage, children }: SharePageDialogProps) => {
+export const SharePageDialog = ({
+  sharePage,
+  hasRecipients,
+  children,
+}: SharePageDialogProps) => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -39,7 +44,11 @@ export const SharePageDialog = ({ sharePage, children }: SharePageDialogProps) =
           </DialogDescription>
         </DialogHeader>
 
-        <SharePageForm sharePage={sharePage} onSuccess={() => setOpen(false)} />
+        <SharePageForm
+          sharePage={sharePage}
+          hasRecipients={hasRecipients}
+          onSuccess={() => setOpen(false)}
+        />
       </DialogContent>
     </Dialog>
   );

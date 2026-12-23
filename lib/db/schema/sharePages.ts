@@ -13,7 +13,7 @@ import { Organizations } from './organizations';
 import { sqlStringList } from './sqlStringList';
 import { Users } from './users';
 
-export const shareAccessValues = ['open', 'passcode'] as const;
+export const shareAccessValues = ['open', 'private'] as const;
 export const sharePageStatusValues = ['draft', 'published'] as const;
 
 export const SharePages = pgTable(
@@ -44,7 +44,7 @@ export const SharePages = pgTable(
     ),
     check(
       'share_pages_passcode_check',
-      sql`${table.access} <> 'passcode' OR ${table.passcode} IS NOT NULL`,
+      sql`${table.access} <> 'private' OR ${table.passcode} IS NOT NULL`,
     ),
     check(
       'share_pages_slug_check',

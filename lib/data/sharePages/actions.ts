@@ -57,7 +57,7 @@ const SharePageSchema = z.object({
       error: ({ input }) => getShareSlugError(String(input)) ?? 'Invalid address.',
     }),
   showCandidateNames: z.boolean(),
-  access: z.enum([ShareAccess.OPEN, ShareAccess.PASSCODE]),
+  access: z.enum([ShareAccess.OPEN, ShareAccess.PRIVATE]),
 });
 
 export type SharePageInput = z.input<typeof SharePageSchema>;
@@ -108,6 +108,10 @@ const SLUG_TAKEN_ERRORS: SharePageErrors = {
 };
 
 const PAGE_NOT_FOUND_ERROR = 'This share page no longer exists.';
+
+const HAS_RECIPIENTS_ERROR = "Remove this page's recipients to make it open.";
+
+const NOT_PRIVATE_ERROR = 'Only a private page can have recipients.';
 
 const PROFILE_NOT_FOUND_ERROR = 'This profile no longer exists.';
 
@@ -224,9 +228,10 @@ export async function updateSharePage(
     );
 
     if ('error' in result) {
-      return result.error === 'slug_taken'
-        ? { errors: SLUG_TAKEN_ERRORS }
-        : { error: PAGE_NOT_FOUND_ERROR };
+      if (result.error === 'slug_taken') return { errors: SLUG_TAKEN_ERRORS };
+      if (result.error === 'has_recipients') return { error: HAS_RECIPIENTS_ERROR };
+
+      return { error: PAGE_NOT_FOUND_ERROR };
     }
   } catch {
     return { error: 'Database error: Failed to update the share page.' };
@@ -467,6 +472,9 @@ export async function addSharePageRecipient(
     if (!page) {
       return { error: PAGE_NOT_FOUND_ERROR };
     }
+    if (page.access !== ShareAccess.PRIVATE) {
+      return { error: NOT_PRIVATE_ERROR };
+    }
 
     const userId = await getOrCreateUserId(clerkUserId);
     const result = await withSharePageRecipientsRepo(orgId, (repo) =>
@@ -536,7 +544,7 @@ export async function unlockSharePage(
     return { error: 'This page is no longer available.' };
   }
 
-  if (page.access !== ShareAccess.PASSCODE) {
+  if (page.access === ShareAccess.OPEN) {
     return {};
   }
 

@@ -152,7 +152,7 @@ export const openSharePageAsRecipient = async (
 };
 
 // A draft or a missing page is unavailable, so a visitor can't tell them apart; a
-// published passcode page shows the gate until the visitor has the passcode cookie or a
+// published private page shows the gate until the visitor has the passcode cookie or a
 // recipient's. Memoized so the page and its metadata share one lookup.
 export const getSharePageView = cache(
   async (orgId: string, slug: string): Promise<SharePageView> => {

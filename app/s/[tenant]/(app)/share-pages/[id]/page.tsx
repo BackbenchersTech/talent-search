@@ -14,7 +14,7 @@ import {
   getSharePageRecipients,
   getSharePageWithProfiles,
 } from '@/lib/data/sharePages/sharePageData';
-import { SharePageStatus } from '@/lib/data/sharePages/sharePageTypes';
+import { ShareAccess, SharePageStatus } from '@/lib/data/sharePages/sharePageTypes';
 import { tenantPath } from '@/lib/tenancy/paths';
 import { ArrowLeftIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
@@ -94,15 +94,22 @@ const SharePageEditorPage = async (props: {
         </WarningNotice>
       )}
 
-      <SharePageSettingsCard tenant={tenant} sharePage={page} className='mt-6' />
-
-      <SharePageRecipientsCard
-        sharePageId={page.id}
-        slug={page.slug}
-        recipients={recipients}
-        suggestions={suggestions}
+      <SharePageSettingsCard
+        tenant={tenant}
+        sharePage={page}
+        hasRecipients={recipients.length > 0}
         className='mt-6'
       />
+
+      {page.access === ShareAccess.PRIVATE && (
+        <SharePageRecipientsCard
+          sharePageId={page.id}
+          slug={page.slug}
+          recipients={recipients}
+          suggestions={suggestions}
+          className='mt-6'
+        />
+      )}
 
       <section>
         <div className='mt-6 mb-3 flex min-h-9 items-center justify-between gap-4'>

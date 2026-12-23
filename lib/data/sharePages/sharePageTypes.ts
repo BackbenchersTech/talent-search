@@ -14,13 +14,13 @@ export const PASSCODE_INPUT_MAX_LENGTH = PASSCODE_LENGTH + 4;
 
 export const ShareAccess = {
   OPEN: 'open',
-  PASSCODE: 'passcode',
+  PRIVATE: 'private',
 } as const;
 export type ShareAccess = (typeof ShareAccess)[keyof typeof ShareAccess];
 
 export const SHARE_ACCESS_LABELS: Record<ShareAccess, string> = {
   open: 'Open',
-  passcode: 'Passcode',
+  private: 'Private',
 };
 
 export const SharePageStatus = {
