@@ -77,6 +77,8 @@ export type SharePageRecipient = {
   id: string;
   name: string;
   email: string;
+  token: string;
+  lastOpenedAt?: Date;
 };
 
 export type RecipientSuggestion = Pick<SharePageRecipient, 'name' | 'email'>;
@@ -93,6 +95,8 @@ export type SelectableSharePageProfilesPage = {
 
 export type PublicSharePage = Pick<SharePage, 'title' | 'access'>;
 
+export type PublicSharePageRecipient = Pick<SharePageRecipient, 'name'>;
+
 // candidateName is only there when the page shows names
 export type SharePageProfileWithCandidate = ProfileCardData &
   Pick<Profile, 'refCode'> & {
@@ -107,4 +111,5 @@ export type SharePageView =
       page: PublicSharePage;
       profiles: SharePageProfileWithCandidate[];
       isDraft: boolean;
+      recipient?: PublicSharePageRecipient;
     };

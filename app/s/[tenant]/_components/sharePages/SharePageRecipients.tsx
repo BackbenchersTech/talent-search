@@ -1,23 +1,46 @@
 'use client';
 
+import { CopyButton } from '@/app/s/[tenant]/_components/CopyButton';
 import { Button } from '@/components/ui/button';
 import { removeSharePageRecipient } from '@/lib/data/sharePages/actions';
 import { SharePageRecipient } from '@/lib/data/sharePages/sharePageTypes';
+import { tenantUrl } from '@/lib/tenancy/paths';
 import { TrashIcon } from '@heroicons/react/24/outline';
+import { useParams } from 'next/navigation';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
 
 const REMOVE_LABEL = 'Remove recipient';
 
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+const timeFormat = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: 'numeric',
+  hour12: true,
+});
+
+const getOpenedLabel = (lastOpenedAt?: Date) =>
+  lastOpenedAt
+    ? `Opened ${dateFormat.format(lastOpenedAt)}, ${timeFormat.format(lastOpenedAt).toLowerCase()}`
+    : 'Not opened yet';
+
 interface SharePageRecipientRowProps {
   sharePageId: string;
+  slug: string;
   recipient: SharePageRecipient;
 }
 
 const SharePageRecipientRow = ({
   sharePageId,
+  slug,
   recipient,
 }: SharePageRecipientRowProps) => {
+  const { tenant } = useParams<{ tenant: string }>();
   const [isPending, startTransition] = useTransition();
 
   const handleRemove = () => {
@@ -38,30 +61,45 @@ const SharePageRecipientRow = ({
       <div className='flex min-w-0 flex-col'>
         <span className='truncate font-medium'>{recipient.name}</span>
         <span className='truncate text-sm text-gray-600'>{recipient.email}</span>
+        <span className='truncate text-sm text-gray-500'>
+          {getOpenedLabel(recipient.lastOpenedAt)}
+        </span>
       </div>
 
-      <Button
-        variant='ghost'
-        size='icon-sm'
-        className='shrink-0 text-gray-400 hover:text-gray-600'
-        onClick={handleRemove}
-        disabled={isPending}
-        aria-label={REMOVE_LABEL}
-        title={REMOVE_LABEL}
-      >
-        <TrashIcon className='size-4' />
-      </Button>
+      <div className='flex shrink-0 items-center gap-1'>
+        <CopyButton
+          value={() => tenantUrl(tenant, `/share/${slug}/r/${recipient.token}`)}
+          noun='link'
+          variant='ghost'
+          size='icon-sm'
+          className='text-gray-400 hover:text-gray-600'
+        />
+
+        <Button
+          variant='ghost'
+          size='icon-sm'
+          className='text-gray-400 hover:text-gray-600'
+          onClick={handleRemove}
+          disabled={isPending}
+          aria-label={REMOVE_LABEL}
+          title={REMOVE_LABEL}
+        >
+          <TrashIcon className='size-4' />
+        </Button>
+      </div>
     </li>
   );
 };
 
 interface SharePageRecipientsProps {
   sharePageId: string;
+  slug: string;
   recipients: SharePageRecipient[];
 }
 
 export const SharePageRecipients = ({
   sharePageId,
+  slug,
   recipients,
 }: SharePageRecipientsProps) =>
   recipients.length ? (
@@ -70,6 +108,7 @@ export const SharePageRecipients = ({
         <SharePageRecipientRow
           key={recipient.id}
           sharePageId={sharePageId}
+          slug={slug}
           recipient={recipient}
         />
       ))}

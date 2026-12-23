@@ -5,7 +5,11 @@ import { withSharePageRecipientsRepo } from '@/lib/repos/sharePageRecipients';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
 import { auth } from '@clerk/nextjs/server';
 import { cache } from 'react';
-import { hasAccessCookie } from './sharePageAccess';
+import {
+  getRecipientToken,
+  hasAccessCookie,
+  saveRecipientToken,
+} from './sharePageAccess';
 import {
   decodeSharePageId,
   mapProfileSharePageRow,
@@ -94,6 +98,17 @@ const isSignedInMember = async (orgId: string) => {
   return clerkUserId ? await isOrgMember(clerkUserId, orgId) : false;
 };
 
+// A member never reviews as a recipient, so the page they see is the generic one.
+const getRecipient = async (orgId: string, pageId: string) => {
+  const token = await getRecipientToken(pageId);
+
+  if (!token || (await isSignedInMember(orgId))) return undefined;
+
+  return await withSharePageRecipientsRepo(orgId, (repo) =>
+    repo.getByToken(pageId, token),
+  );
+};
+
 const getOpenablePage = async (orgId: string, slug: string) => {
   const page = await withSharePagesRepo(orgId, (repo) => repo.getBySlug(slug));
 
@@ -101,26 +116,51 @@ const getOpenablePage = async (orgId: string, slug: string) => {
 
   const isDraft = page.status !== SharePageStatus.PUBLISHED;
   const isOpen = page.access === ShareAccess.OPEN;
+  const recipient = await getRecipient(orgId, page.id);
 
   if ((isDraft || !isOpen) && !(await isSignedInMember(orgId))) {
     if (isDraft) return { kind: 'unavailable' } as const;
 
-    if (!(await hasAccessCookie(page))) return { kind: 'gate' } as const;
+    if (!recipient && !(await hasAccessCookie(page))) return { kind: 'gate' } as const;
   }
 
-  return { kind: 'page', page, isDraft } as const;
+  return { kind: 'page', page, isDraft, recipient } as const;
+};
+
+// What a recipient's personal link does before it redirects to the page: remember who
+// they are and when they came. A member, a draft and an unknown token do nothing, so
+// the page then treats the visitor as it would without the link.
+export const openSharePageAsRecipient = async (
+  orgId: string,
+  slug: string,
+  token: string,
+) => {
+  if (await isSignedInMember(orgId)) return;
+
+  const page = await withSharePagesRepo(orgId, (repo) => repo.getBySlug(slug));
+
+  if (page?.status !== SharePageStatus.PUBLISHED) return;
+
+  await withSharePageRecipientsRepo(orgId, async (repo) => {
+    const recipient = await repo.getByToken(page.id, token);
+
+    if (!recipient) return;
+
+    await repo.markOpened(recipient.id);
+    await saveRecipientToken(page.id, token);
+  });
 };
 
 // A draft or a missing page is unavailable, so a visitor can't tell them apart; a
-// published passcode page shows the gate until the visitor has the cookie. Memoized so
-// the page and its metadata share one lookup.
+// published passcode page shows the gate until the visitor has the passcode cookie or a
+// recipient's. Memoized so the page and its metadata share one lookup.
 export const getSharePageView = cache(
   async (orgId: string, slug: string): Promise<SharePageView> => {
     const opened = await getOpenablePage(orgId, slug);
 
     if (opened.kind !== 'page') return opened;
 
-    const { page, isDraft } = opened;
+    const { page, isDraft, recipient } = opened;
 
     return {
       kind: 'page',
@@ -129,6 +169,7 @@ export const getSharePageView = cache(
         withNames: page.showCandidateNames,
       }),
       isDraft,
+      recipient: recipient && { name: recipient.name },
     };
   },
 );

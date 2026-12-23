@@ -550,9 +550,9 @@ export async function unlockSharePage(
 }
 
 // Public, like unlockSharePage. It answers only while the page shows to this visitor
-// (published, and the gate cookie or a member), and only with profiles that are on the
-// page, so a shortlist can't be used to load any other profile. Names come back only
-// when the page shows them.
+// (published, and open, the gate cookie, a recipient or a member), and only with
+// profiles that are on the page, so a shortlist can't be used to load any other profile.
+// Names come back only when the page shows them.
 export async function loadSharePageShortlist(
   slug: string,
   profileUrlIds: string[],

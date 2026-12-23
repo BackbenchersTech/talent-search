@@ -80,14 +80,15 @@ export const mapSharePageProfileRow = ({
   candidateName: `${firstName} ${lastName}`,
 });
 
-// The token stays out: it is the recipient's credential and nothing in the editor needs it
-// yet.
+// The token is the recipient's credential; the editor gets it only to build Copy link.
 export const mapSharePageRecipientRow = (
   row: InferSelectModel<typeof SharePageRecipients>,
 ): SharePageRecipient => ({
   id: createRecipientId(row.id),
   name: row.name,
   email: row.email,
+  token: row.token,
+  lastOpenedAt: row.lastOpenedAt ?? undefined,
 });
 
 export const mapSharePageListRow = ({

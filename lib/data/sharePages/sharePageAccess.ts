@@ -23,6 +23,16 @@ const getSecret = () => {
 
 const cookieName = (pageId: string) => `share_access_${pageId}`;
 
+const recipientCookieName = (pageId: string) => `share_recipient_${pageId}`;
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  maxAge: COOKIE_MAX_AGE_SECONDS,
+  path: '/',
+} as const;
+
 // Signed with the current passcode, so regenerating it (or switching the page to open
 // and back, which issues a new one) makes every cookie from before stop working.
 const accessToken = (page: PasscodePage) =>
@@ -41,11 +51,12 @@ export const hasAccessCookie = async (page: PasscodePage) => {
 };
 
 export const grantAccess = async (page: PasscodePage) => {
-  (await cookies()).set(cookieName(page.id), accessToken(page), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: COOKIE_MAX_AGE_SECONDS,
-    path: '/',
-  });
+  (await cookies()).set(cookieName(page.id), accessToken(page), cookieOptions);
+};
+
+export const getRecipientToken = async (pageId: string) =>
+  (await cookies()).get(recipientCookieName(pageId))?.value;
+
+export const saveRecipientToken = async (pageId: string, token: string) => {
+  (await cookies()).set(recipientCookieName(pageId), token, cookieOptions);
 };

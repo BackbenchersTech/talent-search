@@ -38,6 +38,12 @@ const ShareLayout = async ({
 
           {view.kind === 'page' && (
             <div className='flex shrink-0 items-center gap-4 sm:gap-6'>
+              {view.recipient && (
+                <span className='hidden max-w-48 truncate text-sm text-gray-500 sm:block'>
+                  Sent to {view.recipient.name}
+                </span>
+              )}
+
               <ShortlistButton />
 
               <ContactUsDialog>

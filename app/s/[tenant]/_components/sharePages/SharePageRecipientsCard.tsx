@@ -8,6 +8,7 @@ import {
 
 interface SharePageRecipientsCardProps {
   sharePageId: string;
+  slug: string;
   recipients: SharePageRecipient[];
   suggestions: RecipientSuggestion[];
   className?: string;
@@ -15,6 +16,7 @@ interface SharePageRecipientsCardProps {
 
 export const SharePageRecipientsCard = ({
   sharePageId,
+  slug,
   recipients,
   suggestions,
   className,
@@ -26,6 +28,6 @@ export const SharePageRecipientsCard = ({
     }
     className={className}
   >
-    <SharePageRecipients sharePageId={sharePageId} recipients={recipients} />
+    <SharePageRecipients sharePageId={sharePageId} slug={slug} recipients={recipients} />
   </InfoCard>
 );

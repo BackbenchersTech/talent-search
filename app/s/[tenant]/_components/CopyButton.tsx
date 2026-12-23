@@ -12,7 +12,8 @@ interface CopyButtonProps extends Pick<
   ComponentProps<typeof Button>,
   'variant' | 'size' | 'className'
 > {
-  value: string;
+  /** A function builds the text when it is copied, for text that needs the browser. */
+  value: string | (() => string);
   /** What is being copied, as in "Copy link". */
   noun: string;
 }
@@ -35,7 +36,7 @@ export const CopyButton = ({
   }, [hasCopied]);
 
   const handleCopy = async () => {
-    if (await copyToClipboard(value)) {
+    if (await copyToClipboard(typeof value === 'function' ? value() : value)) {
       setHasCopied(true);
     } else {
       toast.error(`Could not copy the ${noun}.`);

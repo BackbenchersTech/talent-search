@@ -22,9 +22,10 @@ const isPathnameProtected = (pathname: string) => {
     return false;
   }
 
-  // `/s/<tenant>/share/<slug>` is a share page. The segment must match exactly: the
-  // members-only route is `/share-pages`.
-  if (pathSegments[2] === 'share' && pathSegments.length === 4) {
+  // Everything under `/s/<tenant>/share` is for visitors: share pages and recipients'
+  // personal links. A path with no page there is a 404, not a login. The segment must
+  // match exactly: the members-only route is `/share-pages`.
+  if (pathSegments[2] === 'share') {
     return false;
   }
 

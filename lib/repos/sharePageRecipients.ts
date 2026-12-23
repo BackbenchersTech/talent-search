@@ -2,7 +2,7 @@ import { POSTGRES_ERROR_CODE } from '@/lib/constants/postgres';
 import { generateRecipientToken } from '@/lib/data/sharePages/recipientToken';
 import { db } from '@/lib/db/client';
 import { SharePageRecipients, recipientEmailUniqueConstraint } from '@/lib/db/schema';
-import { and, asc, desc, eq, notInArray } from 'drizzle-orm';
+import { and, asc, desc, eq, notInArray, sql } from 'drizzle-orm';
 
 const isEmailTaken = (error: unknown) => {
   const { code, constraint_name } = ((error as { cause?: unknown })?.cause ?? error) as {
@@ -30,6 +30,23 @@ export const createSharePageRecipientsRepo = (orgId: string) => {
         .from(SharePageRecipients)
         .where(pageFilter(sharePageId))
         .orderBy(asc(SharePageRecipients.createdAt), asc(SharePageRecipients.id)),
+    getByToken: async (sharePageId: string, token: string) => {
+      const [recipient] = await db
+        .select()
+        .from(SharePageRecipients)
+        .where(and(pageFilter(sharePageId), eq(SharePageRecipients.token, token)));
+
+      return recipient;
+    },
+    markOpened: async (id: string) => {
+      await db
+        .update(SharePageRecipients)
+        .set({
+          firstOpenedAt: sql`coalesce(${SharePageRecipients.firstOpenedAt}, now())`,
+          lastOpenedAt: sql`now()`,
+        })
+        .where(and(eq(SharePageRecipients.orgId, orgId), eq(SharePageRecipients.id, id)));
+    },
     // People the agency sent other pages to, each with the name from their newest row.
     // Anyone already on this page is left out, since it can't take them twice.
     getEarlierRecipients: async (sharePageId: string) =>

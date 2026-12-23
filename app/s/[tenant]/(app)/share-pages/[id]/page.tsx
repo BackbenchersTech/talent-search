@@ -98,6 +98,7 @@ const SharePageEditorPage = async (props: {
 
       <SharePageRecipientsCard
         sharePageId={page.id}
+        slug={page.slug}
         recipients={recipients}
         suggestions={suggestions}
         className='mt-6'
