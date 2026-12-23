@@ -127,6 +127,13 @@
       "when": 1797377691265,
       "tag": "0017_candidates_email_required_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797965147860,
+      "tag": "0018_add_share_page_recipients",
+      "breakpoints": true
     }
   ]
 }

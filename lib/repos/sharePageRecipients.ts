@@ -1,0 +1,79 @@
+import { generateRecipientToken } from '@/lib/data/sharePages/recipientToken';
+import { db } from '@/lib/db/client';
+import { SharePageRecipients, recipientEmailUniqueConstraint } from '@/lib/db/schema';
+import { and, asc, eq } from 'drizzle-orm';
+
+const isEmailTaken = (error: unknown) => {
+  const { code, constraint_name } = ((error as { cause?: unknown })?.cause ?? error) as {
+    code?: string;
+    constraint_name?: string;
+  };
+
+  return code === '23505' && constraint_name === recipientEmailUniqueConstraint;
+};
+
+export const createSharePageRecipientsRepo = (orgId: string) => {
+  const pageFilter = (sharePageId: string) =>
+    and(
+      eq(SharePageRecipients.orgId, orgId),
+      eq(SharePageRecipients.sharePageId, sharePageId),
+    );
+
+  return {
+    getAllByPageId: async (sharePageId: string) =>
+      await db
+        .select()
+        .from(SharePageRecipients)
+        .where(pageFilter(sharePageId))
+        .orderBy(asc(SharePageRecipients.createdAt), asc(SharePageRecipients.id)),
+    // The email is stored lower-cased (a check in the database enforces it), so the
+    // same person can't be on a page twice. The page has to belong to the agency: the
+    // foreign key refuses it otherwise, and the caller checks first.
+    create: async ({
+      userId,
+      sharePageId,
+      email,
+      ...values
+    }: {
+      userId: string;
+      sharePageId: string;
+      name: string;
+      email: string;
+    }) => {
+      try {
+        const [recipient] = await db
+          .insert(SharePageRecipients)
+          .values({
+            ...values,
+            orgId,
+            sharePageId,
+            email: email.toLowerCase(),
+            token: generateRecipientToken(),
+            createdBy: userId,
+          })
+          .returning();
+
+        return { recipient };
+      } catch (error) {
+        if (isEmailTaken(error)) {
+          return { error: 'email_taken' } as const;
+        }
+
+        throw error;
+      }
+    },
+    remove: async (sharePageId: string, id: string) => {
+      await db
+        .delete(SharePageRecipients)
+        .where(and(pageFilter(sharePageId), eq(SharePageRecipients.id, id)));
+    },
+  };
+};
+
+export const withSharePageRecipientsRepo = <T>(
+  orgId: string,
+  fn: (repo: ReturnType<typeof createSharePageRecipientsRepo>) => Promise<T>,
+) => {
+  const repo = createSharePageRecipientsRepo(orgId);
+  return fn(repo);
+};

@@ -1,5 +1,6 @@
 import { index, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { Organizations } from './organizations';
+import { SharePageRecipients } from './sharePageRecipients';
 import { SharePages } from './sharePages';
 
 export const Requests = pgTable(
@@ -14,6 +15,9 @@ export const Requests = pgTable(
     company: text('company'),
     note: text('note'),
     sharePageId: uuid('share_page_id').references(() => SharePages.id, {
+      onDelete: 'set null',
+    }),
+    recipientId: uuid('recipient_id').references(() => SharePageRecipients.id, {
       onDelete: 'set null',
     }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

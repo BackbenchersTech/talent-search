@@ -8,5 +8,6 @@ export * from './profiles';
 export * from './requestProfiles';
 export * from './requests';
 export * from './sharePageProfiles';
+export * from './sharePageRecipients';
 export * from './sharePages';
 export * from './users';
