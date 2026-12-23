@@ -2,6 +2,7 @@
 
 import { NAV_ICONS } from '@/app/s/[tenant]/_utils/navIcons';
 import { createNavItems, isActive } from '@/app/s/[tenant]/_utils/navigation';
+import { CascadeMark } from '@/components/brand/CascadeMark';
 import { cn } from '@/lib/utils/cn';
 import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/nextjs';
 import { ArrowRightEndOnRectangleIcon } from '@heroicons/react/24/outline';
@@ -21,9 +22,8 @@ export const SideNav = () => {
       <div className='flex w-20 grow flex-col overflow-x-visible border-r border-gray-200 bg-white/5'>
         <section className='flex flex-1 flex-col'>
           <div className='flex justify-center p-3'>
-            {/* TODO: replace with logo SVG */}
-            <div className='flex h-[56px] w-[55px] items-center justify-center text-[30px]'>
-              ff
+            <div className='flex h-[56px] w-[55px] items-center justify-center text-gray-950'>
+              <CascadeMark className='h-7' />
             </div>
           </div>
 
