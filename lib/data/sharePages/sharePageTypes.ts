@@ -73,6 +73,14 @@ export type SharePageProfile = {
   candidateName: string;
 };
 
+export type SharePageRecipient = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type RecipientSuggestion = Pick<SharePageRecipient, 'name' | 'email'>;
+
 export const SELECT_PROFILES_PAGE_SIZE = 20;
 export const SELECT_PROFILES_SEARCH_MAX_LENGTH = 100;
 

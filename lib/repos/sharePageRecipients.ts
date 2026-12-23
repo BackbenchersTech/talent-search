@@ -2,7 +2,7 @@ import { POSTGRES_ERROR_CODE } from '@/lib/constants/postgres';
 import { generateRecipientToken } from '@/lib/data/sharePages/recipientToken';
 import { db } from '@/lib/db/client';
 import { SharePageRecipients, recipientEmailUniqueConstraint } from '@/lib/db/schema';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, notInArray } from 'drizzle-orm';
 
 const isEmailTaken = (error: unknown) => {
   const { code, constraint_name } = ((error as { cause?: unknown })?.cause ?? error) as {
@@ -30,6 +30,28 @@ export const createSharePageRecipientsRepo = (orgId: string) => {
         .from(SharePageRecipients)
         .where(pageFilter(sharePageId))
         .orderBy(asc(SharePageRecipients.createdAt), asc(SharePageRecipients.id)),
+    // People the agency sent other pages to, each with the name from their newest row.
+    // Anyone already on this page is left out, since it can't take them twice.
+    getEarlierRecipients: async (sharePageId: string) =>
+      await db
+        .selectDistinctOn([SharePageRecipients.email], {
+          name: SharePageRecipients.name,
+          email: SharePageRecipients.email,
+        })
+        .from(SharePageRecipients)
+        .where(
+          and(
+            eq(SharePageRecipients.orgId, orgId),
+            notInArray(
+              SharePageRecipients.email,
+              db
+                .select({ email: SharePageRecipients.email })
+                .from(SharePageRecipients)
+                .where(pageFilter(sharePageId)),
+            ),
+          ),
+        )
+        .orderBy(asc(SharePageRecipients.email), desc(SharePageRecipients.createdAt)),
     // The email is stored lower-cased (a check in the database enforces it), so the
     // same person can't be on a page twice. The page has to belong to the agency: the
     // foreign key refuses it otherwise, and the caller checks first.

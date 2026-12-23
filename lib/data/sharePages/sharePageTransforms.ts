@@ -1,6 +1,6 @@
 import { createCandidateId } from '@/lib/data/candidates/candidateTransforms';
 import { createProfileId, createRefCode } from '@/lib/data/profiles/profileTransforms';
-import { SharePages } from '@/lib/db/schema';
+import { SharePageRecipients, SharePages } from '@/lib/db/schema';
 import { encodeUUID } from '@/lib/utils/base62';
 import { createUrlIdDecoder } from '@/lib/utils/createUrlIdDecoder';
 import { InferSelectModel } from 'drizzle-orm';
@@ -10,12 +10,18 @@ import {
   SharePage,
   SharePageListItem,
   SharePageProfile,
+  SharePageRecipient,
 } from './sharePageTypes';
 
 export const SHARE_PAGE_ID_PREFIX = 'page_';
 export const createSharePageId = (id: string) =>
   `${SHARE_PAGE_ID_PREFIX}${encodeUUID(id)}`;
 export const decodeSharePageId = createUrlIdDecoder(SHARE_PAGE_ID_PREFIX);
+
+export const RECIPIENT_ID_PREFIX = 'rcpt_';
+export const createRecipientId = (id: string) =>
+  `${RECIPIENT_ID_PREFIX}${encodeUUID(id)}`;
+export const decodeRecipientId = createUrlIdDecoder(RECIPIENT_ID_PREFIX);
 
 // passcodes are shown as "K7M2-9QX4" and stored without the hyphen
 export const formatPasscode = (passcode: string) =>
@@ -72,6 +78,16 @@ export const mapSharePageProfileRow = ({
   title,
   refCode: createRefCode(id),
   candidateName: `${firstName} ${lastName}`,
+});
+
+// The token stays out: it is the recipient's credential and nothing in the editor needs it
+// yet.
+export const mapSharePageRecipientRow = (
+  row: InferSelectModel<typeof SharePageRecipients>,
+): SharePageRecipient => ({
+  id: createRecipientId(row.id),
+  name: row.name,
+  email: row.email,
 });
 
 export const mapSharePageListRow = ({

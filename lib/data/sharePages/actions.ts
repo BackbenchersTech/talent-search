@@ -3,10 +3,14 @@
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
+import { withSharePageRecipientsRepo } from '@/lib/repos/sharePageRecipients';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
 import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
 import { ShortlistProfile } from '@/lib/data/profiles/profileTypes';
-import { MAX_REQUEST_PROFILES } from '@/lib/data/requests/requestTypes';
+import {
+  MAX_REQUEST_PROFILES,
+  REQUEST_MAX_LENGTHS,
+} from '@/lib/data/requests/requestTypes';
 import { TENANT_HEADER } from '@/lib/tenancy/config';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
 import { revalidatePath } from 'next/cache';
@@ -21,7 +25,11 @@ import {
   getSharePageView,
   searchSelectableProfiles,
 } from './sharePageData';
-import { createSharePageId, decodeSharePageId } from './sharePageTransforms';
+import {
+  createSharePageId,
+  decodeRecipientId,
+  decodeSharePageId,
+} from './sharePageTransforms';
 import {
   CreatedSharePage,
   ProfileSharePage,
@@ -56,6 +64,32 @@ export type SharePageInput = z.input<typeof SharePageSchema>;
 export type SharePageErrors = Partial<
   Record<keyof SharePageInput, { errors?: string[] }>
 >;
+
+// The limits are the request form's: a recipient's details are copied onto the requests
+// they send, so they have to fit there.
+const RecipientSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, { error: 'Please enter a name.' })
+    .max(REQUEST_MAX_LENGTHS.name, {
+      error: `Name must be ${REQUEST_MAX_LENGTHS.name} characters or fewer.`,
+    }),
+  email: z
+    .string()
+    .trim()
+    .min(1, { error: 'Please enter an email address.' })
+    .max(REQUEST_MAX_LENGTHS.email, {
+      error: `Email must be ${REQUEST_MAX_LENGTHS.email} characters or fewer.`,
+    })
+    .pipe(z.email({ error: 'Please enter a valid email address.' })),
+});
+
+export type SharePageRecipientInput = z.input<typeof RecipientSchema>;
+export type SharePageRecipientResult = {
+  errors?: Partial<Record<keyof SharePageRecipientInput, { errors?: string[] }>>;
+  error?: string;
+};
 
 const UnlockSchema = z.object({
   slug: z.string().max(SHARE_SLUG_MAX_LENGTH),
@@ -405,6 +439,70 @@ export async function removeSharePageProfile(
     await withSharePagesRepo(orgId, (repo) => repo.removeProfile(sharePageId, profileId));
   } catch {
     return { error: 'Database error: Failed to remove the profile from the page.' };
+  }
+
+  revalidateSharePageRoutes();
+
+  return {};
+}
+
+export async function addSharePageRecipient(
+  sharePageUrlId: string,
+  input: SharePageRecipientInput,
+): Promise<SharePageRecipientResult> {
+  const validatedFields = RecipientSchema.safeParse(input);
+  if (!validatedFields.success) {
+    return { errors: z.treeifyError(validatedFields.error).properties || {} };
+  }
+
+  const sharePageId = decodeSharePageId(sharePageUrlId);
+  if (!sharePageId) {
+    return { error: PAGE_NOT_FOUND_ERROR };
+  }
+
+  const { clerkUserId, orgId } = await getAppContext();
+
+  try {
+    const page = await withSharePagesRepo(orgId, (repo) => repo.getById(sharePageId));
+    if (!page) {
+      return { error: PAGE_NOT_FOUND_ERROR };
+    }
+
+    const userId = await getOrCreateUserId(clerkUserId);
+    const result = await withSharePageRecipientsRepo(orgId, (repo) =>
+      repo.create({ ...validatedFields.data, userId, sharePageId }),
+    );
+
+    if ('error' in result) {
+      return { errors: { email: { errors: ['This person is already on this page.'] } } };
+    }
+  } catch {
+    return { error: 'Database error: Failed to add the recipient.' };
+  }
+
+  revalidateSharePageRoutes();
+
+  return {};
+}
+
+export async function removeSharePageRecipient(
+  sharePageUrlId: string,
+  recipientUrlId: string,
+): Promise<{ error?: string }> {
+  const sharePageId = decodeSharePageId(sharePageUrlId);
+  const recipientId = decodeRecipientId(recipientUrlId);
+  if (!sharePageId || !recipientId) {
+    return { error: PAGE_NOT_FOUND_ERROR };
+  }
+
+  const { orgId } = await getAppContext();
+
+  try {
+    await withSharePageRecipientsRepo(orgId, (repo) =>
+      repo.remove(sharePageId, recipientId),
+    );
+  } catch {
+    return { error: 'Database error: Failed to remove the recipient.' };
   }
 
   revalidateSharePageRoutes();

@@ -4,12 +4,16 @@ import { ManageSharePageProfilesButton } from '@/app/s/[tenant]/_components/shar
 import { SharePageActionsMenu } from '@/app/s/[tenant]/_components/sharePages/SharePageActionsMenu';
 import { SharePageProfiles } from '@/app/s/[tenant]/_components/sharePages/SharePageProfiles';
 import { SharePagePublishButton } from '@/app/s/[tenant]/_components/sharePages/SharePagePublishButton';
+import { SharePageRecipientsCard } from '@/app/s/[tenant]/_components/sharePages/SharePageRecipientsCard';
 import { SharePageSettingsCard } from '@/app/s/[tenant]/_components/sharePages/SharePageSettingsCard';
 import { SharePageStatusBadge } from '@/app/s/[tenant]/_components/sharePages/SharePageStatusBadge';
 import { WarningNotice } from '@/app/s/[tenant]/_components/WarningNotice';
 import { Button } from '@/components/ui/button';
 import { getAppContext } from '@/lib/auth/getAppContext';
-import { getSharePageWithProfiles } from '@/lib/data/sharePages/sharePageData';
+import {
+  getSharePageRecipients,
+  getSharePageWithProfiles,
+} from '@/lib/data/sharePages/sharePageData';
 import { SharePageStatus } from '@/lib/data/sharePages/sharePageTypes';
 import { tenantPath } from '@/lib/tenancy/paths';
 import { ArrowLeftIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
@@ -20,7 +24,10 @@ const SharePageEditorPage = async (props: {
 }) => {
   const { tenant, id } = await props.params;
   const { orgId } = await getAppContext();
-  const result = await getSharePageWithProfiles(orgId, id);
+  const [result, { recipients, suggestions }] = await Promise.all([
+    getSharePageWithProfiles(orgId, id),
+    getSharePageRecipients(orgId, id),
+  ]);
 
   if (!result) {
     return (
@@ -88,6 +95,13 @@ const SharePageEditorPage = async (props: {
       )}
 
       <SharePageSettingsCard tenant={tenant} sharePage={page} className='mt-6' />
+
+      <SharePageRecipientsCard
+        sharePageId={page.id}
+        recipients={recipients}
+        suggestions={suggestions}
+        className='mt-6'
+      />
 
       <section>
         <div className='mt-6 mb-3 flex min-h-9 items-center justify-between gap-4'>

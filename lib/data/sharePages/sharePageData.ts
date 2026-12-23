@@ -1,6 +1,7 @@
 import { isOrgMember } from '@/lib/auth/isOrgMember';
 import { getSearchTerms } from '@/lib/data/candidates/candidateSearch';
 import { getSharePageProfiles } from '@/lib/data/profiles/profileData';
+import { withSharePageRecipientsRepo } from '@/lib/repos/sharePageRecipients';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
 import { auth } from '@clerk/nextjs/server';
 import { cache } from 'react';
@@ -10,6 +11,7 @@ import {
   mapProfileSharePageRow,
   mapSharePageListRow,
   mapSharePageProfileRow,
+  mapSharePageRecipientRow,
   mapSharePageRowToSharePage,
 } from './sharePageTransforms';
 import {
@@ -42,6 +44,20 @@ export const getSharePageWithProfiles = async (orgId: string, sharePageUrlId: st
           profiles: profiles.map(mapSharePageProfileRow),
         }
       : undefined;
+  });
+};
+
+export const getSharePageRecipients = async (orgId: string, sharePageUrlId: string) => {
+  const id = decodeSharePageId(sharePageUrlId);
+  if (!id) return { recipients: [], suggestions: [] };
+
+  return await withSharePageRecipientsRepo(orgId, async (repo) => {
+    const [recipients, suggestions] = await Promise.all([
+      repo.getAllByPageId(id),
+      repo.getEarlierRecipients(id),
+    ]);
+
+    return { recipients: recipients.map(mapSharePageRecipientRow), suggestions };
   });
 };
 
