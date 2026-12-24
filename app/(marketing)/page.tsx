@@ -1,3 +1,4 @@
+import { ProductWindow } from '@/app/(marketing)/components/ProductWindow';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
@@ -19,6 +20,8 @@ export default function Home() {
           <Link href='/early-access'>Get early access</Link>
         </Button>
       </section>
+
+      <ProductWindow />
     </main>
   );
 }
