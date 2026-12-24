@@ -183,3 +183,12 @@ export const getSharePageForRequest = async (orgId: string, slug: string) => {
     ? { sharePageId: opened.page.id, recipient: opened.recipient }
     : undefined;
 };
+
+// Only a recipient's own link lets a visitor decide, and only on a published page.
+export const getReviewingRecipient = async (orgId: string, slug: string) => {
+  const opened = await getSharePageForRequest(orgId, slug);
+
+  return opened?.recipient
+    ? { sharePageId: opened.sharePageId, recipientId: opened.recipient.id }
+    : undefined;
+};

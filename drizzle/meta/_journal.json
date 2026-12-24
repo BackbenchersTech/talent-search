@@ -148,6 +148,13 @@
       "when": 1798067689133,
       "tag": "0020_rename_passcode_access_to_private",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798137294652,
+      "tag": "0021_add_share_page_decisions",
+      "breakpoints": true
     }
   ]
 }

@@ -41,6 +41,11 @@ export const SharePageRecipients = pgTable(
       foreignColumns: [SharePages.id, SharePages.orgId],
     }).onDelete('cascade'),
     unique('share_page_recipients_id_organization_id_unique').on(table.id, table.orgId),
+    unique('share_page_recipients_id_share_page_id_organization_id_unique').on(
+      table.id,
+      table.sharePageId,
+      table.orgId,
+    ),
     unique(recipientEmailUniqueConstraint).on(table.sharePageId, table.email),
     unique('share_page_recipients_token_unique').on(table.token),
   ],

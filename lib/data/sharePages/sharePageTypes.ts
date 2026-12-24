@@ -93,6 +93,13 @@ export type SelectableSharePageProfilesPage = {
   hasMore: boolean;
 };
 
+export const RecipientDecision = {
+  SHORTLIST: 'shortlist',
+  PASS: 'pass',
+} as const;
+export type RecipientDecision =
+  (typeof RecipientDecision)[keyof typeof RecipientDecision];
+
 export type PublicSharePage = Pick<SharePage, 'title' | 'access'>;
 
 export type PublicSharePageRecipient = Pick<SharePageRecipient, 'name'>;

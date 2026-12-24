@@ -3,6 +3,7 @@
 import { getAppContext } from '@/lib/auth/getAppContext';
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
+import { withSharePageDecisionsRepo } from '@/lib/repos/sharePageDecisions';
 import { withSharePageRecipientsRepo } from '@/lib/repos/sharePageRecipients';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
 import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
@@ -21,6 +22,7 @@ import { isPasscodeMatch } from './passcode';
 import { grantAccess } from './sharePageAccess';
 import { getShareSlugError } from './sharePageSlug';
 import {
+  getReviewingRecipient,
   getSharePagesForProfile,
   getSharePageView,
   searchSelectableProfiles,
@@ -36,6 +38,7 @@ import {
   SelectableSharePageProfilesPage,
   MAX_SHARE_PAGE_PROFILES,
   PASSCODE_INPUT_MAX_LENGTH,
+  RecipientDecision,
   SHARE_SLUG_MAX_LENGTH,
   SHARE_TITLE_MAX_LENGTH,
   ShareAccess,
@@ -590,4 +593,51 @@ export async function loadSharePageShortlist(
 
     return { id, title, refCode, candidateName };
   });
+}
+
+const DecisionSchema = z.object({
+  sharePageSlug: z.string().max(SHARE_SLUG_MAX_LENGTH),
+  profileId: z.string(),
+  // null takes the decision back
+  decision: z.enum([RecipientDecision.SHORTLIST, RecipientDecision.PASS]).nullable(),
+});
+
+export type DecisionInput = z.input<typeof DecisionSchema>;
+
+// Public: the recipient comes from their link's cookie, never from an argument.
+export async function saveRecipientDecision(
+  input: DecisionInput,
+): Promise<{ error?: string }> {
+  const unavailable = {
+    error: 'We couldn’t save that. Reload the page and try again.',
+  };
+
+  const tenant = (await headers()).get(TENANT_HEADER);
+  const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
+  if (!orgId) {
+    notFound();
+  }
+
+  const parsed = DecisionSchema.safeParse(input);
+  if (!parsed.success) return unavailable;
+
+  const { sharePageSlug, decision } = parsed.data;
+  const profileId = decodeProfileId(parsed.data.profileId);
+  const reviewing = profileId
+    ? await getReviewingRecipient(orgId, sharePageSlug)
+    : undefined;
+  if (!profileId || !reviewing) return unavailable;
+
+  const { sharePageId, recipientId } = reviewing;
+
+  const result = await withSharePageDecisionsRepo(orgId, async (repo) => {
+    if (decision) {
+      return await repo.save({ recipientId, sharePageId, profileId, decision });
+    }
+
+    await repo.remove({ recipientId, profileId });
+    return {};
+  });
+
+  return 'error' in result ? unavailable : {};
 }
