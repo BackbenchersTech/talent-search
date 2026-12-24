@@ -28,6 +28,7 @@ const ShareLayout = async ({
     <ShortlistProvider
       tenant={tenant}
       sharePageSlug={slug}
+      recipientName={view.kind === 'page' ? view.recipient?.name : undefined}
       loadProfiles={loadSharePageShortlist.bind(null, slug)}
     >
       <div className='flex h-full flex-col'>

@@ -6,6 +6,8 @@ interface ShortlistContextValue {
   profileIds: string[];
   // set on a share page, so a request sent from it can be tagged with the page
   sharePageSlug?: string;
+  // set for a visitor who came through their personal link
+  recipientName?: string;
   isShortlisted: (profileId: string) => boolean;
   // adds or removes; a full shortlist opens the dialog instead of adding
   toggle: (profileId: string) => void;

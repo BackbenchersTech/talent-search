@@ -2,7 +2,7 @@
 
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
-import { getSharePageIdForRequest } from '@/lib/data/sharePages/sharePageData';
+import { getSharePageForRequest } from '@/lib/data/sharePages/sharePageData';
 import { SHARE_SLUG_MAX_LENGTH } from '@/lib/data/sharePages/sharePageTypes';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { withRequestsRepo } from '@/lib/repos/requests';
@@ -47,14 +47,30 @@ export type CreateRequestResult = {
 // Public: anyone on the agency's page can call this. The org comes from the tenant
 // being visited, with no membership check.
 export async function createRequest(input: RequestInput): Promise<CreateRequestResult> {
-  const validatedFields = RequestSchema.safeParse(input);
+  const requestHeaders = await headers();
+  const tenant = requestHeaders.get(TENANT_HEADER);
+  const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
+  if (!tenant || !orgId) {
+    notFound();
+  }
+
+  // A page the visitor can't open is left off rather than refused, so a request never
+  // shows whether a page exists.
+  const slug = RequestSchema.pick({ sharePageSlug: true }).safeParse(input).data
+    ?.sharePageSlug;
+  const sharePage = slug ? await getSharePageForRequest(orgId, slug) : undefined;
+  const recipient = sharePage?.recipient;
+
+  // A recipient's name and email come from their link's cookie, never from the form.
+  const validatedFields = RequestSchema.safeParse(
+    recipient ? { ...input, name: recipient.name, email: recipient.email } : input,
+  );
   if (!validatedFields.success) {
     return { errors: z.treeifyError(validatedFields.error).properties || {} };
   }
 
   const {
     profileIds: profileUrlIds = [],
-    sharePageSlug,
     name,
     email,
     company,
@@ -65,13 +81,6 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
 
   // a bot gets the same answer as a person, so it can't tell it was dropped
   if (hpField) return {};
-
-  const requestHeaders = await headers();
-  const tenant = requestHeaders.get(TENANT_HEADER);
-  const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
-  if (!tenant || !orgId) {
-    notFound();
-  }
 
   if (!(await verifyTurnstileToken(turnstileToken))) {
     return {
@@ -93,19 +102,14 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
     );
     const unavailableCount = requestedIds.size - profileIds.length;
 
-    // A page the visitor can't open is left off rather than refused, so a request never
-    // shows whether a page exists.
-    const sharePageId = sharePageSlug
-      ? await getSharePageIdForRequest(orgId, sharePageSlug)
-      : undefined;
-
     await withRequestsRepo(orgId, (repo) =>
       repo.create({
         name,
         email,
         company: company || null,
         note: note || null,
-        sharePageId: sharePageId ?? null,
+        sharePageId: sharePage?.sharePageId ?? null,
+        recipientId: recipient?.id ?? null,
         profileIds,
       }),
     );
@@ -118,7 +122,7 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
         host: requestHeaders.get('host') ?? 'localhost',
         visitor: { name, email, company: company || null, note: note || null },
         profileIds,
-        sharePageId: sharePageId ?? null,
+        sharePageId: sharePage?.sharePageId ?? null,
         unavailableCount,
       }),
     );

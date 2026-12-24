@@ -11,8 +11,14 @@ export const RequestSent = ({ email, unavailableCount }: SentRequest) => (
 
     <DialogTitle className='sr-only'>Request submitted</DialogTitle>
     <DialogDescription className='text-foreground text-base'>
-      Your request was submitted. A team member will contact you soon at{' '}
-      <span className='font-medium break-all'>{email}</span>.
+      Your request was submitted. A team member will contact you soon
+      {email && (
+        <>
+          {' '}
+          at <span className='font-medium break-all'>{email}</span>
+        </>
+      )}
+      .
     </DialogDescription>
 
     {unavailableCount > 0 && (

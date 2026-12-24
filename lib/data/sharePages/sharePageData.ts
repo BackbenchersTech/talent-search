@@ -176,8 +176,10 @@ export const getSharePageView = cache(
 
 // For tagging a request with the page it came from: the same rule as the page itself,
 // and a member previewing a draft doesn't count.
-export const getSharePageIdForRequest = async (orgId: string, slug: string) => {
+export const getSharePageForRequest = async (orgId: string, slug: string) => {
   const opened = await getOpenablePage(orgId, slug);
 
-  return opened.kind === 'page' && !opened.isDraft ? opened.page.id : undefined;
+  return opened.kind === 'page' && !opened.isDraft
+    ? { sharePageId: opened.page.id, recipient: opened.recipient }
+    : undefined;
 };
