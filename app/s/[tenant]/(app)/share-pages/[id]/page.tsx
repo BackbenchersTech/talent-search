@@ -11,6 +11,7 @@ import { WarningNotice } from '@/app/s/[tenant]/_components/WarningNotice';
 import { Button } from '@/components/ui/button';
 import { getAppContext } from '@/lib/auth/getAppContext';
 import {
+  getSharePageDecisions,
   getSharePageRecipients,
   getSharePageWithProfiles,
 } from '@/lib/data/sharePages/sharePageData';
@@ -24,9 +25,10 @@ const SharePageEditorPage = async (props: {
 }) => {
   const { tenant, id } = await props.params;
   const { orgId } = await getAppContext();
-  const [result, { recipients, suggestions }] = await Promise.all([
+  const [result, { recipients, suggestions }, decisions] = await Promise.all([
     getSharePageWithProfiles(orgId, id),
     getSharePageRecipients(orgId, id),
+    getSharePageDecisions(orgId, id),
   ]);
 
   if (!result) {
@@ -125,7 +127,11 @@ const SharePageEditorPage = async (props: {
           )}
         </div>
 
-        <SharePageProfiles sharePageId={page.id} profiles={profiles} />
+        <SharePageProfiles
+          sharePageId={page.id}
+          profiles={profiles}
+          decisions={decisions}
+        />
       </section>
     </PageContainer>
   );

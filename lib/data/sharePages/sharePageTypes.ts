@@ -104,6 +104,17 @@ export type PublicSharePage = Pick<SharePage, 'title' | 'access'>;
 
 export type RecipientDecisions = Partial<Record<string, RecipientDecision>>;
 
+export type SharePageProfileDecision = {
+  recipientId: string;
+  recipientName: string;
+  decision: RecipientDecision;
+};
+
+// keyed by profile id
+export type SharePageDecisionsByProfile = Partial<
+  Record<string, SharePageProfileDecision[]>
+>;
+
 export type PublicSharePageRecipient = Pick<SharePageRecipient, 'name'> & {
   decisions: RecipientDecisions;
 };

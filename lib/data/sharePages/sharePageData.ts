@@ -13,6 +13,7 @@ import {
   saveRecipientToken,
 } from './sharePageAccess';
 import {
+  createRecipientId,
   decodeSharePageId,
   mapProfileSharePageRow,
   mapSharePageListRow,
@@ -21,6 +22,7 @@ import {
   mapSharePageRowToSharePage,
 } from './sharePageTransforms';
 import {
+  SharePageDecisionsByProfile,
   SELECT_PROFILES_PAGE_SIZE,
   SELECT_PROFILES_SEARCH_MAX_LENGTH,
   SelectableSharePageProfilesPage,
@@ -65,6 +67,23 @@ export const getSharePageRecipients = async (orgId: string, sharePageUrlId: stri
 
     return { recipients: recipients.map(mapSharePageRecipientRow), suggestions };
   });
+};
+
+export const getSharePageDecisions = async (orgId: string, sharePageUrlId: string) => {
+  const byProfile: SharePageDecisionsByProfile = {};
+  const id = decodeSharePageId(sharePageUrlId);
+  if (!id) return byProfile;
+
+  const rows = await withSharePageDecisionsRepo(orgId, (repo) => repo.getAllByPageId(id));
+
+  for (const { profileId, recipientId, ...row } of rows) {
+    (byProfile[createProfileId(profileId)] ??= []).push({
+      ...row,
+      recipientId: createRecipientId(recipientId),
+    });
+  }
+
+  return byProfile;
 };
 
 export const searchSelectableProfiles = async (
