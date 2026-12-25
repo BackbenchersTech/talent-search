@@ -16,6 +16,7 @@ interface ReviewProviderProps {
   profiles: { id: string; title: string }[];
   // only set for a recipient
   initialDecisions?: RecipientDecisions;
+  initialSentDecisions?: RecipientDecisions;
   children: ReactNode;
 }
 
@@ -23,10 +24,12 @@ export const ReviewProvider = ({
   sharePageSlug,
   profiles,
   initialDecisions,
+  initialSentDecisions,
   children,
 }: ReviewProviderProps) => {
   const isRecipient = initialDecisions !== undefined;
   const [decisions, setDecisions] = useState(initialDecisions ?? {});
+  const [sentDecisions, setSentDecisions] = useState(initialSentDecisions);
 
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
   const router = useRouter();
@@ -44,6 +47,9 @@ export const ReviewProvider = ({
   const shortlistedCount = profiles.filter(
     ({ id }) => decisions[id] === RecipientDecision.SHORTLIST,
   ).length;
+
+  const hasUnsentChanges =
+    !!sentDecisions && profiles.some(({ id }) => decisions[id] !== sentDecisions[id]);
 
   const show = (profileId: string) => {
     router.replace(`${pathname}?profileId=${profileId}`, { scroll: false });
@@ -131,6 +137,8 @@ export const ReviewProvider = ({
               shortlistedCount,
               isSubmitOpen,
               setIsSubmitOpen,
+              hasUnsentChanges,
+              recordSentDecisions: () => setSentDecisions(decisions),
             }
           : null
       }

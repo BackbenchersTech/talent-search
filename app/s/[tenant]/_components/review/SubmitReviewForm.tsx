@@ -27,7 +27,13 @@ export const SubmitReviewForm = ({ onSent }: SubmitReviewFormProps) => {
 
   if (!review) return null;
 
-  const { sharePageSlug, shortlistedCount, reviewedCount, profileCount } = review;
+  const {
+    sharePageSlug,
+    shortlistedCount,
+    reviewedCount,
+    profileCount,
+    recordSentDecisions,
+  } = review;
 
   const submit = (outcome: ReviewOutcome) => {
     startTransition(async () => {
@@ -39,6 +45,7 @@ export const SubmitReviewForm = ({ onSent }: SubmitReviewFormProps) => {
           return;
         }
 
+        recordSentDecisions();
         onSent();
       } catch {
         setError('We couldn’t send that. Check your connection and try again.');

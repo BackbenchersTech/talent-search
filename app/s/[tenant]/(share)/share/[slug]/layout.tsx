@@ -2,6 +2,7 @@ import { ContactUsDialog } from '@/app/s/[tenant]/_components/requests/ContactUs
 import { ReviewProgress } from '@/app/s/[tenant]/_components/review/ReviewProgress';
 import { ReviewProvider } from '@/app/s/[tenant]/_components/review/ReviewProvider';
 import { SubmitReviewButton } from '@/app/s/[tenant]/_components/review/SubmitReviewButton';
+import { UnsentChangesNotice } from '@/app/s/[tenant]/_components/review/UnsentChangesNotice';
 import { ShortlistButton } from '@/app/s/[tenant]/_components/shortlist/ShortlistButton';
 import { ShortlistProvider } from '@/app/s/[tenant]/_components/shortlist/ShortlistProvider';
 import { Button } from '@/components/ui/button';
@@ -42,6 +43,9 @@ const ShareLayout = async ({
             : []
         }
         initialDecisions={view.kind === 'page' ? view.recipient?.decisions : undefined}
+        initialSentDecisions={
+          view.kind === 'page' ? view.recipient?.sentDecisions : undefined
+        }
       >
         <div className='flex h-full flex-col'>
           <header className='flex h-14 shrink-0 items-center justify-between gap-4 border-b px-6 sm:gap-6'>
@@ -73,6 +77,8 @@ const ShareLayout = async ({
               </div>
             )}
           </header>
+
+          <UnsentChangesNotice />
 
           <main className='no-scrollbar min-h-0 flex-1 overflow-auto'>{children}</main>
         </div>

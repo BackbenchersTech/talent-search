@@ -128,6 +128,8 @@ export type SharePageDraft = { recipientId: string; profileId: string };
 
 export type PublicSharePageRecipient = Pick<SharePageRecipient, 'name'> & {
   decisions: RecipientDecisions;
+  // only set once they have sent a review
+  sentDecisions?: RecipientDecisions;
 };
 
 // candidateName is only there when the page shows names

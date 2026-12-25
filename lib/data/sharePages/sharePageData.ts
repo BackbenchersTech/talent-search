@@ -23,6 +23,7 @@ import {
   mapSharePageRowToSharePage,
 } from './sharePageTransforms';
 import {
+  RecipientDecisions,
   RecipientReview,
   SharePageDecisionsByProfile,
   SELECT_PROFILES_PAGE_SIZE,
@@ -219,6 +220,25 @@ const getRecipientDecisions = async (orgId: string, recipientId: string) => {
   );
 };
 
+const getSentDecisions = async (
+  orgId: string,
+  sharePageId: string,
+  recipientId: string,
+) => {
+  const rows = await withRequestsRepo(orgId, (repo) =>
+    repo.getLatestSentDecisions(sharePageId, recipientId),
+  );
+  if (!rows) return undefined;
+
+  const decisions: RecipientDecisions = {};
+
+  for (const { profileId, decision } of rows) {
+    if (decision) decisions[createProfileId(profileId)] = decision;
+  }
+
+  return decisions;
+};
+
 // A draft or a missing page is unavailable, so a visitor can't tell them apart; a
 // published private page shows the gate until the visitor has the passcode cookie or a
 // recipient's. Memoized so the page and its metadata share one lookup.
@@ -240,6 +260,7 @@ export const getSharePageView = cache(
       recipient: recipient && {
         name: recipient.name,
         decisions: await getRecipientDecisions(orgId, recipient.id),
+        sentDecisions: await getSentDecisions(orgId, page.id, recipient.id),
       },
     };
   },

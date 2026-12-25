@@ -15,6 +15,24 @@ export const createRequestsRepo = (orgId: string) => {
     );
 
   return {
+    getLatestSentDecisions: async (sharePageId: string, recipientId: string) => {
+      const [review] = await db
+        .select({ id: Requests.id })
+        .from(Requests)
+        .where(and(reviewFilter(sharePageId), eq(Requests.recipientId, recipientId)))
+        .orderBy(desc(Requests.createdAt))
+        .limit(1);
+
+      if (!review) return undefined;
+
+      return await db
+        .select({
+          profileId: RequestProfiles.profileId,
+          decision: RequestProfiles.decision,
+        })
+        .from(RequestProfiles)
+        .where(eq(RequestProfiles.requestId, review.id));
+    },
     getLatestReviewDecisions: async (sharePageId: string) => {
       const latest = db
         .selectDistinctOn([Requests.recipientId], {

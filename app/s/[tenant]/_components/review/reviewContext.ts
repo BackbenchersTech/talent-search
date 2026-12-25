@@ -15,6 +15,9 @@ interface ReviewContextValue {
   shortlistedCount: number;
   isSubmitOpen: boolean;
   setIsSubmitOpen: (isOpen: boolean) => void;
+  // false until a review has been sent
+  hasUnsentChanges: boolean;
+  recordSentDecisions: () => void;
 }
 
 export const ReviewContext = createContext<ReviewContextValue | null>(null);
