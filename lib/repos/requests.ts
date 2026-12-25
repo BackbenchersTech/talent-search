@@ -2,6 +2,7 @@ import type { RequestType, ReviewOutcome } from '@/lib/data/requests/requestType
 import type { RecipientDecision } from '@/lib/data/sharePages/sharePageTypes';
 import { db } from '@/lib/db/client';
 import {
+  Candidates,
   Profiles,
   RequestProfiles,
   Requests,
@@ -63,6 +64,24 @@ export const createRequestsRepo = (orgId: string) => {
 
       return row;
     },
+    getProfiles: async (requestId: string) =>
+      await db
+        .select({
+          id: RequestProfiles.id,
+          title: RequestProfiles.title,
+          decision: RequestProfiles.decision,
+          profileId: Profiles.id,
+          candidateId: Candidates.id,
+          firstName: Candidates.firstName,
+          lastName: Candidates.lastName,
+        })
+        .from(RequestProfiles)
+        .leftJoin(Profiles, eq(Profiles.id, RequestProfiles.profileId))
+        .leftJoin(Candidates, eq(Candidates.id, Profiles.candidateId))
+        .where(
+          and(eq(RequestProfiles.orgId, orgId), eq(RequestProfiles.requestId, requestId)),
+        )
+        .orderBy(asc(RequestProfiles.title), asc(RequestProfiles.id)),
     getLatestSentDecisions: async (sharePageId: string, recipientId: string) => {
       const [review] = await db
         .select({ id: Requests.id })

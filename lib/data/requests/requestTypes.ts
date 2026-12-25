@@ -1,3 +1,5 @@
+import type { RecipientDecision } from '@/lib/data/sharePages/sharePageTypes';
+
 export const MAX_REQUEST_PROFILES = 3;
 
 export const REQUEST_MAX_LENGTHS = {
@@ -45,7 +47,16 @@ export type InboxRequest = {
   receivedAt: Date;
 };
 
+export type RequestProfile = {
+  id: string;
+  title: string;
+  decision?: RecipientDecision;
+  // left out once the profile is deleted
+  profile?: { id: string; candidateId: string; candidateName: string };
+};
+
 export type RequestDetails = InboxRequest & {
+  profiles: RequestProfile[];
   company?: string;
   note?: string;
 };

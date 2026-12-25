@@ -29,7 +29,9 @@ export const getRequestDetails = async (
   const id = decodeRequestId(requestUrlId);
   if (!id) return null;
 
-  const row = await withRequestsRepo(orgId, (repo) => repo.getById(id));
+  const [row, profiles] = await withRequestsRepo(orgId, (repo) =>
+    Promise.all([repo.getById(id), repo.getProfiles(id)]),
+  );
 
-  return row ? mapRequestDetailsRow(row) : null;
+  return row ? mapRequestDetailsRow(row, profiles) : null;
 };
