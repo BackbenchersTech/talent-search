@@ -37,6 +37,7 @@ export const REQUEST_KIND_LABELS: Record<RequestKind, string> = {
 };
 
 export type InboxRequest = {
+  id: string;
   name: string;
   email: string;
   kind: RequestKind;

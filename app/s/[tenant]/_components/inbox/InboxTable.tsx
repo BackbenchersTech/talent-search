@@ -2,10 +2,11 @@
 
 import { DataTable } from '@/app/s/[tenant]/_components/candidates/DataTable';
 import { INBOX_TABLE_COLUMNS } from '@/app/s/[tenant]/_components/inbox/InboxTableColumns';
+import { RequestDialog } from '@/app/s/[tenant]/_components/inbox/RequestDialog';
 import { Pagination } from '@/app/s/[tenant]/_components/Pagination';
-import { InboxPage } from '@/lib/data/requests/requestTypes';
+import { InboxPage, InboxRequest } from '@/lib/data/requests/requestTypes';
 import { cn } from '@/lib/utils/cn';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTransition } from 'react';
 
 interface InboxTableProps {
@@ -15,10 +16,30 @@ interface InboxTableProps {
 
 export const InboxTable = ({ inboxPage, pageSize }: InboxTableProps) => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
+  const requestId = searchParams.get('request');
+
+  const getUrl = (mutate: (params: URLSearchParams) => void) => {
+    const params = new URLSearchParams(searchParams.toString());
+    mutate(params);
+    return `?${params}`;
+  };
 
   const handlePageChange = (nextPage: number) => {
-    startTransition(() => router.replace(`?page=${nextPage}`));
+    const url = getUrl((params) => params.set('page', String(nextPage)));
+    startTransition(() => router.replace(url));
+  };
+
+  // history, not the router: the list hasn't changed, so the server isn't asked again
+  const openRequest = (request: InboxRequest) => {
+    const url = getUrl((params) => params.set('request', request.id));
+    window.history.replaceState(null, '', url);
+  };
+
+  const closeRequest = () => {
+    const url = getUrl((params) => params.delete('request'));
+    window.history.replaceState(null, '', url);
   };
 
   return (
@@ -33,6 +54,7 @@ export const InboxTable = ({ inboxPage, pageSize }: InboxTableProps) => {
         <DataTable
           data={inboxPage.rows}
           columns={INBOX_TABLE_COLUMNS}
+          onRowClick={openRequest}
           isLoading={isPending}
           emptyMessage='No requests yet'
         />
@@ -48,6 +70,13 @@ export const InboxTable = ({ inboxPage, pageSize }: InboxTableProps) => {
           disabled={isPending}
         />
       )}
+
+      <RequestDialog
+        open={Boolean(requestId)}
+        onOpenChange={(open) => {
+          if (!open) closeRequest();
+        }}
+      />
     </div>
   );
 };

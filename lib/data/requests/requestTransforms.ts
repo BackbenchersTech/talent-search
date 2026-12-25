@@ -1,9 +1,14 @@
+import { encodeUUID } from '@/lib/utils/base62';
 import {
   InboxRequest,
   RequestKind,
   RequestType,
   type ReviewOutcome,
 } from './requestTypes';
+
+export const REQUEST_ID_PREFIX = 'rqst_';
+
+export const createRequestId = (id: string) => `${REQUEST_ID_PREFIX}${encodeUUID(id)}`;
 
 // a review is shown by its outcome, other requests by their stored type
 const getRequestKind = (
@@ -18,6 +23,7 @@ const getRequestKind = (
 };
 
 export const mapInboxRequestRow = ({
+  id,
   name,
   email,
   type,
@@ -25,6 +31,7 @@ export const mapInboxRequestRow = ({
   sharePageTitle,
   createdAt,
 }: {
+  id: string;
   name: string;
   email: string;
   type: RequestType;
@@ -32,6 +39,7 @@ export const mapInboxRequestRow = ({
   sharePageTitle: string | null;
   createdAt: Date;
 }): InboxRequest => ({
+  id: createRequestId(id),
   name,
   email,
   kind: getRequestKind(type, reviewOutcome),

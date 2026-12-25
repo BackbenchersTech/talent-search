@@ -25,6 +25,7 @@ export const createRequestsRepo = (orgId: string) => {
       const [rows, [{ total }]] = await Promise.all([
         db
           .select({
+            id: Requests.id,
             name: Requests.name,
             email: Requests.email,
             type: Requests.type,
