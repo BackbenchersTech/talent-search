@@ -13,3 +13,33 @@ export const ReviewOutcome = {
   MORE_CANDIDATES: 'more_candidates',
 } as const;
 export type ReviewOutcome = (typeof ReviewOutcome)[keyof typeof ReviewOutcome];
+
+export const RequestKind = {
+  ...ReviewOutcome,
+  INTERVIEW: 'interview',
+  CONTACT: 'contact',
+} as const;
+export type RequestKind = (typeof RequestKind)[keyof typeof RequestKind];
+
+export const REQUEST_KIND_LABELS: Record<RequestKind, string> = {
+  [RequestKind.INTERVIEW]: 'Interview request',
+  [RequestKind.CONTACT]: 'Contact us',
+  [RequestKind.SHORTLIST]: 'Shortlist',
+  [RequestKind.SHORTLIST_AND_MORE]: 'Shortlist, wants more',
+  [RequestKind.MORE_CANDIDATES]: 'More candidates',
+};
+
+export type InboxRequest = {
+  name: string;
+  email: string;
+  kind: RequestKind;
+  sharePageTitle?: string;
+  receivedAt: Date;
+};
+
+export type InboxPage = {
+  rows: InboxRequest[];
+  total: number;
+  page: number;
+  totalPages: number;
+};

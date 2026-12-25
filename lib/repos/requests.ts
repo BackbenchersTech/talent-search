@@ -1,8 +1,13 @@
 import type { ReviewOutcome } from '@/lib/data/requests/requestTypes';
 import type { RecipientDecision } from '@/lib/data/sharePages/sharePageTypes';
 import { db } from '@/lib/db/client';
-import { RequestProfiles, Requests, SharePageRecipients } from '@/lib/db/schema';
-import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
+import {
+  RequestProfiles,
+  Requests,
+  SharePageRecipients,
+  SharePages,
+} from '@/lib/db/schema';
+import { and, asc, count, desc, eq, isNotNull } from 'drizzle-orm';
 
 export const createRequestsRepo = (orgId: string) => {
   const baseFilter = eq(Requests.orgId, orgId);
@@ -15,6 +20,31 @@ export const createRequestsRepo = (orgId: string) => {
     );
 
   return {
+    getPaginated: async ({ limit, offset }: { limit: number; offset: number }) => {
+      const [rows, [{ total }]] = await Promise.all([
+        db
+          .select({
+            name: Requests.name,
+            email: Requests.email,
+            reviewOutcome: Requests.reviewOutcome,
+            createdAt: Requests.createdAt,
+            sharePageTitle: SharePages.title,
+            profileCount: db.$count(
+              RequestProfiles,
+              eq(RequestProfiles.requestId, Requests.id),
+            ),
+          })
+          .from(Requests)
+          .leftJoin(SharePages, eq(SharePages.id, Requests.sharePageId))
+          .where(baseFilter)
+          .orderBy(desc(Requests.createdAt), desc(Requests.id))
+          .limit(limit)
+          .offset(offset),
+        db.select({ total: count() }).from(Requests).where(baseFilter),
+      ]);
+
+      return { rows, total };
+    },
     getLatestSentDecisions: async (sharePageId: string, recipientId: string) => {
       const [review] = await db
         .select({ id: Requests.id })
