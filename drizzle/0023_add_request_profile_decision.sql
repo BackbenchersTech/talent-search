@@ -1,0 +1,3 @@
+ALTER TABLE "request_profiles" ADD COLUMN "decision" text;--> statement-breakpoint
+ALTER TABLE "request_profiles" ADD CONSTRAINT "request_profiles_decision_check" CHECK ("request_profiles"."decision" = ANY (ARRAY['shortlist', 'pass']));--> statement-breakpoint
+UPDATE "request_profiles" SET "decision" = 'shortlist' FROM "requests" WHERE "requests"."id" = "request_profiles"."request_id" AND "requests"."review_outcome" IS NOT NULL;

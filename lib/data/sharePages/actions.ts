@@ -685,12 +685,12 @@ export async function submitReview(
     const decisions = await withSharePageDecisionsRepo(orgId, (repo) =>
       repo.getAllByRecipientId(recipient.id),
     );
-    const profileIds = decisions
-      .filter(({ decision }) => decision === RecipientDecision.SHORTLIST)
-      .map(({ profileId }) => profileId);
+    const hasShortlist = decisions.some(
+      ({ decision }) => decision === RecipientDecision.SHORTLIST,
+    );
 
     // the choices changed since the dialog showed them, in another tab say
-    if ((outcome === ReviewOutcome.MORE_CANDIDATES) !== (profileIds.length === 0)) {
+    if ((outcome === ReviewOutcome.MORE_CANDIDATES) === hasShortlist) {
       return unavailable;
     }
 
@@ -703,7 +703,10 @@ export async function submitReview(
         sharePageId: sharePage.sharePageId,
         recipientId: recipient.id,
         reviewOutcome: outcome,
-        profileIds,
+        profileIds: decisions.map(({ profileId }) => profileId),
+        decisions: new Map(
+          decisions.map(({ profileId, decision }) => [profileId, decision]),
+        ),
       }),
     );
 

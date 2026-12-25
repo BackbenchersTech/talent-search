@@ -162,6 +162,13 @@
       "when": 1798170998682,
       "tag": "0022_add_request_review_outcome",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798174571786,
+      "tag": "0023_add_request_profile_decision",
+      "breakpoints": true
     }
   ]
 }

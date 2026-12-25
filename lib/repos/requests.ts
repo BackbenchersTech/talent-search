@@ -1,4 +1,5 @@
 import type { ReviewOutcome } from '@/lib/data/requests/requestTypes';
+import type { RecipientDecision } from '@/lib/data/sharePages/sharePageTypes';
 import { db } from '@/lib/db/client';
 import { RequestProfiles, Requests } from '@/lib/db/schema';
 import { and, desc, eq, isNotNull } from 'drizzle-orm';
@@ -27,6 +28,7 @@ export const createRequestsRepo = (orgId: string) => {
         .orderBy(Requests.recipientId, desc(Requests.createdAt)),
     create: async ({
       profileIds,
+      decisions,
       ...values
     }: {
       name: string;
@@ -37,6 +39,7 @@ export const createRequestsRepo = (orgId: string) => {
       recipientId: string | null;
       reviewOutcome?: ReviewOutcome;
       profileIds: string[];
+      decisions?: Map<string, RecipientDecision>;
     }) =>
       await db.transaction(async (tx) => {
         const [request] = await tx
@@ -51,6 +54,7 @@ export const createRequestsRepo = (orgId: string) => {
               requestId: request.id,
               profileId,
               orgId,
+              decision: decisions?.get(profileId),
             })),
           );
         }
