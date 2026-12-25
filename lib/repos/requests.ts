@@ -178,6 +178,17 @@ export const createRequestsRepo = (orgId: string) => {
 
       return added.length > 0;
     },
+    markUnread: async (requestId: string, userId: string) => {
+      await db
+        .delete(RequestReads)
+        .where(
+          and(
+            eq(RequestReads.orgId, orgId),
+            eq(RequestReads.requestId, requestId),
+            eq(RequestReads.userId, userId),
+          ),
+        );
+    },
     getById: async (id: string) => {
       const [row] = await db
         .select({

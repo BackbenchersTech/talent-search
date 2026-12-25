@@ -1,9 +1,15 @@
 'use client';
 
+import { MarkUnreadButton } from '@/app/s/[tenant]/_components/inbox/MarkUnreadButton';
 import { PreviousReviewList } from '@/app/s/[tenant]/_components/inbox/PreviousReviewList';
 import { RequestProfileList } from '@/app/s/[tenant]/_components/inbox/RequestProfileList';
 import { formatDateTime } from '@/app/s/[tenant]/_utils/dateTime';
-import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { loadRequestDetails, markRequestRead } from '@/lib/data/requests/actions';
 import {
   REQUEST_KIND_LABELS,
@@ -28,7 +34,15 @@ const RequestMessage = ({ title, message }: { title: string; message: string }) 
   </DialogHeader>
 );
 
-export const RequestDetailsContent = ({ requestId }: { requestId: string }) => {
+interface RequestDetailsContentProps {
+  requestId: string;
+  onClose: () => void;
+}
+
+export const RequestDetailsContent = ({
+  requestId,
+  onClose,
+}: RequestDetailsContentProps) => {
   // undefined while loading, null when there is no such request
   const [request, setRequest] = useState<RequestDetails | null>();
   const [failed, setFailed] = useState(false);
@@ -144,6 +158,10 @@ export const RequestDetailsContent = ({ requestId }: { requestId: string }) => {
           </div>
         )}
       </dl>
+
+      <DialogFooter>
+        <MarkUnreadButton requestId={request.id} onMarked={onClose} />
+      </DialogFooter>
     </>
   );
 };

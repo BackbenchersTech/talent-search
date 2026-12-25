@@ -24,7 +24,9 @@ export const RequestDialog = ({ requestId, onClose }: RequestDialogProps) => {
       }}
     >
       <DialogContent className='max-h-[calc(100dvh-2rem)] overflow-y-auto'>
-        {shownId && <RequestDetailsContent key={shownId} requestId={shownId} />}
+        {shownId && (
+          <RequestDetailsContent key={shownId} requestId={shownId} onClose={onClose} />
+        )}
       </DialogContent>
     </Dialog>
   );

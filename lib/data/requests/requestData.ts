@@ -62,6 +62,17 @@ export const markRequestAsRead = async (
   return withRequestsRepo(orgId, (repo) => repo.markRead(id, userId));
 };
 
+export const markRequestAsUnread = async (
+  orgId: string,
+  requestUrlId: string,
+  userId: string,
+): Promise<void> => {
+  const id = decodeRequestId(requestUrlId);
+  if (!id) return;
+
+  await withRequestsRepo(orgId, (repo) => repo.markUnread(id, userId));
+};
+
 // Reviews are one entry per recipient, so an older review's link shows the latest one,
 // with the older ones under it.
 export const getRequestDetails = async (

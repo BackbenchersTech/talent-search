@@ -17,7 +17,7 @@ import { notFound } from 'next/navigation';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { notifyRequest } from './notifyRequest';
-import { getRequestDetails, markRequestAsRead } from './requestData';
+import { getRequestDetails, markRequestAsRead, markRequestAsUnread } from './requestData';
 import { MAX_REQUEST_PROFILES, REQUEST_MAX_LENGTHS, RequestType } from './requestTypes';
 
 const text = (maxLength: number) =>
@@ -149,4 +149,12 @@ export async function markRequestRead(requestUrlId: string) {
   if (await markRequestAsRead(orgId, requestUrlId, userId)) {
     revalidatePath(tenantRoutePattern('/inbox'), 'page');
   }
+}
+
+export async function markRequestUnread(requestUrlId: string) {
+  const { clerkUserId, orgId } = await getAppContext();
+  const userId = await getOrCreateUserId(clerkUserId);
+
+  await markRequestAsUnread(orgId, requestUrlId, userId);
+  revalidatePath(tenantRoutePattern('/inbox'), 'page');
 }
