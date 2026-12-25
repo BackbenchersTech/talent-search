@@ -98,15 +98,22 @@ const handleOrganizationDeleted = async (data: any) => {
   await deleteOrganizationByClerkOrgId(data.id);
 };
 
-const handleMembershipUpserted = async (data: any) => {
-  const clerkUserId = data.public_user_data.user_id;
-  const clerkOrgId = data.organization.id;
+export const saveMembership = async ({
+  clerkUserId,
+  clerkOrg,
+  clerkRole,
+}: {
+  clerkUserId: string;
+  clerkOrg: { id: string; name: string; slug: string | null };
+  clerkRole: string;
+}) => {
+  const clerkOrgId = clerkOrg.id;
 
   // Clerk fires this event alongside organization.created, in no guaranteed order.
   const organizationExists = await handleOrganizationUpserted({
     id: clerkOrgId,
-    name: data.organization.name,
-    slug: data.organization.slug,
+    name: clerkOrg.name,
+    slug: clerkOrg.slug,
   });
 
   if (!organizationExists) return;
@@ -120,9 +127,17 @@ const handleMembershipUpserted = async (data: any) => {
     throw new Error(`Organization ${clerkOrgId} not found for membership`);
   }
 
-  const role = mapClerkRole(data.role);
+  const role = mapClerkRole(clerkRole);
 
   await withMembershipsRepo(orgId, (repo) => repo.upsert(userId, role));
+};
+
+const handleMembershipUpserted = async (data: any) => {
+  await saveMembership({
+    clerkUserId: data.public_user_data.user_id,
+    clerkOrg: data.organization,
+    clerkRole: data.role,
+  });
 };
 
 const handleMembershipDeleted = async (data: any) => {

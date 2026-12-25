@@ -1,3 +1,4 @@
+import { syncMemberships } from '@/lib/data/organizations/syncMemberships';
 import { listOrganizationsForUser } from '@/lib/repos/organizations';
 import { getSafeReturnUrl, tenantHomeUrl } from '@/lib/tenancy/redirects';
 import { auth } from '@clerk/nextjs/server';
@@ -9,13 +10,19 @@ export const GET = async (request: NextRequest) => {
 
   const { userId: clerkUserId } = await auth.protect();
 
+  let organizations = await listOrganizationsForUser(clerkUserId);
+
+  // Someone who just accepted an invite can get here before the membership webhook.
+  if (organizations.length === 0) {
+    await syncMemberships(clerkUserId);
+    organizations = await listOrganizationsForUser(clerkUserId);
+  }
+
   const returnUrl = getSafeReturnUrl(searchParams.get('redirect_url'), origin);
 
   if (returnUrl) {
     return NextResponse.redirect(returnUrl);
   }
-
-  const organizations = await listOrganizationsForUser(clerkUserId);
 
   if (organizations.length === 0) {
     return redirectTo('/onboarding');
