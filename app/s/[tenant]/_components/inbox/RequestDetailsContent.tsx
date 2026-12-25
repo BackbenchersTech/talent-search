@@ -1,5 +1,6 @@
 'use client';
 
+import { PreviousReviewList } from '@/app/s/[tenant]/_components/inbox/PreviousReviewList';
 import { RequestProfileList } from '@/app/s/[tenant]/_components/inbox/RequestProfileList';
 import { formatDateTime } from '@/app/s/[tenant]/_utils/dateTime';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -70,8 +71,17 @@ export const RequestDetailsContent = ({ requestId }: { requestId: string }) => {
     );
   }
 
-  const { name, email, company, kind, sharePageTitle, receivedAt, note, profiles } =
-    request;
+  const {
+    name,
+    email,
+    company,
+    kind,
+    sharePageTitle,
+    receivedAt,
+    note,
+    profiles,
+    previousReviews,
+  } = request;
 
   return (
     <>
@@ -115,6 +125,15 @@ export const RequestDetailsContent = ({ requestId }: { requestId: string }) => {
             <dt className='mb-1 text-gray-500'>Profiles</dt>
             <dd>
               <RequestProfileList profiles={profiles} />
+            </dd>
+          </div>
+        )}
+
+        {previousReviews.length > 0 && (
+          <div>
+            <dt className='mb-1 text-gray-500'>Previous reviews</dt>
+            <dd>
+              <PreviousReviewList reviews={previousReviews} />
             </dd>
           </div>
         )}

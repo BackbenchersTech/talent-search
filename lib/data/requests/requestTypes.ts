@@ -55,7 +55,16 @@ export type RequestProfile = {
   profile?: { id: string; candidateId: string; candidateName: string };
 };
 
+export type PreviousReview = {
+  id: string;
+  kind: RequestKind;
+  receivedAt: Date;
+  note?: string;
+  profiles: RequestProfile[];
+};
+
 export type RequestDetails = InboxRequest & {
+  previousReviews: PreviousReview[];
   profiles: RequestProfile[];
   company?: string;
   note?: string;

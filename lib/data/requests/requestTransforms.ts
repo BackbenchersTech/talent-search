@@ -5,6 +5,7 @@ import { encodeUUID } from '@/lib/utils/base62';
 import { createUrlIdDecoder } from '@/lib/utils/createUrlIdDecoder';
 import {
   InboxRequest,
+  PreviousReview,
   RequestDetails,
   RequestKind,
   RequestProfile,
@@ -85,6 +86,34 @@ const mapRequestProfileRow = ({
       : undefined,
 });
 
+type RequestProfileRow = Parameters<typeof mapRequestProfileRow>[0] & {
+  requestId: string;
+};
+
+const mapRequestProfiles = (requestId: string, rows: RequestProfileRow[]) =>
+  rows.filter((row) => row.requestId === requestId).map(mapRequestProfileRow);
+
+const mapPreviousReviewRow = (
+  {
+    id,
+    reviewOutcome,
+    note,
+    createdAt,
+  }: {
+    id: string;
+    reviewOutcome: ReviewOutcome | null;
+    note: string | null;
+    createdAt: Date;
+  },
+  profileRows: RequestProfileRow[],
+): PreviousReview => ({
+  id: createRequestId(id),
+  kind: getRequestKind(RequestType.REVIEW, reviewOutcome),
+  receivedAt: createdAt,
+  note: note ?? undefined,
+  profiles: mapRequestProfiles(id, profileRows),
+});
+
 export const mapRequestDetailsRow = (
   {
     company,
@@ -94,10 +123,14 @@ export const mapRequestDetailsRow = (
     company: string | null;
     note: string | null;
   },
-  profileRows: Parameters<typeof mapRequestProfileRow>[0][],
+  profileRows: RequestProfileRow[],
+  previousReviewRows: Parameters<typeof mapPreviousReviewRow>[0][],
 ): RequestDetails => ({
   ...mapInboxRequestRow(row),
-  profiles: profileRows.map(mapRequestProfileRow),
+  profiles: mapRequestProfiles(row.id, profileRows),
+  previousReviews: previousReviewRows.map((review) =>
+    mapPreviousReviewRow(review, profileRows),
+  ),
   company: company ?? undefined,
   note: note ?? undefined,
 });

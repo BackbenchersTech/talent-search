@@ -4,7 +4,7 @@ import {
   mapInboxRequestRow,
   mapRequestDetailsRow,
 } from './requestTransforms';
-import type { InboxPage, RequestDetails } from './requestTypes';
+import { type InboxPage, type RequestDetails, RequestType } from './requestTypes';
 
 export const getInboxPage = async (
   orgId: string,
@@ -22,6 +22,8 @@ export const getInboxPage = async (
   };
 };
 
+// Reviews are one entry per recipient, so an older review's link shows the latest one,
+// with the older ones under it.
 export const getRequestDetails = async (
   orgId: string,
   requestUrlId: string,
@@ -29,9 +31,22 @@ export const getRequestDetails = async (
   const id = decodeRequestId(requestUrlId);
   if (!id) return null;
 
-  const [row, profiles] = await withRequestsRepo(orgId, (repo) =>
-    Promise.all([repo.getById(id), repo.getProfiles(id)]),
-  );
+  return withRequestsRepo(orgId, async (repo) => {
+    const requested = await repo.getById(id);
+    if (!requested) return null;
 
-  return row ? mapRequestDetailsRow(row, profiles) : null;
+    const reviews =
+      requested.type === RequestType.REVIEW && requested.recipientId
+        ? await repo.getReviews(requested.recipientId)
+        : [];
+    const [latest, ...previous] = reviews;
+
+    const shown = latest && latest.id !== id ? await repo.getById(latest.id) : requested;
+    const profiles = await repo.getProfiles([
+      shown.id,
+      ...previous.map((review) => review.id),
+    ]);
+
+    return mapRequestDetailsRow(shown, profiles, previous);
+  });
 };

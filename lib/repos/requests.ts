@@ -9,7 +9,18 @@ import {
   SharePageRecipients,
   SharePages,
 } from '@/lib/db/schema';
-import { and, asc, count, desc, eq, inArray, isNotNull } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  notExists,
+  sql,
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 export const createRequestsRepo = (orgId: string) => {
   const baseFilter = eq(Requests.orgId, orgId);
@@ -20,6 +31,27 @@ export const createRequestsRepo = (orgId: string) => {
       isNotNull(Requests.recipientId),
       isNotNull(Requests.reviewOutcome),
     );
+
+  // The inbox shows only a recipient's latest review. Removing the recipient clears
+  // `recipientId`, so their reviews can no longer be grouped and all show again.
+  const Newer = alias(Requests, 'newer');
+  const listFilter = and(
+    baseFilter,
+    notExists(
+      db
+        .select({ id: Newer.id })
+        .from(Newer)
+        .where(
+          and(
+            eq(Requests.type, 'review'),
+            eq(Newer.type, 'review'),
+            eq(Newer.orgId, orgId),
+            eq(Newer.recipientId, Requests.recipientId),
+            sql`(${Newer.createdAt}, ${Newer.id}) > (${Requests.createdAt}, ${Requests.id})`,
+          ),
+        ),
+    ),
+  );
 
   return {
     getPaginated: async ({ limit, offset }: { limit: number; offset: number }) => {
@@ -36,11 +68,11 @@ export const createRequestsRepo = (orgId: string) => {
           })
           .from(Requests)
           .leftJoin(SharePages, eq(SharePages.id, Requests.sharePageId))
-          .where(baseFilter)
+          .where(listFilter)
           .orderBy(desc(Requests.createdAt), desc(Requests.id))
           .limit(limit)
           .offset(offset),
-        db.select({ total: count() }).from(Requests).where(baseFilter),
+        db.select({ total: count() }).from(Requests).where(listFilter),
       ]);
 
       return { rows, total };
@@ -57,6 +89,7 @@ export const createRequestsRepo = (orgId: string) => {
           reviewOutcome: Requests.reviewOutcome,
           createdAt: Requests.createdAt,
           sharePageTitle: SharePages.title,
+          recipientId: Requests.recipientId,
         })
         .from(Requests)
         .leftJoin(SharePages, eq(SharePages.id, Requests.sharePageId))
@@ -64,10 +97,28 @@ export const createRequestsRepo = (orgId: string) => {
 
       return row;
     },
-    getProfiles: async (requestId: string) =>
+    getReviews: async (recipientId: string) =>
+      await db
+        .select({
+          id: Requests.id,
+          reviewOutcome: Requests.reviewOutcome,
+          note: Requests.note,
+          createdAt: Requests.createdAt,
+        })
+        .from(Requests)
+        .where(
+          and(
+            baseFilter,
+            eq(Requests.type, 'review'),
+            eq(Requests.recipientId, recipientId),
+          ),
+        )
+        .orderBy(desc(Requests.createdAt), desc(Requests.id)),
+    getProfiles: async (requestIds: string[]) =>
       await db
         .select({
           id: RequestProfiles.id,
+          requestId: RequestProfiles.requestId,
           title: RequestProfiles.title,
           decision: RequestProfiles.decision,
           profileId: Profiles.id,
@@ -79,7 +130,10 @@ export const createRequestsRepo = (orgId: string) => {
         .leftJoin(Profiles, eq(Profiles.id, RequestProfiles.profileId))
         .leftJoin(Candidates, eq(Candidates.id, Profiles.candidateId))
         .where(
-          and(eq(RequestProfiles.orgId, orgId), eq(RequestProfiles.requestId, requestId)),
+          and(
+            eq(RequestProfiles.orgId, orgId),
+            inArray(RequestProfiles.requestId, requestIds),
+          ),
         )
         .orderBy(asc(RequestProfiles.title), asc(RequestProfiles.id)),
     getLatestSentDecisions: async (sharePageId: string, recipientId: string) => {
