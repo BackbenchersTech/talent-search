@@ -32,15 +32,34 @@ export const getInboxPage = async (
       : undefined;
 
   const { rows, total } = await withRequestsRepo(orgId, (repo) =>
-    repo.getPaginated({ limit: pageSize, offset: (page - 1) * pageSize, owner }),
+    repo.getPaginated({
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      readerId: userId,
+      owner,
+    }),
   );
 
   return {
-    rows: rows.map(mapInboxRequestRow),
+    rows: rows.map(({ readAt, ...row }) => ({
+      ...mapInboxRequestRow(row),
+      isUnread: !readAt,
+    })),
     total,
     page,
     totalPages: Math.max(1, Math.ceil(total / pageSize)),
   };
+};
+
+export const markRequestAsRead = async (
+  orgId: string,
+  requestUrlId: string,
+  userId: string,
+): Promise<boolean> => {
+  const id = decodeRequestId(requestUrlId);
+  if (!id) return false;
+
+  return withRequestsRepo(orgId, (repo) => repo.markRead(id, userId));
 };
 
 // Reviews are one entry per recipient, so an older review's link shows the latest one,

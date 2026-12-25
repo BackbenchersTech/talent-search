@@ -4,7 +4,7 @@ import { PreviousReviewList } from '@/app/s/[tenant]/_components/inbox/PreviousR
 import { RequestProfileList } from '@/app/s/[tenant]/_components/inbox/RequestProfileList';
 import { formatDateTime } from '@/app/s/[tenant]/_utils/dateTime';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { loadRequestDetails } from '@/lib/data/requests/actions';
+import { loadRequestDetails, markRequestRead } from '@/lib/data/requests/actions';
 import {
   REQUEST_KIND_LABELS,
   RequestDetails,
@@ -38,7 +38,13 @@ export const RequestDetailsContent = ({ requestId }: { requestId: string }) => {
 
     loadRequestDetails(requestId)
       .then((details) => {
-        if (!cancelled) setRequest(details);
+        if (cancelled) return;
+
+        setRequest(details);
+        // the id shown, which for an older review's link is the latest one's
+        if (details) {
+          markRequestRead(details.id).catch((error) => console.error(error));
+        }
       })
       .catch(() => {
         if (!cancelled) setFailed(true);

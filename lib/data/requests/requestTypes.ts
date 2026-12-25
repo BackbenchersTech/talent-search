@@ -47,6 +47,8 @@ export type InboxRequest = {
   receivedAt: Date;
 };
 
+export type InboxRow = InboxRequest & { isUnread: boolean };
+
 export type RequestProfile = {
   id: string;
   title: string;
@@ -77,7 +79,7 @@ export const InboxView = {
 export type InboxView = (typeof InboxView)[keyof typeof InboxView];
 
 export type InboxPage = {
-  rows: InboxRequest[];
+  rows: InboxRow[];
   total: number;
   page: number;
   totalPages: number;

@@ -5,16 +5,19 @@ import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
 import { getSharePageForRequest } from '@/lib/data/sharePages/sharePageData';
 import { SHARE_SLUG_MAX_LENGTH } from '@/lib/data/sharePages/sharePageTypes';
+import { getOrCreateUserId } from '@/lib/data/users/userData';
 import { withProfilesRepo } from '@/lib/repos/profiles';
 import { withRequestsRepo } from '@/lib/repos/requests';
 import { TENANT_HEADER } from '@/lib/tenancy/config';
+import { tenantRoutePattern } from '@/lib/tenancy/paths';
 import { verifyTurnstileToken } from '@/lib/turnstile/verifyTurnstileToken';
+import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { notifyRequest } from './notifyRequest';
-import { getRequestDetails } from './requestData';
+import { getRequestDetails, markRequestAsRead } from './requestData';
 import { MAX_REQUEST_PROFILES, REQUEST_MAX_LENGTHS, RequestType } from './requestTypes';
 
 const text = (maxLength: number) =>
@@ -137,4 +140,13 @@ export async function loadRequestDetails(requestUrlId: string) {
   const { orgId } = await getAppContext();
 
   return getRequestDetails(orgId, requestUrlId);
+}
+
+export async function markRequestRead(requestUrlId: string) {
+  const { clerkUserId, orgId } = await getAppContext();
+  const userId = await getOrCreateUserId(clerkUserId);
+
+  if (await markRequestAsRead(orgId, requestUrlId, userId)) {
+    revalidatePath(tenantRoutePattern('/inbox'), 'page');
+  }
 }

@@ -7,6 +7,7 @@ import {
   Memberships,
   Profiles,
   RequestProfiles,
+  RequestReads,
   Requests,
   SharePageRecipients,
   SharePages,
@@ -124,10 +125,12 @@ export const createRequestsRepo = (orgId: string) => {
     getPaginated: async ({
       limit,
       offset,
+      readerId,
       owner,
     }: {
       limit: number;
       offset: number;
+      readerId: string;
       // left out to list everyone's
       owner?: { userId: string; isSuperAdmin: boolean };
     }) => {
@@ -145,9 +148,17 @@ export const createRequestsRepo = (orgId: string) => {
             reviewOutcome: Requests.reviewOutcome,
             createdAt: Requests.createdAt,
             sharePageTitle: SharePages.title,
+            readAt: RequestReads.readAt,
           })
           .from(Requests)
           .leftJoin(SharePages, eq(SharePages.id, Requests.sharePageId))
+          .leftJoin(
+            RequestReads,
+            and(
+              eq(RequestReads.requestId, Requests.id),
+              eq(RequestReads.userId, readerId),
+            ),
+          )
           .where(filter)
           .orderBy(desc(Requests.createdAt), desc(Requests.id))
           .limit(limit)
@@ -156,6 +167,16 @@ export const createRequestsRepo = (orgId: string) => {
       ]);
 
       return { rows, total };
+    },
+    // false when it was already read
+    markRead: async (requestId: string, userId: string) => {
+      const added = await db
+        .insert(RequestReads)
+        .values({ requestId, userId, orgId })
+        .onConflictDoNothing()
+        .returning({ requestId: RequestReads.requestId });
+
+      return added.length > 0;
     },
     getById: async (id: string) => {
       const [row] = await db
