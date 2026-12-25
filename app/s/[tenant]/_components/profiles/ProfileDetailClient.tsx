@@ -1,8 +1,6 @@
 'use client';
 
 import { NotFoundState } from '@/app/s/[tenant]/_components/NotFoundState';
-import { RequestInterviewDialog } from '@/app/s/[tenant]/_components/requests/RequestInterviewDialog';
-import { ShortlistToggleButton } from '@/app/s/[tenant]/_components/shortlist/ShortlistToggleButton';
 import { Button } from '@/components/ui/button';
 import { CandidateLocationAndAvailability } from '@/lib/data/candidates/candidateTypes';
 import { EducationDetailData } from '@/lib/data/education/educationTypes';
@@ -13,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ReactNode } from 'react';
 import { ProfileDetailContent } from './ProfileDetailContent';
 import { ProfileHeader } from './ProfileHeader';
+import { ProfilePanelActions } from './ProfilePanelActions';
 
 // top-14 matches the height of the public header (h-14 in the (public) layout), so the
 // header's buttons stay visible and clickable while the panel is open.
@@ -70,18 +69,7 @@ export const ProfileDetailClient = ({
 
   return (
     <Panel
-      footer={
-        <div className='flex items-center gap-3'>
-          <RequestInterviewDialog
-            className='flex-1'
-            profileId={profile.id}
-            title={profile.title}
-            refCode={profile.refCode}
-            candidateName={candidateName}
-          />
-          <ShortlistToggleButton profileId={profile.id} />
-        </div>
-      }
+      footer={<ProfilePanelActions profile={profile} candidateName={candidateName} />}
     >
       <div className='flex items-center'>
         <Button

@@ -1,4 +1,5 @@
 import { ContactUsDialog } from '@/app/s/[tenant]/_components/requests/ContactUsDialog';
+import { ReviewProvider } from '@/app/s/[tenant]/_components/review/ReviewProvider';
 import { ShortlistButton } from '@/app/s/[tenant]/_components/shortlist/ShortlistButton';
 import { ShortlistProvider } from '@/app/s/[tenant]/_components/shortlist/ShortlistProvider';
 import { Button } from '@/components/ui/button';
@@ -31,31 +32,36 @@ const ShareLayout = async ({
       recipientName={view.kind === 'page' ? view.recipient?.name : undefined}
       loadProfiles={loadSharePageShortlist.bind(null, slug)}
     >
-      <div className='flex h-full flex-col'>
-        <header className='flex h-14 shrink-0 items-center justify-between gap-4 border-b px-6 sm:gap-6'>
-          <span className='min-w-0 truncate text-lg font-semibold'>
-            {await getOrganizationName(orgId)}
-          </span>
+      <ReviewProvider
+        sharePageSlug={slug}
+        initialDecisions={view.kind === 'page' ? view.recipient?.decisions : undefined}
+      >
+        <div className='flex h-full flex-col'>
+          <header className='flex h-14 shrink-0 items-center justify-between gap-4 border-b px-6 sm:gap-6'>
+            <span className='min-w-0 truncate text-lg font-semibold'>
+              {await getOrganizationName(orgId)}
+            </span>
 
-          {view.kind === 'page' && (
-            <div className='flex shrink-0 items-center gap-4 sm:gap-6'>
-              {view.recipient && (
-                <span className='hidden max-w-48 truncate text-sm text-gray-500 sm:block'>
-                  Sent to {view.recipient.name}
-                </span>
-              )}
+            {view.kind === 'page' && (
+              <div className='flex shrink-0 items-center gap-4 sm:gap-6'>
+                {view.recipient && (
+                  <span className='hidden max-w-48 truncate text-sm text-gray-500 sm:block'>
+                    Sent to {view.recipient.name}
+                  </span>
+                )}
 
-              <ShortlistButton />
+                {!view.recipient && <ShortlistButton />}
 
-              <ContactUsDialog>
-                <Button>Contact us</Button>
-              </ContactUsDialog>
-            </div>
-          )}
-        </header>
+                <ContactUsDialog>
+                  <Button>Contact us</Button>
+                </ContactUsDialog>
+              </div>
+            )}
+          </header>
 
-        <main className='no-scrollbar min-h-0 flex-1 overflow-auto'>{children}</main>
-      </div>
+          <main className='no-scrollbar min-h-0 flex-1 overflow-auto'>{children}</main>
+        </div>
+      </ReviewProvider>
     </ShortlistProvider>
   );
 };

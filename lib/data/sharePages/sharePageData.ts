@@ -1,6 +1,8 @@
 import { isOrgMember } from '@/lib/auth/isOrgMember';
 import { getSearchTerms } from '@/lib/data/candidates/candidateSearch';
 import { getSharePageProfiles } from '@/lib/data/profiles/profileData';
+import { createProfileId } from '@/lib/data/profiles/profileTransforms';
+import { withSharePageDecisionsRepo } from '@/lib/repos/sharePageDecisions';
 import { withSharePageRecipientsRepo } from '@/lib/repos/sharePageRecipients';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
 import { auth } from '@clerk/nextjs/server';
@@ -151,6 +153,16 @@ export const openSharePageAsRecipient = async (
   });
 };
 
+const getRecipientDecisions = async (orgId: string, recipientId: string) => {
+  const rows = await withSharePageDecisionsRepo(orgId, (repo) =>
+    repo.getAllByRecipientId(recipientId),
+  );
+
+  return Object.fromEntries(
+    rows.map(({ profileId, decision }) => [createProfileId(profileId), decision]),
+  );
+};
+
 // A draft or a missing page is unavailable, so a visitor can't tell them apart; a
 // published private page shows the gate until the visitor has the passcode cookie or a
 // recipient's. Memoized so the page and its metadata share one lookup.
@@ -169,7 +181,10 @@ export const getSharePageView = cache(
         withNames: page.showCandidateNames,
       }),
       isDraft,
-      recipient: recipient && { name: recipient.name },
+      recipient: recipient && {
+        name: recipient.name,
+        decisions: await getRecipientDecisions(orgId, recipient.id),
+      },
     };
   },
 );

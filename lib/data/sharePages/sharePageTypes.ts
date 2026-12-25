@@ -102,7 +102,11 @@ export type RecipientDecision =
 
 export type PublicSharePage = Pick<SharePage, 'title' | 'access'>;
 
-export type PublicSharePageRecipient = Pick<SharePageRecipient, 'name'>;
+export type RecipientDecisions = Partial<Record<string, RecipientDecision>>;
+
+export type PublicSharePageRecipient = Pick<SharePageRecipient, 'name'> & {
+  decisions: RecipientDecisions;
+};
 
 // candidateName is only there when the page shows names
 export type SharePageProfileWithCandidate = ProfileCardData &
