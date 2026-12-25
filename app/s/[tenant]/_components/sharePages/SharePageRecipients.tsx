@@ -2,6 +2,8 @@
 
 import { ConfirmDialog } from '@/app/s/[tenant]/_components/ConfirmDialog';
 import { CopyButton } from '@/app/s/[tenant]/_components/CopyButton';
+import { RecipientReviewStatus } from '@/app/s/[tenant]/_components/sharePages/RecipientReviewStatus';
+import { formatDateTime } from '@/app/s/[tenant]/_utils/dateTime';
 import { Button } from '@/components/ui/button';
 import { removeSharePageRecipient } from '@/lib/data/sharePages/actions';
 import {
@@ -16,22 +18,8 @@ import { toast } from 'sonner';
 
 const REMOVE_LABEL = 'Remove recipient';
 
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-});
-
-const timeFormat = new Intl.DateTimeFormat('en-US', {
-  hour: 'numeric',
-  minute: 'numeric',
-  hour12: true,
-});
-
 const getOpenedLabel = (lastOpenedAt?: Date) =>
-  lastOpenedAt
-    ? `Opened ${dateFormat.format(lastOpenedAt)}, ${timeFormat.format(lastOpenedAt).toLowerCase()}`
-    : 'Not opened yet';
+  lastOpenedAt ? `Opened ${formatDateTime(lastOpenedAt)}` : 'Not opened yet';
 
 const getRemovalWarning = (name: string, count: number) => {
   const decided = count === 1 ? '1 profile' : `${count} profiles`;
@@ -83,9 +71,13 @@ const SharePageRecipientRow = ({
       <div className='flex min-w-0 flex-col'>
         <span className='truncate font-medium'>{recipient.name}</span>
         <span className='truncate text-sm text-gray-600'>{recipient.email}</span>
-        <span className='truncate text-sm text-gray-500'>
-          {getOpenedLabel(recipient.lastOpenedAt)}
-        </span>
+        {recipient.review ? (
+          <RecipientReviewStatus review={recipient.review} />
+        ) : (
+          <span className='truncate text-sm text-gray-500'>
+            {getOpenedLabel(recipient.lastOpenedAt)}
+          </span>
+        )}
       </div>
 
       <div className='flex shrink-0 items-center gap-1'>

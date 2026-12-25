@@ -1,3 +1,4 @@
+import type { ReviewOutcome } from '@/lib/data/requests/requestTypes';
 import type { Profile, ProfileCardData } from '@/lib/data/profiles/profileTypes';
 
 export const MAX_SHARE_PAGE_PROFILES = 50;
@@ -73,12 +74,19 @@ export type SharePageProfile = {
   candidateName: string;
 };
 
+export type RecipientReview = {
+  outcome: ReviewOutcome;
+  note?: string;
+  sentAt: Date;
+};
+
 export type SharePageRecipient = {
   id: string;
   name: string;
   email: string;
   token: string;
   lastOpenedAt?: Date;
+  review?: RecipientReview;
 };
 
 export type RecipientSuggestion = Pick<SharePageRecipient, 'name' | 'email'>;

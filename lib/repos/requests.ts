@@ -1,9 +1,30 @@
 import type { ReviewOutcome } from '@/lib/data/requests/requestTypes';
 import { db } from '@/lib/db/client';
 import { RequestProfiles, Requests } from '@/lib/db/schema';
+import { and, desc, eq, isNotNull } from 'drizzle-orm';
 
 export const createRequestsRepo = (orgId: string) => {
+  const baseFilter = eq(Requests.orgId, orgId);
+
   return {
+    getLatestReviews: async (sharePageId: string) =>
+      await db
+        .selectDistinctOn([Requests.recipientId], {
+          recipientId: Requests.recipientId,
+          outcome: Requests.reviewOutcome,
+          note: Requests.note,
+          sentAt: Requests.createdAt,
+        })
+        .from(Requests)
+        .where(
+          and(
+            baseFilter,
+            eq(Requests.sharePageId, sharePageId),
+            isNotNull(Requests.recipientId),
+            isNotNull(Requests.reviewOutcome),
+          ),
+        )
+        .orderBy(Requests.recipientId, desc(Requests.createdAt)),
     create: async ({
       profileIds,
       ...values

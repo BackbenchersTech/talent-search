@@ -2,6 +2,7 @@ import { isOrgMember } from '@/lib/auth/isOrgMember';
 import { getSearchTerms } from '@/lib/data/candidates/candidateSearch';
 import { getSharePageProfiles } from '@/lib/data/profiles/profileData';
 import { createProfileId } from '@/lib/data/profiles/profileTransforms';
+import { createRequestsRepo, withRequestsRepo } from '@/lib/repos/requests';
 import { withSharePageDecisionsRepo } from '@/lib/repos/sharePageDecisions';
 import { withSharePageRecipientsRepo } from '@/lib/repos/sharePageRecipients';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
@@ -22,6 +23,7 @@ import {
   mapSharePageRowToSharePage,
 } from './sharePageTransforms';
 import {
+  RecipientReview,
   SharePageDecisionsByProfile,
   SELECT_PROFILES_PAGE_SIZE,
   SELECT_PROFILES_SEARCH_MAX_LENGTH,
@@ -55,18 +57,38 @@ export const getSharePageWithProfiles = async (orgId: string, sharePageUrlId: st
   });
 };
 
+const mapRecipientReview = (
+  row?: Awaited<
+    ReturnType<ReturnType<typeof createRequestsRepo>['getLatestReviews']>
+  >[number],
+): RecipientReview | undefined =>
+  row?.outcome
+    ? { outcome: row.outcome, note: row.note ?? undefined, sentAt: row.sentAt }
+    : undefined;
+
 export const getSharePageRecipients = async (orgId: string, sharePageUrlId: string) => {
   const id = decodeSharePageId(sharePageUrlId);
   if (!id) return { recipients: [], suggestions: [] };
 
-  return await withSharePageRecipientsRepo(orgId, async (repo) => {
-    const [recipients, suggestions] = await Promise.all([
-      repo.getAllByPageId(id),
-      repo.getEarlierRecipients(id),
-    ]);
+  const [{ recipients, suggestions }, reviews] = await Promise.all([
+    withSharePageRecipientsRepo(orgId, async (repo) => {
+      const [recipients, suggestions] = await Promise.all([
+        repo.getAllByPageId(id),
+        repo.getEarlierRecipients(id),
+      ]);
 
-    return { recipients: recipients.map(mapSharePageRecipientRow), suggestions };
-  });
+      return { recipients, suggestions };
+    }),
+    withRequestsRepo(orgId, (repo) => repo.getLatestReviews(id)),
+  ]);
+
+  return {
+    recipients: recipients.map((row) => ({
+      ...mapSharePageRecipientRow(row),
+      review: mapRecipientReview(reviews.find((r) => r.recipientId === row.id)),
+    })),
+    suggestions,
+  };
 };
 
 export const getSharePageDecisions = async (orgId: string, sharePageUrlId: string) => {
