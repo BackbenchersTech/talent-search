@@ -3,6 +3,8 @@ import type { RecipientDecision } from '@/lib/data/sharePages/sharePageTypes';
 import { db } from '@/lib/db/client';
 import {
   Candidates,
+  CandidateSdrs,
+  Memberships,
   Profiles,
   RequestProfiles,
   Requests,
@@ -15,10 +17,15 @@ import {
   count,
   desc,
   eq,
+  exists,
   inArray,
   isNotNull,
+  isNull,
+  ne,
   notExists,
+  or,
   sql,
+  type SQL,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -53,8 +60,81 @@ export const createRequestsRepo = (orgId: string) => {
     ),
   );
 
+  // Owners are worked out when read, and only members count. A review belongs to
+  // whoever added the recipient, else the page's creator. Other requests belong to the
+  // SDRs of the profiles' candidates. Super admins get whatever has no owner, including
+  // a request with any profile that has no SDR.
+  const ownedBy = (userId: string, isSuperAdmin: boolean) => {
+    const members = db
+      .select({ userId: Memberships.userId })
+      .from(Memberships)
+      .where(eq(Memberships.orgId, orgId));
+    const reviewOwner = sql`coalesce(
+      ${db
+        .select({ userId: SharePageRecipients.createdBy })
+        .from(SharePageRecipients)
+        .where(
+          and(
+            eq(SharePageRecipients.id, Requests.recipientId),
+            inArray(SharePageRecipients.createdBy, members),
+          ),
+        )},
+      ${db
+        .select({ userId: SharePages.createdBy })
+        .from(SharePages)
+        .where(
+          and(
+            eq(SharePages.id, Requests.sharePageId),
+            inArray(SharePages.createdBy, members),
+          ),
+        )}
+    )`;
+    const profileLines = (condition: SQL) =>
+      db
+        .select({ id: RequestProfiles.id })
+        .from(RequestProfiles)
+        .leftJoin(Profiles, eq(Profiles.id, RequestProfiles.profileId))
+        .leftJoin(CandidateSdrs, eq(CandidateSdrs.candidateId, Profiles.candidateId))
+        .where(and(eq(RequestProfiles.requestId, Requests.id), condition));
+
+    return or(
+      and(
+        eq(Requests.type, 'review'),
+        or(
+          sql`${reviewOwner} = ${userId}`,
+          isSuperAdmin ? sql`${reviewOwner} is null` : undefined,
+        ),
+      ),
+      and(
+        ne(Requests.type, 'review'),
+        or(
+          exists(profileLines(eq(CandidateSdrs.userId, userId))),
+          isSuperAdmin
+            ? or(
+                notExists(profileLines(sql`true`)),
+                exists(profileLines(isNull(CandidateSdrs.userId))),
+              )
+            : undefined,
+        ),
+      ),
+    );
+  };
+
   return {
-    getPaginated: async ({ limit, offset }: { limit: number; offset: number }) => {
+    getPaginated: async ({
+      limit,
+      offset,
+      owner,
+    }: {
+      limit: number;
+      offset: number;
+      // left out to list everyone's
+      owner?: { userId: string; isSuperAdmin: boolean };
+    }) => {
+      const filter = and(
+        listFilter,
+        owner ? ownedBy(owner.userId, owner.isSuperAdmin) : undefined,
+      );
       const [rows, [{ total }]] = await Promise.all([
         db
           .select({
@@ -68,11 +148,11 @@ export const createRequestsRepo = (orgId: string) => {
           })
           .from(Requests)
           .leftJoin(SharePages, eq(SharePages.id, Requests.sharePageId))
-          .where(listFilter)
+          .where(filter)
           .orderBy(desc(Requests.createdAt), desc(Requests.id))
           .limit(limit)
           .offset(offset),
-        db.select({ total: count() }).from(Requests).where(listFilter),
+        db.select({ total: count() }).from(Requests).where(filter),
       ]);
 
       return { rows, total };

@@ -70,6 +70,12 @@ export type RequestDetails = InboxRequest & {
   note?: string;
 };
 
+export const InboxView = {
+  MINE: 'mine',
+  ALL: 'all',
+} as const;
+export type InboxView = (typeof InboxView)[keyof typeof InboxView];
+
 export type InboxPage = {
   rows: InboxRequest[];
   total: number;

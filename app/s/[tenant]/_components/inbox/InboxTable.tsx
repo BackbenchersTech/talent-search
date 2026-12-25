@@ -2,22 +2,25 @@
 
 import { DataTable } from '@/app/s/[tenant]/_components/candidates/DataTable';
 import { INBOX_TABLE_COLUMNS } from '@/app/s/[tenant]/_components/inbox/InboxTableColumns';
+import { InboxViewToggle } from '@/app/s/[tenant]/_components/inbox/InboxViewToggle';
 import { RequestDialog } from '@/app/s/[tenant]/_components/inbox/RequestDialog';
 import { Pagination } from '@/app/s/[tenant]/_components/Pagination';
-import { InboxPage, InboxRequest } from '@/lib/data/requests/requestTypes';
+import { InboxPage, InboxRequest, InboxView } from '@/lib/data/requests/requestTypes';
 import { cn } from '@/lib/utils/cn';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTransition } from 'react';
+import { useOptimistic, useTransition } from 'react';
 
 interface InboxTableProps {
   inboxPage: InboxPage;
   pageSize: number;
+  view: InboxView;
 }
 
-export const InboxTable = ({ inboxPage, pageSize }: InboxTableProps) => {
+export const InboxTable = ({ inboxPage, pageSize, view }: InboxTableProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
+  const [shownView, setShownView] = useOptimistic(view);
   const requestId = searchParams.get('request');
 
   const getUrl = (mutate: (params: URLSearchParams) => void) => {
@@ -29,6 +32,18 @@ export const InboxTable = ({ inboxPage, pageSize }: InboxTableProps) => {
   const handlePageChange = (nextPage: number) => {
     const url = getUrl((params) => params.set('page', String(nextPage)));
     startTransition(() => router.replace(url));
+  };
+
+  const handleViewChange = (nextView: InboxView) => {
+    const url = getUrl((params) => {
+      params.set('view', nextView);
+      params.delete('page');
+    });
+
+    startTransition(() => {
+      setShownView(nextView);
+      router.replace(url);
+    });
   };
 
   // history, not the router: the list hasn't changed, so the server isn't asked again
@@ -44,6 +59,8 @@ export const InboxTable = ({ inboxPage, pageSize }: InboxTableProps) => {
 
   return (
     <div className='flex flex-col gap-4'>
+      <InboxViewToggle view={shownView} onViewChange={handleViewChange} />
+
       <div
         aria-busy={isPending}
         className={cn(
@@ -56,7 +73,9 @@ export const InboxTable = ({ inboxPage, pageSize }: InboxTableProps) => {
           columns={INBOX_TABLE_COLUMNS}
           onRowClick={openRequest}
           isLoading={isPending}
-          emptyMessage='No requests yet'
+          emptyMessage={
+            view === InboxView.MINE ? 'No requests for you' : 'No requests yet'
+          }
         />
       </div>
 

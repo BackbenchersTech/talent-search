@@ -31,6 +31,15 @@ const createMembershipsRepo = (orgId: string) => {
         .from(Memberships)
         .innerJoin(Users, eq(Memberships.userId, Users.id))
         .where(baseFilter),
+    isSuperAdmin: async (userId: string) => {
+      const [membership] = await db
+        .select({ role: Memberships.role })
+        .from(Memberships)
+        .where(and(baseFilter, eq(Memberships.userId, userId)))
+        .limit(1);
+
+      return membership?.role === 'super_admin';
+    },
     listSuperAdmins: async () =>
       await db
         .select({ name: Users.name, email: Users.email })

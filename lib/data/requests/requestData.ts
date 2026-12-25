@@ -1,17 +1,38 @@
+import { withMembershipsRepo } from '@/lib/repos/memberships';
 import { withRequestsRepo } from '@/lib/repos/requests';
 import {
   decodeRequestId,
   mapInboxRequestRow,
   mapRequestDetailsRow,
 } from './requestTransforms';
-import { type InboxPage, type RequestDetails, RequestType } from './requestTypes';
+import {
+  type InboxPage,
+  type RequestDetails,
+  InboxView,
+  RequestType,
+} from './requestTypes';
 
 export const getInboxPage = async (
   orgId: string,
-  { page, pageSize }: { page: number; pageSize: number },
+  {
+    page,
+    pageSize,
+    view,
+    userId,
+  }: { page: number; pageSize: number; view: InboxView; userId: string },
 ): Promise<InboxPage> => {
+  const owner =
+    view === InboxView.MINE
+      ? {
+          userId,
+          isSuperAdmin: await withMembershipsRepo(orgId, (repo) =>
+            repo.isSuperAdmin(userId),
+          ),
+        }
+      : undefined;
+
   const { rows, total } = await withRequestsRepo(orgId, (repo) =>
-    repo.getPaginated({ limit: pageSize, offset: (page - 1) * pageSize }),
+    repo.getPaginated({ limit: pageSize, offset: (page - 1) * pageSize, owner }),
   );
 
   return {
