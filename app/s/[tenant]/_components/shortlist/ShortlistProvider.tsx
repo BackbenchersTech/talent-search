@@ -17,7 +17,6 @@ import { ReactNode, useCallback, useState, useSyncExternalStore } from 'react';
 interface ShortlistProviderProps {
   tenant: string;
   sharePageSlug?: string;
-  recipientName?: string;
   loadProfiles: LoadShortlistProfiles;
   children: ReactNode;
 }
@@ -27,7 +26,6 @@ interface ShortlistProviderProps {
 export const ShortlistProvider = ({
   tenant,
   sharePageSlug,
-  recipientName,
   loadProfiles,
   children,
 }: ShortlistProviderProps) => {
@@ -84,7 +82,6 @@ export const ShortlistProvider = ({
       value={{
         profileIds,
         sharePageSlug,
-        recipientName,
         isShortlisted: (profileId) => profileIds.includes(profileId),
         toggle,
         remove,

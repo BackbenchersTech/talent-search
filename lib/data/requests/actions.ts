@@ -59,12 +59,8 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
   const slug = RequestSchema.pick({ sharePageSlug: true }).safeParse(input).data
     ?.sharePageSlug;
   const sharePage = slug ? await getSharePageForRequest(orgId, slug) : undefined;
-  const recipient = sharePage?.recipient;
 
-  // A recipient's name and email come from their link's cookie, never from the form.
-  const validatedFields = RequestSchema.safeParse(
-    recipient ? { ...input, name: recipient.name, email: recipient.email } : input,
-  );
+  const validatedFields = RequestSchema.safeParse(input);
   if (!validatedFields.success) {
     return { errors: z.treeifyError(validatedFields.error).properties || {} };
   }
@@ -109,7 +105,7 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
         company: company || null,
         note: note || null,
         sharePageId: sharePage?.sharePageId ?? null,
-        recipientId: recipient?.id ?? null,
+        recipientId: sharePage?.recipient?.id ?? null,
         profileIds,
       }),
     );

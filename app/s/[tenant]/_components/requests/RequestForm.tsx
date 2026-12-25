@@ -22,9 +22,6 @@ export interface SentRequest {
   unavailableCount: number;
 }
 
-const LINK_LOST_ERROR =
-  'We couldn’t confirm your personal link. Reload the page and try again.';
-
 interface RequestFormProps {
   profileIds?: string[];
   notePlaceholder: string;
@@ -52,7 +49,7 @@ export const RequestForm = ({
   });
   const [result, setResult] = useState<CreateRequestResult>({});
   const [isSending, startTransition] = useTransition();
-  const { sharePageSlug, recipientName } = useShortlist();
+  const { sharePageSlug } = useShortlist();
   const [turnstileToken, setTurnstileToken] = useState('');
   const [widgetKey, setWidgetKey] = useState(0);
 
@@ -85,15 +82,13 @@ export const RequestForm = ({
       }
 
       if (sent.errors || sent.error) {
-        // with no name and email fields to mark, the link's cookie is what's missing
-        const isLinkLost = recipientName && (sent.errors?.name || sent.errors?.email);
-        setResult(isLinkLost ? { error: LINK_LOST_ERROR } : sent);
+        setResult(sent);
         renewToken();
         return;
       }
 
       onSuccess({
-        email: recipientName ? undefined : draft.email.trim(),
+        email: draft.email.trim(),
         unavailableCount: sent.unavailableCount ?? 0,
       });
     });
@@ -109,64 +104,56 @@ export const RequestForm = ({
       }}
     >
       <div className='grid gap-4'>
-        {recipientName ? (
-          <p className='text-sm text-gray-500'>
-            Sending as <span className='font-medium text-gray-900'>{recipientName}</span>
-          </p>
-        ) : (
-          <>
-            <FormField
-              name='request-name'
-              label='Name'
-              required
-              error={errors?.name?.errors?.[0]}
-            >
-              <Input
-                id={fieldId('request-name')}
-                autoComplete='name'
-                maxLength={REQUEST_MAX_LENGTHS.name}
-                value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                disabled={isSending}
-                aria-invalid={Boolean(errors?.name) || undefined}
-              />
-            </FormField>
+        <FormField
+          name='request-name'
+          label='Name'
+          required
+          error={errors?.name?.errors?.[0]}
+        >
+          <Input
+            id={fieldId('request-name')}
+            autoComplete='name'
+            maxLength={REQUEST_MAX_LENGTHS.name}
+            value={draft.name}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            disabled={isSending}
+            aria-invalid={Boolean(errors?.name) || undefined}
+          />
+        </FormField>
 
-            <FormField
-              name='request-email'
-              label='Work email'
-              required
-              error={errors?.email?.errors?.[0]}
-            >
-              <Input
-                id={fieldId('request-email')}
-                inputMode='email'
-                autoComplete='email'
-                maxLength={REQUEST_MAX_LENGTHS.email}
-                value={draft.email}
-                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-                disabled={isSending}
-                aria-invalid={Boolean(errors?.email) || undefined}
-              />
-            </FormField>
+        <FormField
+          name='request-email'
+          label='Work email'
+          required
+          error={errors?.email?.errors?.[0]}
+        >
+          <Input
+            id={fieldId('request-email')}
+            inputMode='email'
+            autoComplete='email'
+            maxLength={REQUEST_MAX_LENGTHS.email}
+            value={draft.email}
+            onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+            disabled={isSending}
+            aria-invalid={Boolean(errors?.email) || undefined}
+          />
+        </FormField>
 
-            <FormField
-              name='request-company'
-              label='Company'
-              error={errors?.company?.errors?.[0]}
-            >
-              <Input
-                id={fieldId('request-company')}
-                autoComplete='organization'
-                maxLength={REQUEST_MAX_LENGTHS.company}
-                value={draft.company}
-                onChange={(e) => setDraft({ ...draft, company: e.target.value })}
-                disabled={isSending}
-                aria-invalid={Boolean(errors?.company) || undefined}
-              />
-            </FormField>
-          </>
-        )}
+        <FormField
+          name='request-company'
+          label='Company'
+          error={errors?.company?.errors?.[0]}
+        >
+          <Input
+            id={fieldId('request-company')}
+            autoComplete='organization'
+            maxLength={REQUEST_MAX_LENGTHS.company}
+            value={draft.company}
+            onChange={(e) => setDraft({ ...draft, company: e.target.value })}
+            disabled={isSending}
+            aria-invalid={Boolean(errors?.company) || undefined}
+          />
+        </FormField>
 
         <FormField name='request-note' label='Note' error={errors?.note?.errors?.[0]}>
           <Textarea
