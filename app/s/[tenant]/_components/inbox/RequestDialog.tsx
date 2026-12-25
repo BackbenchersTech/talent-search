@@ -1,25 +1,31 @@
 'use client';
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { RequestDetailsContent } from '@/app/s/[tenant]/_components/inbox/RequestDetailsContent';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { useState } from 'react';
 
 interface RequestDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  requestId: string | null;
+  onClose: () => void;
 }
 
-export const RequestDialog = ({ open, onOpenChange }: RequestDialogProps) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>Request</DialogTitle>
-        <DialogDescription>Request details will show here.</DialogDescription>
-      </DialogHeader>
-    </DialogContent>
-  </Dialog>
-);
+export const RequestDialog = ({ requestId, onClose }: RequestDialogProps) => {
+  // The URL drops the id as soon as the dialog closes, so keep the last one to
+  // show while it fades out.
+  const [shownId, setShownId] = useState(requestId);
+
+  if (requestId && requestId !== shownId) setShownId(requestId);
+
+  return (
+    <Dialog
+      open={Boolean(requestId)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className='max-h-[calc(100dvh-2rem)] overflow-y-auto'>
+        {shownId && <RequestDetailsContent key={shownId} requestId={shownId} />}
+      </DialogContent>
+    </Dialog>
+  );
+};

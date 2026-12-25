@@ -44,6 +44,25 @@ export const createRequestsRepo = (orgId: string) => {
 
       return { rows, total };
     },
+    getById: async (id: string) => {
+      const [row] = await db
+        .select({
+          id: Requests.id,
+          name: Requests.name,
+          email: Requests.email,
+          company: Requests.company,
+          note: Requests.note,
+          type: Requests.type,
+          reviewOutcome: Requests.reviewOutcome,
+          createdAt: Requests.createdAt,
+          sharePageTitle: SharePages.title,
+        })
+        .from(Requests)
+        .leftJoin(SharePages, eq(SharePages.id, Requests.sharePageId))
+        .where(and(baseFilter, eq(Requests.id, id)));
+
+      return row;
+    },
     getLatestSentDecisions: async (sharePageId: string, recipientId: string) => {
       const [review] = await db
         .select({ id: Requests.id })

@@ -45,6 +45,11 @@ export type InboxRequest = {
   receivedAt: Date;
 };
 
+export type RequestDetails = InboxRequest & {
+  company?: string;
+  note?: string;
+};
+
 export type InboxPage = {
   rows: InboxRequest[];
   total: number;

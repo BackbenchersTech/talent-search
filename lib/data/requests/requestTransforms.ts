@@ -1,6 +1,8 @@
 import { encodeUUID } from '@/lib/utils/base62';
+import { createUrlIdDecoder } from '@/lib/utils/createUrlIdDecoder';
 import {
   InboxRequest,
+  RequestDetails,
   RequestKind,
   RequestType,
   type ReviewOutcome,
@@ -9,6 +11,8 @@ import {
 export const REQUEST_ID_PREFIX = 'rqst_';
 
 export const createRequestId = (id: string) => `${REQUEST_ID_PREFIX}${encodeUUID(id)}`;
+
+export const decodeRequestId = createUrlIdDecoder(REQUEST_ID_PREFIX);
 
 // a review is shown by its outcome, other requests by their stored type
 const getRequestKind = (
@@ -45,4 +49,17 @@ export const mapInboxRequestRow = ({
   kind: getRequestKind(type, reviewOutcome),
   sharePageTitle: sharePageTitle ?? undefined,
   receivedAt: createdAt,
+});
+
+export const mapRequestDetailsRow = ({
+  company,
+  note,
+  ...row
+}: Parameters<typeof mapInboxRequestRow>[0] & {
+  company: string | null;
+  note: string | null;
+}): RequestDetails => ({
+  ...mapInboxRequestRow(row),
+  company: company ?? undefined,
+  note: note ?? undefined,
 });

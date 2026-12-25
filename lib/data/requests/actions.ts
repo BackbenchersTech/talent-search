@@ -1,5 +1,6 @@
 'use server';
 
+import { getAppContext } from '@/lib/auth/getAppContext';
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
 import { getSharePageForRequest } from '@/lib/data/sharePages/sharePageData';
@@ -13,6 +14,7 @@ import { notFound } from 'next/navigation';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { notifyRequest } from './notifyRequest';
+import { getRequestDetails } from './requestData';
 import { MAX_REQUEST_PROFILES, REQUEST_MAX_LENGTHS, RequestType } from './requestTypes';
 
 const text = (maxLength: number) =>
@@ -129,4 +131,10 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
   } catch {
     return { error: 'Failed to send your request. Please try again.' };
   }
+}
+
+export async function loadRequestDetails(requestUrlId: string) {
+  const { orgId } = await getAppContext();
+
+  return getRequestDetails(orgId, requestUrlId);
 }

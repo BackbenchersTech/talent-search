@@ -71,12 +71,7 @@ export const InboxTable = ({ inboxPage, pageSize }: InboxTableProps) => {
         />
       )}
 
-      <RequestDialog
-        open={Boolean(requestId)}
-        onOpenChange={(open) => {
-          if (!open) closeRequest();
-        }}
-      />
+      <RequestDialog requestId={requestId} onClose={closeRequest} />
     </div>
   );
 };

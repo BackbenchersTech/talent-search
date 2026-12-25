@@ -1,6 +1,10 @@
 import { withRequestsRepo } from '@/lib/repos/requests';
-import { mapInboxRequestRow } from './requestTransforms';
-import type { InboxPage } from './requestTypes';
+import {
+  decodeRequestId,
+  mapInboxRequestRow,
+  mapRequestDetailsRow,
+} from './requestTransforms';
+import type { InboxPage, RequestDetails } from './requestTypes';
 
 export const getInboxPage = async (
   orgId: string,
@@ -16,4 +20,16 @@ export const getInboxPage = async (
     page,
     totalPages: Math.max(1, Math.ceil(total / pageSize)),
   };
+};
+
+export const getRequestDetails = async (
+  orgId: string,
+  requestUrlId: string,
+): Promise<RequestDetails | null> => {
+  const id = decodeRequestId(requestUrlId);
+  if (!id) return null;
+
+  const row = await withRequestsRepo(orgId, (repo) => repo.getById(id));
+
+  return row ? mapRequestDetailsRow(row) : null;
 };
