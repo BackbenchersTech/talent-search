@@ -28,7 +28,7 @@ export const DecisionButtons = ({ profileId }: { profileId: string }) => {
 
   return (
     <div className='flex flex-col gap-3'>
-      {review.isAllReviewed && (
+      {review.reviewedCount === review.profileCount && (
         <p className='text-center text-sm text-gray-500'>
           You&apos;ve reviewed every profile.
         </p>

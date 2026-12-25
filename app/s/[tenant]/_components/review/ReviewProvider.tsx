@@ -38,6 +38,8 @@ export const ReviewProvider = ({
     return others.find(({ id }) => !decisions[id])?.id;
   };
 
+  const reviewedCount = profiles.filter(({ id }) => decisions[id]).length;
+
   const show = (profileId: string) => {
     router.replace(`${pathname}?profileId=${profileId}`, { scroll: false });
   };
@@ -111,7 +113,8 @@ export const ReviewProvider = ({
               decide,
               getNextUndecided,
               skipTo: show,
-              isAllReviewed: profiles.every(({ id }) => decisions[id]),
+              reviewedCount,
+              profileCount: profiles.length,
             }
           : null
       }

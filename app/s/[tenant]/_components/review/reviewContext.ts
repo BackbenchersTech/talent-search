@@ -9,7 +9,8 @@ interface ReviewContextValue {
   decide: (profileId: string, decision: RecipientDecision) => Promise<boolean>;
   getNextUndecided: (profileId: string) => string | undefined;
   skipTo: (profileId: string) => void;
-  isAllReviewed: boolean;
+  reviewedCount: number;
+  profileCount: number;
 }
 
 export const ReviewContext = createContext<ReviewContextValue | null>(null);

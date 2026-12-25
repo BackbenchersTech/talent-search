@@ -1,4 +1,5 @@
 import { ContactUsDialog } from '@/app/s/[tenant]/_components/requests/ContactUsDialog';
+import { ReviewProgress } from '@/app/s/[tenant]/_components/review/ReviewProgress';
 import { ReviewProvider } from '@/app/s/[tenant]/_components/review/ReviewProvider';
 import { ShortlistButton } from '@/app/s/[tenant]/_components/shortlist/ShortlistButton';
 import { ShortlistProvider } from '@/app/s/[tenant]/_components/shortlist/ShortlistProvider';
@@ -55,6 +56,8 @@ const ShareLayout = async ({
                     Sent to {view.recipient.name}
                   </span>
                 )}
+
+                <ReviewProgress />
 
                 {!view.recipient && <ShortlistButton />}
 
