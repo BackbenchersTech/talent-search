@@ -8,12 +8,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { SharePageDecisionsByProfile } from '@/lib/data/sharePages/sharePageTypes';
+import {
+  SharePageDecisionsByProfile,
+  SharePageDraft,
+} from '@/lib/data/sharePages/sharePageTypes';
 import { ReactNode } from 'react';
 
 interface ManageSharePageProfilesDialogProps {
   sharePageId: string;
   decisions?: SharePageDecisionsByProfile;
+  drafts?: SharePageDraft[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** A `DialogTrigger`, when the dialog has its own button */
@@ -23,6 +27,7 @@ interface ManageSharePageProfilesDialogProps {
 export const ManageSharePageProfilesDialog = ({
   sharePageId,
   decisions,
+  drafts,
   open,
   onOpenChange,
   children,
@@ -39,6 +44,7 @@ export const ManageSharePageProfilesDialog = ({
       <ManageSharePageProfilesPicker
         sharePageId={sharePageId}
         decisions={decisions}
+        drafts={drafts}
         onClose={() => onOpenChange(false)}
       />
     </DialogContent>

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { removeSharePageProfile } from '@/lib/data/sharePages/actions';
 import {
   SharePageDecisionsByProfile,
+  SharePageDraft,
   SharePageProfile,
   SharePageProfileDecision,
 } from '@/lib/data/sharePages/sharePageTypes';
@@ -27,16 +28,21 @@ const getRemovalWarning = (decisions: SharePageProfileDecision[]) => {
   return `${who} sent you a choice on this profile. Removing it hides ${whose} from this page until you add the profile again. Anything not yet sent is permanently deleted.`;
 };
 
+const UNSENT_REMOVAL_WARNING =
+  'A client has a choice on this profile that they haven’t sent yet. Removing it permanently deletes that choice. This action cannot be undone.';
+
 interface SharePageProfileRowProps {
   sharePageId: string;
   profile: SharePageProfile;
   decisions?: SharePageProfileDecision[];
+  hasDraft: boolean;
 }
 
 const SharePageProfileRow = ({
   sharePageId,
   profile,
   decisions,
+  hasDraft,
 }: SharePageProfileRowProps) => {
   const { tenant } = useParams<{ tenant: string }>();
   const [isPending, startTransition] = useTransition();
@@ -56,7 +62,7 @@ const SharePageProfileRow = ({
   };
 
   const requestRemove = () => {
-    if (decisions) {
+    if (decisions || hasDraft) {
       setIsConfirming(true);
     } else {
       handleRemove();
@@ -91,19 +97,17 @@ const SharePageProfileRow = ({
         </Button>
       </div>
 
-      {decisions && (
-        <ConfirmDialog
-          open={isConfirming}
-          onOpenChange={setIsConfirming}
-          title='Remove profile'
-          description={getRemovalWarning(decisions)}
-          confirmLabel='Remove'
-          pendingLabel='Removing…'
-          confirmVariant='destructive'
-          isPending={isPending}
-          onConfirm={handleRemove}
-        />
-      )}
+      <ConfirmDialog
+        open={isConfirming}
+        onOpenChange={setIsConfirming}
+        title='Remove profile'
+        description={decisions ? getRemovalWarning(decisions) : UNSENT_REMOVAL_WARNING}
+        confirmLabel='Remove'
+        pendingLabel='Removing…'
+        confirmVariant='destructive'
+        isPending={isPending}
+        onConfirm={handleRemove}
+      />
     </li>
   );
 };
@@ -112,12 +116,14 @@ interface SharePageProfilesProps {
   sharePageId: string;
   profiles: SharePageProfile[];
   decisions: SharePageDecisionsByProfile;
+  drafts: SharePageDraft[];
 }
 
 export const SharePageProfiles = ({
   sharePageId,
   profiles,
   decisions,
+  drafts,
 }: SharePageProfilesProps) =>
   profiles.length ? (
     <ul className='divide-y rounded-md border'>
@@ -127,6 +133,7 @@ export const SharePageProfiles = ({
           sharePageId={sharePageId}
           profile={profile}
           decisions={decisions[profile.id]}
+          hasDraft={drafts.some(({ profileId }) => profileId === profile.id)}
         />
       ))}
     </ul>

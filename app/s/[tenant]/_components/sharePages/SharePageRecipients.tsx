@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { removeSharePageRecipient } from '@/lib/data/sharePages/actions';
 import {
   SharePageDecisionsByProfile,
+  SharePageDraft,
   SharePageRecipient,
 } from '@/lib/data/sharePages/sharePageTypes';
 import { tenantUrl } from '@/lib/tenancy/paths';
@@ -28,11 +29,16 @@ const getRemovalWarning = (name: string, count: number) => {
   return `${name} has sent you choices on ${decided}. Removing them stops their link and takes ${choices} off this page. This action cannot be undone.`;
 };
 
+const getUnsentRemovalWarning = (name: string) =>
+  `${name} has choices they haven’t sent yet. Removing them stops their link and permanently deletes those choices. This action cannot be undone.`;
+
 interface SharePageRecipientRowProps {
   sharePageId: string;
   slug: string;
   recipient: SharePageRecipient;
   decisionCount: number;
+  reviewedCount: number;
+  profileCount: number;
 }
 
 const SharePageRecipientRow = ({
@@ -40,6 +46,8 @@ const SharePageRecipientRow = ({
   slug,
   recipient,
   decisionCount,
+  reviewedCount,
+  profileCount,
 }: SharePageRecipientRowProps) => {
   const { tenant } = useParams<{ tenant: string }>();
   const [isPending, startTransition] = useTransition();
@@ -59,7 +67,7 @@ const SharePageRecipientRow = ({
   };
 
   const requestRemove = () => {
-    if (decisionCount) {
+    if (decisionCount || reviewedCount) {
       setIsConfirming(true);
     } else {
       handleRemove();
@@ -74,9 +82,16 @@ const SharePageRecipientRow = ({
         {recipient.review ? (
           <RecipientReviewStatus review={recipient.review} />
         ) : (
-          <span className='truncate text-sm text-gray-500'>
-            {getOpenedLabel(recipient.lastOpenedAt)}
-          </span>
+          <>
+            {reviewedCount > 0 && (
+              <span className='text-sm font-medium'>
+                Reviewed {reviewedCount} of {profileCount}, not sent
+              </span>
+            )}
+            <span className='truncate text-sm text-gray-500'>
+              {getOpenedLabel(recipient.lastOpenedAt)}
+            </span>
+          </>
         )}
       </div>
 
@@ -106,7 +121,11 @@ const SharePageRecipientRow = ({
         open={isConfirming}
         onOpenChange={setIsConfirming}
         title='Remove recipient'
-        description={getRemovalWarning(recipient.name, decisionCount)}
+        description={
+          decisionCount
+            ? getRemovalWarning(recipient.name, decisionCount)
+            : getUnsentRemovalWarning(recipient.name)
+        }
         confirmLabel='Remove'
         pendingLabel='Removing…'
         confirmVariant='destructive'
@@ -122,6 +141,8 @@ interface SharePageRecipientsProps {
   slug: string;
   recipients: SharePageRecipient[];
   decisions: SharePageDecisionsByProfile;
+  drafts: SharePageDraft[];
+  profileCount: number;
 }
 
 export const SharePageRecipients = ({
@@ -129,6 +150,8 @@ export const SharePageRecipients = ({
   slug,
   recipients,
   decisions,
+  drafts,
+  profileCount,
 }: SharePageRecipientsProps) => {
   const allDecisions = Object.values(decisions).flatMap((list) => list ?? []);
 
@@ -143,6 +166,10 @@ export const SharePageRecipients = ({
           decisionCount={
             allDecisions.filter(({ recipientId }) => recipientId === recipient.id).length
           }
+          reviewedCount={
+            drafts.filter(({ recipientId }) => recipientId === recipient.id).length
+          }
+          profileCount={profileCount}
         />
       ))}
     </ul>

@@ -4,6 +4,7 @@ import { SharePageRecipients } from '@/app/s/[tenant]/_components/sharePages/Sha
 import {
   RecipientSuggestion,
   SharePageDecisionsByProfile,
+  SharePageDraft,
   SharePageRecipient,
 } from '@/lib/data/sharePages/sharePageTypes';
 
@@ -13,6 +14,8 @@ interface SharePageRecipientsCardProps {
   recipients: SharePageRecipient[];
   suggestions: RecipientSuggestion[];
   decisions: SharePageDecisionsByProfile;
+  drafts: SharePageDraft[];
+  profileCount: number;
   className?: string;
 }
 
@@ -22,6 +25,8 @@ export const SharePageRecipientsCard = ({
   recipients,
   suggestions,
   decisions,
+  drafts,
+  profileCount,
   className,
 }: SharePageRecipientsCardProps) => (
   <InfoCard
@@ -36,6 +41,8 @@ export const SharePageRecipientsCard = ({
       slug={slug}
       recipients={recipients}
       decisions={decisions}
+      drafts={drafts}
+      profileCount={profileCount}
     />
   </InfoCard>
 );

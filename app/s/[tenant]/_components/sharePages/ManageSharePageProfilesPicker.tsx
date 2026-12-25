@@ -14,6 +14,7 @@ import {
   SelectableSharePageProfile,
   SelectableSharePageProfilesPage,
   SharePageDecisionsByProfile,
+  SharePageDraft,
   SharePageProfileDecision,
 } from '@/lib/data/sharePages/sharePageTypes';
 import { cn } from '@/lib/utils/cn';
@@ -62,6 +63,9 @@ const getRemovalWarning = (count: number) => {
   return `${count} ${subject} choices clients sent you. Saving hides those choices from this page until you add the profiles again. Anything not yet sent is permanently deleted.`;
 };
 
+const UNSENT_REMOVAL_WARNING =
+  'You’re removing profiles with choices clients haven’t sent yet. Saving permanently deletes those choices. This action cannot be undone.';
+
 interface ProfileRowProps {
   profile: SelectableSharePageProfile;
   isChecked: boolean;
@@ -104,6 +108,7 @@ interface LoadedProfiles {
 interface ManageSharePageProfilesPickerProps {
   sharePageId: string;
   decisions?: SharePageDecisionsByProfile;
+  drafts?: SharePageDraft[];
   onClose: () => void;
 }
 
@@ -114,6 +119,7 @@ interface ManageSharePageProfilesPickerProps {
 export const ManageSharePageProfilesPicker = ({
   sharePageId,
   decisions,
+  drafts,
   onClose,
 }: ManageSharePageProfilesPickerProps) => {
   const [search, setSearch] = useState('');
@@ -151,6 +157,9 @@ export const ManageSharePageProfilesPicker = ({
   const hasChanges = addIds.length > 0 || removeIds.length > 0;
 
   const decidedRemovalCount = removeIds.filter((id) => decisions?.[id]).length;
+  const isRemovingDrafts = !!drafts?.some(({ profileId }) =>
+    removeIds.includes(profileId),
+  );
 
   const isChecked = ({ id, onPage }: SelectableSharePageProfile) =>
     onPage ? !removeIds.includes(id) : addIds.includes(id);
@@ -209,7 +218,7 @@ export const ManageSharePageProfilesPicker = ({
   };
 
   const requestSave = () => {
-    if (decidedRemovalCount) {
+    if (decidedRemovalCount || isRemovingDrafts) {
       setIsConfirming(true);
     } else {
       handleSave();
@@ -289,7 +298,11 @@ export const ManageSharePageProfilesPicker = ({
         open={isConfirming}
         onOpenChange={setIsConfirming}
         title='Save changes'
-        description={getRemovalWarning(decidedRemovalCount)}
+        description={
+          decidedRemovalCount
+            ? getRemovalWarning(decidedRemovalCount)
+            : UNSENT_REMOVAL_WARNING
+        }
         confirmLabel='Save changes'
         pendingLabel='Saving…'
         confirmVariant='destructive'

@@ -123,6 +123,9 @@ export type SharePageDecisionsByProfile = Partial<
   Record<string, SharePageProfileDecision[]>
 >;
 
+// A choice a recipient has made, sent or not. What they chose stays private until sent.
+export type SharePageDraft = { recipientId: string; profileId: string };
+
 export type PublicSharePageRecipient = Pick<SharePageRecipient, 'name'> & {
   decisions: RecipientDecisions;
 };

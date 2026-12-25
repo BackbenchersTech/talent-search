@@ -111,6 +111,18 @@ export const getSharePageDecisions = async (orgId: string, sharePageUrlId: strin
   return byProfile;
 };
 
+export const getSharePageDrafts = async (orgId: string, sharePageUrlId: string) => {
+  const id = decodeSharePageId(sharePageUrlId);
+  if (!id) return [];
+
+  const rows = await withSharePageDecisionsRepo(orgId, (repo) => repo.getAllByPageId(id));
+
+  return rows.map(({ recipientId, profileId }) => ({
+    recipientId: createRecipientId(recipientId),
+    profileId: createProfileId(profileId),
+  }));
+};
+
 export const searchSelectableProfiles = async (
   orgId: string,
   sharePageUrlId: string,

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { getAppContext } from '@/lib/auth/getAppContext';
 import {
   getSharePageDecisions,
+  getSharePageDrafts,
   getSharePageRecipients,
   getSharePageWithProfiles,
 } from '@/lib/data/sharePages/sharePageData';
@@ -25,10 +26,11 @@ const SharePageEditorPage = async (props: {
 }) => {
   const { tenant, id } = await props.params;
   const { orgId } = await getAppContext();
-  const [result, { recipients, suggestions }, decisions] = await Promise.all([
+  const [result, { recipients, suggestions }, decisions, drafts] = await Promise.all([
     getSharePageWithProfiles(orgId, id),
     getSharePageRecipients(orgId, id),
     getSharePageDecisions(orgId, id),
+    getSharePageDrafts(orgId, id),
   ]);
 
   if (!result) {
@@ -110,6 +112,8 @@ const SharePageEditorPage = async (props: {
           recipients={recipients}
           suggestions={suggestions}
           decisions={decisions}
+          drafts={drafts}
+          profileCount={profiles.length}
           className='mt-6'
         />
       )}
@@ -128,6 +132,7 @@ const SharePageEditorPage = async (props: {
               sharePageId={page.id}
               hasProfiles
               decisions={decisions}
+              drafts={drafts}
             />
           )}
         </div>
@@ -136,6 +141,7 @@ const SharePageEditorPage = async (props: {
           sharePageId={page.id}
           profiles={profiles}
           decisions={decisions}
+          drafts={drafts}
         />
       </section>
     </PageContainer>

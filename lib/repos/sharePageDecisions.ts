@@ -1,8 +1,8 @@
 import { POSTGRES_ERROR_CODE } from '@/lib/constants/postgres';
 import type { RecipientDecision } from '@/lib/data/sharePages/sharePageTypes';
 import { db } from '@/lib/db/client';
-import { SharePageDecisions, SharePageRecipients } from '@/lib/db/schema';
-import { and, asc, eq } from 'drizzle-orm';
+import { SharePageDecisions } from '@/lib/db/schema';
+import { and, eq } from 'drizzle-orm';
 
 const isForeignKeyViolation = (error: unknown) => {
   const { code } = ((error as { cause?: unknown })?.cause ?? error) as { code?: string };
@@ -56,17 +56,10 @@ export const createSharePageDecisionsRepo = (orgId: string) => {
       await db
         .select({
           profileId: SharePageDecisions.profileId,
-          decision: SharePageDecisions.decision,
-          recipientId: SharePageRecipients.id,
-          recipientName: SharePageRecipients.name,
+          recipientId: SharePageDecisions.recipientId,
         })
         .from(SharePageDecisions)
-        .innerJoin(
-          SharePageRecipients,
-          eq(SharePageDecisions.recipientId, SharePageRecipients.id),
-        )
-        .where(and(baseFilter, eq(SharePageDecisions.sharePageId, sharePageId)))
-        .orderBy(asc(SharePageRecipients.createdAt), asc(SharePageRecipients.id)),
+        .where(and(baseFilter, eq(SharePageDecisions.sharePageId, sharePageId))),
     remove: async ({ recipientId, profileId }: DecisionKey) => {
       await db
         .delete(SharePageDecisions)
