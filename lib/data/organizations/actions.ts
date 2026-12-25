@@ -1,5 +1,6 @@
 'use server';
 
+import { ORG_CREATION_BLOCKED } from '@/lib/constants/access';
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { getOrCreateUserId } from '@/lib/data/users/userData';
 import { withMembershipsRepo } from '@/lib/repos/memberships';
@@ -27,6 +28,10 @@ export async function createOrganization(
   prevState: CreateOrganizationState,
   formData: FormData,
 ): Promise<CreateOrganizationState> {
+  if (ORG_CREATION_BLOCKED) {
+    return { message: 'Creating an organization is not available yet.' };
+  }
+
   const name = formData.get('name')?.toString().trim() ?? '';
   const slug = formData.get('slug')?.toString().trim().toLowerCase() ?? '';
   const fields = { name, slug };
