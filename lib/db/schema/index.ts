@@ -7,6 +7,7 @@ export * from './memberships';
 export * from './organizations';
 export * from './profiles';
 export * from './requestProfiles';
+export * from './requestReads';
 export * from './requests';
 export * from './sharePageDecisions';
 export * from './sharePageProfiles';

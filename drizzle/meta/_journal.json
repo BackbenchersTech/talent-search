@@ -176,6 +176,13 @@
       "when": 1798213227728,
       "tag": "0024_keep_request_profile_details",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798228170689,
+      "tag": "0025_add_request_reads",
+      "breakpoints": true
     }
   ]
 }
