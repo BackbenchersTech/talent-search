@@ -1,6 +1,7 @@
 'use client';
 
-import { DecisionStatusBadge } from '@/app/s/[tenant]/_components/review/DecisionStatusBadge';
+import { ConfirmDialog } from '@/app/s/[tenant]/_components/ConfirmDialog';
+import { RecipientDecisionList } from '@/app/s/[tenant]/_components/review/RecipientDecisionList';
 import { ManageSharePageProfilesButton } from '@/app/s/[tenant]/_components/sharePages/ManageSharePageProfilesButton';
 import { Button } from '@/components/ui/button';
 import { removeSharePageProfile } from '@/lib/data/sharePages/actions';
@@ -13,8 +14,20 @@ import { tenantPath } from '@/lib/tenancy/paths';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
+
+const getRemovalWarning = (decisions: SharePageProfileDecision[]) => {
+  const who =
+    decisions.length === 1
+      ? `${decisions[0].recipientName} has`
+      : `${decisions.length} recipients have`;
+  const isOne = decisions.length === 1;
+  const whose = isOne ? 'that decision' : 'their decisions';
+  const them = isOne ? 'it' : 'them';
+
+  return `${who} decided on this profile. Removing it from the page permanently deletes ${whose}, and you won’t be able to see ${them} again. This action cannot be undone.`;
+};
 
 interface SharePageProfileRowProps {
   sharePageId: string;
@@ -29,6 +42,7 @@ const SharePageProfileRow = ({
 }: SharePageProfileRowProps) => {
   const { tenant } = useParams<{ tenant: string }>();
   const [isPending, startTransition] = useTransition();
+  const [isConfirming, setIsConfirming] = useState(false);
 
   const handleRemove = () => {
     startTransition(async () => {
@@ -41,6 +55,14 @@ const SharePageProfileRow = ({
 
       toast.success('Profile removed');
     });
+  };
+
+  const requestRemove = () => {
+    if (decisions) {
+      setIsConfirming(true);
+    } else {
+      handleRemove();
+    }
   };
 
   return (
@@ -59,25 +81,31 @@ const SharePageProfileRow = ({
           <span className='truncate text-sm text-gray-600'>{profile.candidateName}</span>
         </Link>
 
-        {decisions && (
-          <ul className='flex flex-wrap gap-1.5'>
-            {decisions.map(({ recipientId, recipientName, decision }) => (
-              <li key={recipientId}>
-                <DecisionStatusBadge decision={decision} name={recipientName} />
-              </li>
-            ))}
-          </ul>
-        )}
+        {decisions && <RecipientDecisionList decisions={decisions} />}
       </div>
 
       <div className='flex shrink-0 items-center gap-4'>
         <span className='text-sm text-gray-500'>Ref: {profile.refCode}</span>
 
-        <Button variant='outline' size='sm' onClick={handleRemove} disabled={isPending}>
+        <Button variant='outline' size='sm' onClick={requestRemove} disabled={isPending}>
           <TrashIcon className='size-4' />
           <span>{isPending ? 'Removing…' : 'Remove'}</span>
         </Button>
       </div>
+
+      {decisions && (
+        <ConfirmDialog
+          open={isConfirming}
+          onOpenChange={setIsConfirming}
+          title='Remove profile'
+          description={getRemovalWarning(decisions)}
+          confirmLabel='Remove'
+          pendingLabel='Removing…'
+          confirmVariant='destructive'
+          isPending={isPending}
+          onConfirm={handleRemove}
+        />
+      )}
     </li>
   );
 };

@@ -1,13 +1,17 @@
 'use client';
 
+import { ConfirmDialog } from '@/app/s/[tenant]/_components/ConfirmDialog';
 import { CopyButton } from '@/app/s/[tenant]/_components/CopyButton';
 import { Button } from '@/components/ui/button';
 import { removeSharePageRecipient } from '@/lib/data/sharePages/actions';
-import { SharePageRecipient } from '@/lib/data/sharePages/sharePageTypes';
+import {
+  SharePageDecisionsByProfile,
+  SharePageRecipient,
+} from '@/lib/data/sharePages/sharePageTypes';
 import { tenantUrl } from '@/lib/tenancy/paths';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { useParams } from 'next/navigation';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 const REMOVE_LABEL = 'Remove recipient';
@@ -29,19 +33,29 @@ const getOpenedLabel = (lastOpenedAt?: Date) =>
     ? `Opened ${dateFormat.format(lastOpenedAt)}, ${timeFormat.format(lastOpenedAt).toLowerCase()}`
     : 'Not opened yet';
 
+const getRemovalWarning = (name: string, count: number) => {
+  const decided = count === 1 ? '1 profile' : `${count} profiles`;
+  const decisions = count === 1 ? 'that decision' : 'those decisions';
+
+  return `${name} has decided on ${decided}. Removing them stops their link and permanently deletes ${decisions}, which you won’t be able to see again. This action cannot be undone.`;
+};
+
 interface SharePageRecipientRowProps {
   sharePageId: string;
   slug: string;
   recipient: SharePageRecipient;
+  decisionCount: number;
 }
 
 const SharePageRecipientRow = ({
   sharePageId,
   slug,
   recipient,
+  decisionCount,
 }: SharePageRecipientRowProps) => {
   const { tenant } = useParams<{ tenant: string }>();
   const [isPending, startTransition] = useTransition();
+  const [isConfirming, setIsConfirming] = useState(false);
 
   const handleRemove = () => {
     startTransition(async () => {
@@ -54,6 +68,14 @@ const SharePageRecipientRow = ({
 
       toast.success('Recipient removed');
     });
+  };
+
+  const requestRemove = () => {
+    if (decisionCount) {
+      setIsConfirming(true);
+    } else {
+      handleRemove();
+    }
   };
 
   return (
@@ -79,7 +101,7 @@ const SharePageRecipientRow = ({
           variant='ghost'
           size='icon-sm'
           className='text-gray-400 hover:text-gray-600'
-          onClick={handleRemove}
+          onClick={requestRemove}
           disabled={isPending}
           aria-label={REMOVE_LABEL}
           title={REMOVE_LABEL}
@@ -87,6 +109,18 @@ const SharePageRecipientRow = ({
           <TrashIcon className='size-4' />
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={isConfirming}
+        onOpenChange={setIsConfirming}
+        title='Remove recipient'
+        description={getRemovalWarning(recipient.name, decisionCount)}
+        confirmLabel='Remove'
+        pendingLabel='Removing…'
+        confirmVariant='destructive'
+        isPending={isPending}
+        onConfirm={handleRemove}
+      />
     </li>
   );
 };
@@ -95,14 +129,18 @@ interface SharePageRecipientsProps {
   sharePageId: string;
   slug: string;
   recipients: SharePageRecipient[];
+  decisions: SharePageDecisionsByProfile;
 }
 
 export const SharePageRecipients = ({
   sharePageId,
   slug,
   recipients,
-}: SharePageRecipientsProps) =>
-  recipients.length ? (
+  decisions,
+}: SharePageRecipientsProps) => {
+  const allDecisions = Object.values(decisions).flatMap((list) => list ?? []);
+
+  return recipients.length ? (
     <ul className='divide-y'>
       {recipients.map((recipient) => (
         <SharePageRecipientRow
@@ -110,6 +148,9 @@ export const SharePageRecipients = ({
           sharePageId={sharePageId}
           slug={slug}
           recipient={recipient}
+          decisionCount={
+            allDecisions.filter(({ recipientId }) => recipientId === recipient.id).length
+          }
         />
       ))}
     </ul>
@@ -118,3 +159,4 @@ export const SharePageRecipients = ({
       No recipients yet. Add the people you&apos;re sending this page to.
     </p>
   );
+};

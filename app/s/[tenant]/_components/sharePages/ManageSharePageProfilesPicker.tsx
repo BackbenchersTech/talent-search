@@ -1,6 +1,8 @@
 'use client';
 
 import { CandidatesSearch } from '@/app/s/[tenant]/_components/candidates/CandidatesSearch';
+import { ConfirmDialog } from '@/app/s/[tenant]/_components/ConfirmDialog';
+import { RecipientDecisionList } from '@/app/s/[tenant]/_components/review/RecipientDecisionList';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DialogFooter } from '@/components/ui/dialog';
@@ -11,6 +13,8 @@ import {
 import {
   SelectableSharePageProfile,
   SelectableSharePageProfilesPage,
+  SharePageDecisionsByProfile,
+  SharePageProfileDecision,
 } from '@/lib/data/sharePages/sharePageTypes';
 import { cn } from '@/lib/utils/cn';
 import { useEffect, useState, useTransition } from 'react';
@@ -51,13 +55,26 @@ const showUpdateResult = ({
   }
 };
 
+const getRemovalWarning = (count: number) => {
+  const subject =
+    count === 1 ? 'profile you’re removing has' : 'profiles you’re removing have';
+
+  return `${count} ${subject} client decisions. Saving permanently deletes those decisions, and you won’t be able to see them again. This action cannot be undone.`;
+};
+
 interface ProfileRowProps {
   profile: SelectableSharePageProfile;
   isChecked: boolean;
+  decisions?: SharePageProfileDecision[];
   onCheckedChange: (isChecked: boolean) => void;
 }
 
-const ProfileRow = ({ profile, isChecked, onCheckedChange }: ProfileRowProps) => (
+const ProfileRow = ({
+  profile,
+  isChecked,
+  decisions,
+  onCheckedChange,
+}: ProfileRowProps) => (
   <li>
     <label className='flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-gray-50'>
       <Checkbox checked={isChecked} onCheckedChange={onCheckedChange} />
@@ -65,6 +82,12 @@ const ProfileRow = ({ profile, isChecked, onCheckedChange }: ProfileRowProps) =>
       <div className='flex min-w-0 flex-1 flex-col'>
         <span className='truncate font-medium'>{profile.title}</span>
         <span className='truncate text-sm text-gray-600'>{profile.candidateName}</span>
+
+        {decisions && (
+          <div className='mt-1.5'>
+            <RecipientDecisionList decisions={decisions} />
+          </div>
+        )}
       </div>
 
       <span className='shrink-0 text-sm text-gray-500'>Ref: {profile.refCode}</span>
@@ -80,6 +103,7 @@ interface LoadedProfiles {
 
 interface ManageSharePageProfilesPickerProps {
   sharePageId: string;
+  decisions?: SharePageDecisionsByProfile;
   onClose: () => void;
 }
 
@@ -89,6 +113,7 @@ interface ManageSharePageProfilesPickerProps {
  */
 export const ManageSharePageProfilesPicker = ({
   sharePageId,
+  decisions,
   onClose,
 }: ManageSharePageProfilesPickerProps) => {
   const [search, setSearch] = useState('');
@@ -97,6 +122,7 @@ export const ManageSharePageProfilesPicker = ({
   const [removeIds, setRemoveIds] = useState<string[]>([]);
   const [isLoadingMore, startLoadMore] = useTransition();
   const [isSaving, startSave] = useTransition();
+  const [isConfirming, setIsConfirming] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,6 +149,8 @@ export const ManageSharePageProfilesPicker = ({
   const profiles = loaded?.page?.profiles ?? [];
 
   const hasChanges = addIds.length > 0 || removeIds.length > 0;
+
+  const decidedRemovalCount = removeIds.filter((id) => decisions?.[id]).length;
 
   const isChecked = ({ id, onPage }: SelectableSharePageProfile) =>
     onPage ? !removeIds.includes(id) : addIds.includes(id);
@@ -180,6 +208,14 @@ export const ManageSharePageProfilesPicker = ({
     });
   };
 
+  const requestSave = () => {
+    if (decidedRemovalCount) {
+      setIsConfirming(true);
+    } else {
+      handleSave();
+    }
+  };
+
   return (
     <div className='grid gap-4'>
       <CandidatesSearch search={search} onSearchChange={setSearch} />
@@ -207,6 +243,7 @@ export const ManageSharePageProfilesPicker = ({
                 key={profile.id}
                 profile={profile}
                 isChecked={isChecked(profile)}
+                decisions={decisions?.[profile.id]}
                 onCheckedChange={(checked) => handleCheckedChange(profile, checked)}
               />
             ))}
@@ -243,10 +280,22 @@ export const ManageSharePageProfilesPicker = ({
           Cancel
         </Button>
 
-        <Button onClick={handleSave} disabled={!hasChanges || isSaving}>
+        <Button onClick={requestSave} disabled={!hasChanges || isSaving}>
           {isSaving ? 'Saving…' : 'Save changes'}
         </Button>
       </DialogFooter>
+
+      <ConfirmDialog
+        open={isConfirming}
+        onOpenChange={setIsConfirming}
+        title='Save changes'
+        description={getRemovalWarning(decidedRemovalCount)}
+        confirmLabel='Save changes'
+        pendingLabel='Saving…'
+        confirmVariant='destructive'
+        isPending={isSaving}
+        onConfirm={handleSave}
+      />
     </div>
   );
 };

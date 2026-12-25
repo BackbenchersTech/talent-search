@@ -3,6 +3,7 @@ import { AddSharePageRecipientButton } from '@/app/s/[tenant]/_components/shareP
 import { SharePageRecipients } from '@/app/s/[tenant]/_components/sharePages/SharePageRecipients';
 import {
   RecipientSuggestion,
+  SharePageDecisionsByProfile,
   SharePageRecipient,
 } from '@/lib/data/sharePages/sharePageTypes';
 
@@ -11,6 +12,7 @@ interface SharePageRecipientsCardProps {
   slug: string;
   recipients: SharePageRecipient[];
   suggestions: RecipientSuggestion[];
+  decisions: SharePageDecisionsByProfile;
   className?: string;
 }
 
@@ -19,6 +21,7 @@ export const SharePageRecipientsCard = ({
   slug,
   recipients,
   suggestions,
+  decisions,
   className,
 }: SharePageRecipientsCardProps) => (
   <InfoCard
@@ -28,6 +31,11 @@ export const SharePageRecipientsCard = ({
     }
     className={className}
   >
-    <SharePageRecipients sharePageId={sharePageId} slug={slug} recipients={recipients} />
+    <SharePageRecipients
+      sharePageId={sharePageId}
+      slug={slug}
+      recipients={recipients}
+      decisions={decisions}
+    />
   </InfoCard>
 );

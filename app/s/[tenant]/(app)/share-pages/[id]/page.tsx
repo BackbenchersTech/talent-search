@@ -109,6 +109,7 @@ const SharePageEditorPage = async (props: {
           slug={page.slug}
           recipients={recipients}
           suggestions={suggestions}
+          decisions={decisions}
           className='mt-6'
         />
       )}
@@ -123,7 +124,11 @@ const SharePageEditorPage = async (props: {
           </h2>
 
           {profiles.length > 0 && (
-            <ManageSharePageProfilesButton sharePageId={page.id} hasProfiles />
+            <ManageSharePageProfilesButton
+              sharePageId={page.id}
+              hasProfiles
+              decisions={decisions}
+            />
           )}
         </div>
 

@@ -3,6 +3,7 @@
 import { ManageSharePageProfilesDialog } from '@/app/s/[tenant]/_components/sharePages/ManageSharePageProfilesDialog';
 import { Button } from '@/components/ui/button';
 import { DialogTrigger } from '@/components/ui/dialog';
+import { SharePageDecisionsByProfile } from '@/lib/data/sharePages/sharePageTypes';
 import { PencilIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { useState } from 'react';
 
@@ -10,11 +11,13 @@ interface ManageSharePageProfilesButtonProps {
   sharePageId: string;
   /** A page with no profiles has nothing to manage yet, so the button says Add. */
   hasProfiles: boolean;
+  decisions?: SharePageDecisionsByProfile;
 }
 
 export const ManageSharePageProfilesButton = ({
   sharePageId,
   hasProfiles,
+  decisions,
 }: ManageSharePageProfilesButtonProps) => {
   const [open, setOpen] = useState(false);
   const Icon = hasProfiles ? PencilIcon : PlusIcon;
@@ -22,6 +25,7 @@ export const ManageSharePageProfilesButton = ({
   return (
     <ManageSharePageProfilesDialog
       sharePageId={sharePageId}
+      decisions={decisions}
       open={open}
       onOpenChange={setOpen}
     >
