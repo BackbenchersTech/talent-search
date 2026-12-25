@@ -1,13 +1,15 @@
 'use client';
 
 import { NavUnreadBadge } from '@/app/s/[tenant]/_components/navigation/NavUnreadBadge';
+import { useUnreadCount } from '@/app/s/[tenant]/_components/navigation/UnreadCountProvider';
 import { createNavItems, isActive, NavKeys } from '@/app/s/[tenant]/_utils/navigation';
 import { NAV_ICONS } from '@/app/s/[tenant]/_utils/navIcons';
 import { cn } from '@/lib/utils/cn';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 
-export const MobileBottomNav = ({ unreadCount }: { unreadCount: number }) => {
+export const MobileBottomNav = () => {
+  const { unreadCount } = useUnreadCount();
   const params = useParams<{ tenant: string }>();
   const pathName = usePathname();
   const items = createNavItems(params.tenant);
@@ -33,7 +35,9 @@ export const MobileBottomNav = ({ unreadCount }: { unreadCount: number }) => {
                   {badgeCount > 0 && <NavUnreadBadge count={badgeCount} />}
                 </div>
 
-                <span className='text-center text-[10px]'>{item.label}</span>
+                <span className='text-center text-[10px] whitespace-nowrap'>
+                  {item.label}
+                </span>
               </Link>
             </li>
           );

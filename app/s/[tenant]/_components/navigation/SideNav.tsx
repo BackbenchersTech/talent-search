@@ -1,6 +1,7 @@
 'use client';
 
 import { NavUnreadBadge } from '@/app/s/[tenant]/_components/navigation/NavUnreadBadge';
+import { useUnreadCount } from '@/app/s/[tenant]/_components/navigation/UnreadCountProvider';
 import { NAV_ICONS } from '@/app/s/[tenant]/_utils/navIcons';
 import { createNavItems, isActive, NavKeys } from '@/app/s/[tenant]/_utils/navigation';
 import { CascadeMark } from '@/components/brand/CascadeMark';
@@ -10,7 +11,8 @@ import { ArrowRightEndOnRectangleIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 
-export const SideNav = ({ unreadCount }: { unreadCount: number }) => {
+export const SideNav = () => {
+  const { unreadCount } = useUnreadCount();
   const params = useParams<{ tenant: string }>();
   const pathname = usePathname();
   const items = createNavItems(params.tenant);

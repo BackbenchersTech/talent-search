@@ -3,6 +3,7 @@
 import { MarkUnreadButton } from '@/app/s/[tenant]/_components/inbox/MarkUnreadButton';
 import { PreviousReviewList } from '@/app/s/[tenant]/_components/inbox/PreviousReviewList';
 import { RequestProfileList } from '@/app/s/[tenant]/_components/inbox/RequestProfileList';
+import { useUnreadCount } from '@/app/s/[tenant]/_components/navigation/UnreadCountProvider';
 import { formatDateTime } from '@/app/s/[tenant]/_utils/dateTime';
 import {
   DialogDescription,
@@ -46,6 +47,7 @@ export const RequestDetailsContent = ({
   // undefined while loading, null when there is no such request
   const [request, setRequest] = useState<RequestDetails | null>();
   const [failed, setFailed] = useState(false);
+  const { refreshUnreadCount } = useUnreadCount();
 
   useEffect(() => {
     let cancelled = false;
@@ -57,7 +59,9 @@ export const RequestDetailsContent = ({
         setRequest(details);
         // the id shown, which for an older review's link is the latest one's
         if (details) {
-          markRequestRead(details.id).catch((error) => console.error(error));
+          markRequestRead(details.id)
+            .then(refreshUnreadCount)
+            .catch((error) => console.error(error));
         }
       })
       .catch(() => {
@@ -67,7 +71,7 @@ export const RequestDetailsContent = ({
     return () => {
       cancelled = true;
     };
-  }, [requestId]);
+  }, [requestId, refreshUnreadCount]);
 
   if (failed) {
     return (

@@ -80,14 +80,16 @@ export const InboxTable = ({ inboxPage, pageSize, view }: InboxTableProps) => {
       </div>
 
       {inboxPage.totalPages > 1 && (
-        <Pagination
-          page={inboxPage.page}
-          pageSize={pageSize}
-          total={inboxPage.total}
-          totalPages={inboxPage.totalPages}
-          onPageChange={handlePageChange}
-          disabled={isPending}
-        />
+        <div className='flex justify-center'>
+          <Pagination
+            page={inboxPage.page}
+            pageSize={pageSize}
+            total={inboxPage.total}
+            totalPages={inboxPage.totalPages}
+            onPageChange={handlePageChange}
+            disabled={isPending}
+          />
+        </div>
       )}
 
       <RequestDialog requestId={requestId} onClose={closeRequest} />
