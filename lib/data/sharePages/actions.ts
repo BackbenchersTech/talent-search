@@ -12,6 +12,7 @@ import { ShortlistProfile } from '@/lib/data/profiles/profileTypes';
 import {
   MAX_REQUEST_PROFILES,
   REQUEST_MAX_LENGTHS,
+  RequestType,
   ReviewOutcome,
 } from '@/lib/data/requests/requestTypes';
 import { TENANT_HEADER } from '@/lib/tenancy/config';
@@ -696,6 +697,7 @@ export async function submitReview(
 
     await withRequestsRepo(orgId, (repo) =>
       repo.create({
+        type: RequestType.REVIEW,
         name: recipient.name,
         email: recipient.email,
         company: null,

@@ -169,6 +169,13 @@
       "when": 1798174571786,
       "tag": "0023_add_request_profile_decision",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798213227728,
+      "tag": "0024_keep_request_profile_details",
+      "breakpoints": true
     }
   ]
 }

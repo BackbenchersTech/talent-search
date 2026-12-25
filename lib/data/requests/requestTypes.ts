@@ -14,6 +14,13 @@ export const ReviewOutcome = {
 } as const;
 export type ReviewOutcome = (typeof ReviewOutcome)[keyof typeof ReviewOutcome];
 
+export const RequestType = {
+  INTERVIEW_REQUEST: 'interview_request',
+  CONTACT_US: 'contact_us',
+  REVIEW: 'review',
+} as const;
+export type RequestType = (typeof RequestType)[keyof typeof RequestType];
+
 export const RequestKind = {
   ...ReviewOutcome,
   INTERVIEW: 'interview',

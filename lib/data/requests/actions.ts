@@ -13,7 +13,7 @@ import { notFound } from 'next/navigation';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { notifyRequest } from './notifyRequest';
-import { MAX_REQUEST_PROFILES, REQUEST_MAX_LENGTHS } from './requestTypes';
+import { MAX_REQUEST_PROFILES, REQUEST_MAX_LENGTHS, RequestType } from './requestTypes';
 
 const text = (maxLength: number) =>
   z
@@ -100,6 +100,8 @@ export async function createRequest(input: RequestInput): Promise<CreateRequestR
 
     await withRequestsRepo(orgId, (repo) =>
       repo.create({
+        type:
+          requestedIds.size > 0 ? RequestType.INTERVIEW_REQUEST : RequestType.CONTACT_US,
         name,
         email,
         company: company || null,

@@ -100,7 +100,7 @@ export const getSharePageDecisions = async (orgId: string, sharePageUrlId: strin
   const rows = await withRequestsRepo(orgId, (repo) => repo.getLatestReviewDecisions(id));
 
   for (const { profileId, recipientId, recipientName, decision } of rows) {
-    if (!decision) continue;
+    if (!decision || !profileId) continue;
 
     (byProfile[createProfileId(profileId)] ??= []).push({
       recipientName,
@@ -233,7 +233,7 @@ const getSentDecisions = async (
   const decisions: RecipientDecisions = {};
 
   for (const { profileId, decision } of rows) {
-    if (decision) decisions[createProfileId(profileId)] = decision;
+    if (decision && profileId) decisions[createProfileId(profileId)] = decision;
   }
 
   return decisions;

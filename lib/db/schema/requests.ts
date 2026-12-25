@@ -19,6 +19,8 @@ export const reviewOutcomeValues = [
   'more_candidates',
 ] as const;
 
+export const requestTypeValues = ['interview_request', 'contact_us', 'review'] as const;
+
 export const Requests = pgTable(
   'requests',
   {
@@ -26,6 +28,7 @@ export const Requests = pgTable(
     orgId: uuid('organization_id')
       .notNull()
       .references(() => Organizations.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: requestTypeValues }).notNull(),
     name: text('name').notNull(),
     email: text('email').notNull(),
     company: text('company'),
@@ -40,6 +43,10 @@ export const Requests = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check(
+      'requests_type_check',
+      sql`${table.type} = ANY (ARRAY[${sqlStringList(requestTypeValues)}])`,
+    ),
     check(
       'requests_review_outcome_check',
       sql`${table.reviewOutcome} = ANY (ARRAY[${sqlStringList(reviewOutcomeValues)}])`,

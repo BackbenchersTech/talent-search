@@ -1,13 +1,14 @@
-import type { ReviewOutcome } from '@/lib/data/requests/requestTypes';
+import type { RequestType, ReviewOutcome } from '@/lib/data/requests/requestTypes';
 import type { RecipientDecision } from '@/lib/data/sharePages/sharePageTypes';
 import { db } from '@/lib/db/client';
 import {
+  Profiles,
   RequestProfiles,
   Requests,
   SharePageRecipients,
   SharePages,
 } from '@/lib/db/schema';
-import { and, asc, count, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull } from 'drizzle-orm';
 
 export const createRequestsRepo = (orgId: string) => {
   const baseFilter = eq(Requests.orgId, orgId);
@@ -26,13 +27,10 @@ export const createRequestsRepo = (orgId: string) => {
           .select({
             name: Requests.name,
             email: Requests.email,
+            type: Requests.type,
             reviewOutcome: Requests.reviewOutcome,
             createdAt: Requests.createdAt,
             sharePageTitle: SharePages.title,
-            profileCount: db.$count(
-              RequestProfiles,
-              eq(RequestProfiles.requestId, Requests.id),
-            ),
           })
           .from(Requests)
           .leftJoin(SharePages, eq(SharePages.id, Requests.sharePageId))
@@ -102,6 +100,7 @@ export const createRequestsRepo = (orgId: string) => {
       decisions,
       ...values
     }: {
+      type: RequestType;
       name: string;
       email: string;
       company: string | null;
@@ -120,12 +119,20 @@ export const createRequestsRepo = (orgId: string) => {
 
         // Drizzle refuses to insert an empty list (a request with no profile)
         if (profileIds.length > 0) {
+          const profiles = await tx
+            .select({ id: Profiles.id, title: Profiles.title })
+            .from(Profiles)
+            .where(
+              and(eq(Profiles.organizationId, orgId), inArray(Profiles.id, profileIds)),
+            );
+
           await tx.insert(RequestProfiles).values(
-            profileIds.map((profileId) => ({
+            profiles.map(({ id, title }) => ({
               requestId: request.id,
-              profileId,
+              profileId: id,
               orgId,
-              decision: decisions?.get(profileId),
+              title,
+              decision: decisions?.get(id),
             })),
           );
         }

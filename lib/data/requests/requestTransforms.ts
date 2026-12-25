@@ -1,33 +1,40 @@
-import { InboxRequest, RequestKind, type ReviewOutcome } from './requestTypes';
+import {
+  InboxRequest,
+  RequestKind,
+  RequestType,
+  type ReviewOutcome,
+} from './requestTypes';
 
-// only a review has an outcome; otherwise a request without profiles is "Contact us"
+// a review is shown by its outcome, other requests by their stored type
 const getRequestKind = (
+  type: RequestType,
   reviewOutcome: ReviewOutcome | null,
-  profileCount: number,
 ): RequestKind => {
   if (reviewOutcome) return reviewOutcome;
 
-  return profileCount > 0 ? RequestKind.INTERVIEW : RequestKind.CONTACT;
+  return type === RequestType.INTERVIEW_REQUEST
+    ? RequestKind.INTERVIEW
+    : RequestKind.CONTACT;
 };
 
 export const mapInboxRequestRow = ({
   name,
   email,
+  type,
   reviewOutcome,
-  profileCount,
   sharePageTitle,
   createdAt,
 }: {
   name: string;
   email: string;
+  type: RequestType;
   reviewOutcome: ReviewOutcome | null;
-  profileCount: number;
   sharePageTitle: string | null;
   createdAt: Date;
 }): InboxRequest => ({
   name,
   email,
-  kind: getRequestKind(reviewOutcome, profileCount),
+  kind: getRequestKind(type, reviewOutcome),
   sharePageTitle: sharePageTitle ?? undefined,
   receivedAt: createdAt,
 });
