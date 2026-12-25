@@ -3,6 +3,7 @@ import { ReviewProvider } from '@/app/s/[tenant]/_components/review/ReviewProvid
 import { ShortlistButton } from '@/app/s/[tenant]/_components/shortlist/ShortlistButton';
 import { ShortlistProvider } from '@/app/s/[tenant]/_components/shortlist/ShortlistProvider';
 import { Button } from '@/components/ui/button';
+import { Toaster } from '@/components/ui/sonner';
 import { getOrgIdBySlug } from '@/lib/auth/getOrgIdBySlug';
 import { loadSharePageShortlist } from '@/lib/data/sharePages/actions';
 import { getSharePageView } from '@/lib/data/sharePages/sharePageData';
@@ -34,6 +35,11 @@ const ShareLayout = async ({
     >
       <ReviewProvider
         sharePageSlug={slug}
+        profiles={
+          view.kind === 'page'
+            ? view.profiles.map(({ id, title }) => ({ id, title }))
+            : []
+        }
         initialDecisions={view.kind === 'page' ? view.recipient?.decisions : undefined}
       >
         <div className='flex h-full flex-col'>
@@ -62,6 +68,8 @@ const ShareLayout = async ({
           <main className='no-scrollbar min-h-0 flex-1 overflow-auto'>{children}</main>
         </div>
       </ReviewProvider>
+
+      <Toaster />
     </ShortlistProvider>
   );
 };

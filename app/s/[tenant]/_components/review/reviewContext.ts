@@ -5,8 +5,11 @@ import { createContext, useContext } from 'react';
 
 interface ReviewContextValue {
   getDecision: (profileId: string) => RecipientDecision | undefined;
-  // choosing the current decision again takes it back
-  decide: (profileId: string, decision: RecipientDecision) => void;
+  // choosing the current decision again takes it back; true if the panel moved on
+  decide: (profileId: string, decision: RecipientDecision) => Promise<boolean>;
+  getNextUndecided: (profileId: string) => string | undefined;
+  skipTo: (profileId: string) => void;
+  isAllReviewed: boolean;
 }
 
 export const ReviewContext = createContext<ReviewContextValue | null>(null);
