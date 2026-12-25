@@ -4,6 +4,7 @@ import { RecipientDecision } from '@/lib/data/sharePages/sharePageTypes';
 import { createContext, useContext } from 'react';
 
 interface ReviewContextValue {
+  sharePageSlug: string;
   getDecision: (profileId: string) => RecipientDecision | undefined;
   // choosing the current decision again takes it back; true if the panel moved on
   decide: (profileId: string, decision: RecipientDecision) => Promise<boolean>;
@@ -11,6 +12,9 @@ interface ReviewContextValue {
   skipTo: (profileId: string) => void;
   reviewedCount: number;
   profileCount: number;
+  shortlistedCount: number;
+  isSubmitOpen: boolean;
+  setIsSubmitOpen: (isOpen: boolean) => void;
 }
 
 export const ReviewContext = createContext<ReviewContextValue | null>(null);

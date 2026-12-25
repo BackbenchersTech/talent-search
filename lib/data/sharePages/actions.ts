@@ -6,11 +6,13 @@ import { getOrCreateUserId } from '@/lib/data/users/userData';
 import { withSharePageDecisionsRepo } from '@/lib/repos/sharePageDecisions';
 import { withSharePageRecipientsRepo } from '@/lib/repos/sharePageRecipients';
 import { withSharePagesRepo } from '@/lib/repos/sharePages';
+import { withRequestsRepo } from '@/lib/repos/requests';
 import { decodeProfileId } from '@/lib/data/profiles/profileTransforms';
 import { ShortlistProfile } from '@/lib/data/profiles/profileTypes';
 import {
   MAX_REQUEST_PROFILES,
   REQUEST_MAX_LENGTHS,
+  ReviewOutcome,
 } from '@/lib/data/requests/requestTypes';
 import { TENANT_HEADER } from '@/lib/tenancy/config';
 import { tenantRoutePattern } from '@/lib/tenancy/paths';
@@ -23,6 +25,7 @@ import { grantAccess } from './sharePageAccess';
 import { getShareSlugError } from './sharePageSlug';
 import {
   getReviewingRecipient,
+  getSharePageForRequest,
   getSharePagesForProfile,
   getSharePageView,
   searchSelectableProfiles,
@@ -640,4 +643,72 @@ export async function saveRecipientDecision(
   });
 
   return 'error' in result ? unavailable : {};
+}
+
+const SubmitReviewSchema = z.object({
+  sharePageSlug: z.string().max(SHARE_SLUG_MAX_LENGTH),
+  outcome: z.enum([
+    ReviewOutcome.SHORTLIST,
+    ReviewOutcome.SHORTLIST_AND_MORE,
+    ReviewOutcome.MORE_CANDIDATES,
+  ]),
+  note: z.string().trim().max(REQUEST_MAX_LENGTHS.note),
+});
+
+export type SubmitReviewInput = z.input<typeof SubmitReviewSchema>;
+
+// Public, like saveRecipientDecision. The shortlist is read from the saved decisions,
+// never from the browser.
+export async function submitReview(
+  input: SubmitReviewInput,
+): Promise<{ error?: string }> {
+  const unavailable = {
+    error: 'We couldn’t send that. Reload the page and try again.',
+  };
+
+  const tenant = (await headers()).get(TENANT_HEADER);
+  const orgId = tenant ? await getOrgIdBySlug(tenant) : null;
+  if (!orgId) {
+    notFound();
+  }
+
+  const parsed = SubmitReviewSchema.safeParse(input);
+  if (!parsed.success) return unavailable;
+
+  const { sharePageSlug, outcome, note } = parsed.data;
+
+  try {
+    const sharePage = await getSharePageForRequest(orgId, sharePageSlug);
+    const recipient = sharePage?.recipient;
+    if (!sharePage || !recipient) return unavailable;
+
+    const decisions = await withSharePageDecisionsRepo(orgId, (repo) =>
+      repo.getAllByRecipientId(recipient.id),
+    );
+    const profileIds = decisions
+      .filter(({ decision }) => decision === RecipientDecision.SHORTLIST)
+      .map(({ profileId }) => profileId);
+
+    // the choices changed since the dialog showed them, in another tab say
+    if ((outcome === ReviewOutcome.MORE_CANDIDATES) !== (profileIds.length === 0)) {
+      return unavailable;
+    }
+
+    await withRequestsRepo(orgId, (repo) =>
+      repo.create({
+        name: recipient.name,
+        email: recipient.email,
+        company: null,
+        note: note || null,
+        sharePageId: sharePage.sharePageId,
+        recipientId: recipient.id,
+        reviewOutcome: outcome,
+        profileIds,
+      }),
+    );
+
+    return {};
+  } catch {
+    return { error: 'We couldn’t send that. Please try again.' };
+  }
 }

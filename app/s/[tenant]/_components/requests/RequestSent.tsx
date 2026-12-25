@@ -4,8 +4,13 @@ import { SentRequest } from '@/app/s/[tenant]/_components/requests/RequestForm';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { CheckCircleIcon } from '@heroicons/react/24/outline';
+import { ReactNode } from 'react';
 
-export const RequestSent = ({ email, unavailableCount }: SentRequest) => (
+export const RequestSent = ({
+  email,
+  unavailableCount,
+  children,
+}: SentRequest & { children?: ReactNode }) => (
   <div className='flex flex-col items-center gap-4 py-4 text-center'>
     <CheckCircleIcon className='size-12 text-green-600' />
 
@@ -28,6 +33,8 @@ export const RequestSent = ({ email, unavailableCount }: SentRequest) => (
           : `${unavailableCount} profiles you selected couldn’t be found, so they weren’t included.`}
       </p>
     )}
+
+    {children}
 
     <DialogClose asChild>
       <Button>Close</Button>

@@ -6,3 +6,10 @@ export const REQUEST_MAX_LENGTHS = {
   company: 100,
   note: 1000,
 } as const;
+
+export const ReviewOutcome = {
+  SHORTLIST: 'shortlist',
+  SHORTLIST_AND_MORE: 'shortlist_and_more',
+  MORE_CANDIDATES: 'more_candidates',
+} as const;
+export type ReviewOutcome = (typeof ReviewOutcome)[keyof typeof ReviewOutcome];

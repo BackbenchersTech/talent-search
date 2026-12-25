@@ -1,0 +1,2 @@
+ALTER TABLE "requests" ADD COLUMN "review_outcome" text;--> statement-breakpoint
+ALTER TABLE "requests" ADD CONSTRAINT "requests_review_outcome_check" CHECK ("requests"."review_outcome" = ANY (ARRAY['shortlist', 'shortlist_and_more', 'more_candidates']));

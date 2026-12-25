@@ -1,6 +1,7 @@
 import { ContactUsDialog } from '@/app/s/[tenant]/_components/requests/ContactUsDialog';
 import { ReviewProgress } from '@/app/s/[tenant]/_components/review/ReviewProgress';
 import { ReviewProvider } from '@/app/s/[tenant]/_components/review/ReviewProvider';
+import { SubmitReviewButton } from '@/app/s/[tenant]/_components/review/SubmitReviewButton';
 import { ShortlistButton } from '@/app/s/[tenant]/_components/shortlist/ShortlistButton';
 import { ShortlistProvider } from '@/app/s/[tenant]/_components/shortlist/ShortlistProvider';
 import { Button } from '@/components/ui/button';
@@ -53,17 +54,23 @@ const ShareLayout = async ({
               <div className='flex shrink-0 items-center gap-4 sm:gap-6'>
                 {view.recipient && (
                   <span className='hidden max-w-48 truncate text-sm text-gray-500 sm:block'>
-                    Sent to {view.recipient.name}
+                    Reviewing as {view.recipient.name}
                   </span>
                 )}
 
                 <ReviewProgress />
 
-                {!view.recipient && <ShortlistButton />}
+                {!view.recipient && (
+                  <>
+                    <ShortlistButton />
 
-                <ContactUsDialog>
-                  <Button>Contact us</Button>
-                </ContactUsDialog>
+                    <ContactUsDialog>
+                      <Button>Contact us</Button>
+                    </ContactUsDialog>
+                  </>
+                )}
+
+                <SubmitReviewButton />
               </div>
             )}
           </header>

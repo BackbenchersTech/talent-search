@@ -1,3 +1,4 @@
+import type { ReviewOutcome } from '@/lib/data/requests/requestTypes';
 import { db } from '@/lib/db/client';
 import { RequestProfiles, Requests } from '@/lib/db/schema';
 
@@ -13,6 +14,7 @@ export const createRequestsRepo = (orgId: string) => {
       note: string | null;
       sharePageId: string | null;
       recipientId: string | null;
+      reviewOutcome?: ReviewOutcome;
       profileIds: string[];
     }) =>
       await db.transaction(async (tx) => {

@@ -28,6 +28,7 @@ export const ReviewProvider = ({
   const isRecipient = initialDecisions !== undefined;
   const [decisions, setDecisions] = useState(initialDecisions ?? {});
 
+  const [isSubmitOpen, setIsSubmitOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -39,6 +40,10 @@ export const ReviewProvider = ({
   };
 
   const reviewedCount = profiles.filter(({ id }) => decisions[id]).length;
+
+  const shortlistedCount = profiles.filter(
+    ({ id }) => decisions[id] === RecipientDecision.SHORTLIST,
+  ).length;
 
   const show = (profileId: string) => {
     router.replace(`${pathname}?profileId=${profileId}`, { scroll: false });
@@ -87,6 +92,13 @@ export const ReviewProvider = ({
     const next = previous === decision ? undefined : decision;
     const nextProfileId = next && getNextUndecided(profileId);
     const isSaved = await save(profileId, previous, next);
+    // the decision that completes the review goes straight on to submitting it
+    if (isSaved && next && !previous && !nextProfileId) {
+      toast.dismiss('decision-undo');
+      setIsSubmitOpen(true);
+      return false;
+    }
+
     const isStillOpen =
       new URLSearchParams(window.location.search).get('profileId') === profileId;
 
@@ -109,12 +121,16 @@ export const ReviewProvider = ({
       value={
         isRecipient
           ? {
+              sharePageSlug,
               getDecision: (profileId) => decisions[profileId],
               decide,
               getNextUndecided,
               skipTo: show,
               reviewedCount,
               profileCount: profiles.length,
+              shortlistedCount,
+              isSubmitOpen,
+              setIsSubmitOpen,
             }
           : null
       }
