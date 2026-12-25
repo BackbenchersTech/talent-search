@@ -6,6 +6,7 @@ import { Profile, ProfileCardData } from '@/lib/data/profiles/profileTypes';
 import { cn } from '@/lib/utils/cn';
 import { ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { ProfileCardSkills } from './ProfileCardSkills';
 import { ProfileStatusBadge } from './ProfileStatusBadge';
 
@@ -15,6 +16,8 @@ interface ProfileCardProps {
   showStatus?: boolean;
   // Only passed on a share page that shows names
   candidateName?: string;
+  // A recipient's decision on a share page
+  badge?: ReactNode;
 }
 
 export const ProfileCard = ({
@@ -22,6 +25,7 @@ export const ProfileCard = ({
   href,
   showStatus = false,
   candidateName,
+  badge,
 }: ProfileCardProps) => {
   const {
     title,
@@ -52,6 +56,8 @@ export const ProfileCard = ({
             <ProfileStatusBadge status={status} />
           </section>
         )}
+
+        {badge && <div className='mb-0.5 empty:hidden'>{badge}</div>}
 
         <section
           className={cn('flex items-center gap-2', candidateName ? 'mb-0.5' : 'mb-2')}

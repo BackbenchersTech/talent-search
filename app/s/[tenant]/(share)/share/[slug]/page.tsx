@@ -1,5 +1,6 @@
 import { ProfileCard } from '@/app/s/[tenant]/_components/profiles/ProfileCard';
 import { ProfileGrid } from '@/app/s/[tenant]/_components/profiles/ProfileGrid';
+import { DecisionBadge } from '@/app/s/[tenant]/_components/review/DecisionBadge';
 import { SharePageGate } from '@/app/s/[tenant]/_components/sharePages/SharePageGate';
 import { SharePageProfilePanel } from '@/app/s/[tenant]/_components/sharePages/SharePageProfilePanel';
 import { SharePageUnavailable } from '@/app/s/[tenant]/_components/sharePages/SharePageUnavailable';
@@ -88,6 +89,7 @@ const SharePage = async ({ params, searchParams }: SharePageRouteProps) => {
                   profileWithCandidate={profile}
                   href={`?profileId=${profile.id}`}
                   candidateName={profile.candidateName}
+                  badge={<DecisionBadge profileId={profile.id} />}
                 />
               ))}
             </ProfileGrid>
