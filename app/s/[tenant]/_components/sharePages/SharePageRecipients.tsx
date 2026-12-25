@@ -23,9 +23,9 @@ const getOpenedLabel = (lastOpenedAt?: Date) =>
 
 const getRemovalWarning = (name: string, count: number) => {
   const decided = count === 1 ? '1 profile' : `${count} profiles`;
-  const decisions = count === 1 ? 'that decision' : 'those decisions';
+  const choices = count === 1 ? 'that choice' : 'those choices';
 
-  return `${name} has decided on ${decided}. Removing them stops their link and permanently deletes ${decisions}, which you won’t be able to see again. This action cannot be undone.`;
+  return `${name} has sent you choices on ${decided}. Removing them stops their link and takes ${choices} off this page. This action cannot be undone.`;
 };
 
 interface SharePageRecipientRowProps {

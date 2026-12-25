@@ -1,13 +1,43 @@
 import type { ReviewOutcome } from '@/lib/data/requests/requestTypes';
 import type { RecipientDecision } from '@/lib/data/sharePages/sharePageTypes';
 import { db } from '@/lib/db/client';
-import { RequestProfiles, Requests } from '@/lib/db/schema';
-import { and, desc, eq, isNotNull } from 'drizzle-orm';
+import { RequestProfiles, Requests, SharePageRecipients } from '@/lib/db/schema';
+import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
 
 export const createRequestsRepo = (orgId: string) => {
   const baseFilter = eq(Requests.orgId, orgId);
+  const reviewFilter = (sharePageId: string) =>
+    and(
+      baseFilter,
+      eq(Requests.sharePageId, sharePageId),
+      isNotNull(Requests.recipientId),
+      isNotNull(Requests.reviewOutcome),
+    );
 
   return {
+    getLatestReviewDecisions: async (sharePageId: string) => {
+      const latest = db
+        .selectDistinctOn([Requests.recipientId], {
+          id: Requests.id,
+          recipientId: Requests.recipientId,
+        })
+        .from(Requests)
+        .where(reviewFilter(sharePageId))
+        .orderBy(Requests.recipientId, desc(Requests.createdAt))
+        .as('latest');
+
+      return await db
+        .select({
+          profileId: RequestProfiles.profileId,
+          decision: RequestProfiles.decision,
+          recipientId: SharePageRecipients.id,
+          recipientName: SharePageRecipients.name,
+        })
+        .from(latest)
+        .innerJoin(RequestProfiles, eq(RequestProfiles.requestId, latest.id))
+        .innerJoin(SharePageRecipients, eq(SharePageRecipients.id, latest.recipientId))
+        .orderBy(asc(SharePageRecipients.createdAt), asc(SharePageRecipients.id));
+    },
     getLatestReviews: async (sharePageId: string) =>
       await db
         .selectDistinctOn([Requests.recipientId], {
@@ -17,14 +47,7 @@ export const createRequestsRepo = (orgId: string) => {
           sentAt: Requests.createdAt,
         })
         .from(Requests)
-        .where(
-          and(
-            baseFilter,
-            eq(Requests.sharePageId, sharePageId),
-            isNotNull(Requests.recipientId),
-            isNotNull(Requests.reviewOutcome),
-          ),
-        )
+        .where(reviewFilter(sharePageId))
         .orderBy(Requests.recipientId, desc(Requests.createdAt)),
     create: async ({
       profileIds,

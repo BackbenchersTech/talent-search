@@ -22,11 +22,9 @@ const getRemovalWarning = (decisions: SharePageProfileDecision[]) => {
     decisions.length === 1
       ? `${decisions[0].recipientName} has`
       : `${decisions.length} recipients have`;
-  const isOne = decisions.length === 1;
-  const whose = isOne ? 'that decision' : 'their decisions';
-  const them = isOne ? 'it' : 'them';
+  const whose = decisions.length === 1 ? 'that choice' : 'their choices';
 
-  return `${who} decided on this profile. Removing it from the page permanently deletes ${whose}, and you won’t be able to see ${them} again. This action cannot be undone.`;
+  return `${who} sent you a choice on this profile. Removing it hides ${whose} from this page until you add the profile again. Anything not yet sent is permanently deleted.`;
 };
 
 interface SharePageProfileRowProps {

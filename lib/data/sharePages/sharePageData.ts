@@ -96,11 +96,14 @@ export const getSharePageDecisions = async (orgId: string, sharePageUrlId: strin
   const id = decodeSharePageId(sharePageUrlId);
   if (!id) return byProfile;
 
-  const rows = await withSharePageDecisionsRepo(orgId, (repo) => repo.getAllByPageId(id));
+  const rows = await withRequestsRepo(orgId, (repo) => repo.getLatestReviewDecisions(id));
 
-  for (const { profileId, recipientId, ...row } of rows) {
+  for (const { profileId, recipientId, recipientName, decision } of rows) {
+    if (!decision) continue;
+
     (byProfile[createProfileId(profileId)] ??= []).push({
-      ...row,
+      recipientName,
+      decision,
       recipientId: createRecipientId(recipientId),
     });
   }

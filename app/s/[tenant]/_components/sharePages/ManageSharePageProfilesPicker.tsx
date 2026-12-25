@@ -59,7 +59,7 @@ const getRemovalWarning = (count: number) => {
   const subject =
     count === 1 ? 'profile you’re removing has' : 'profiles you’re removing have';
 
-  return `${count} ${subject} client decisions. Saving permanently deletes those decisions, and you won’t be able to see them again. This action cannot be undone.`;
+  return `${count} ${subject} choices clients sent you. Saving hides those choices from this page until you add the profiles again. Anything not yet sent is permanently deleted.`;
 };
 
 interface ProfileRowProps {

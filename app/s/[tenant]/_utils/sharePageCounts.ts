@@ -6,13 +6,13 @@ const describeShareCount = (count: number) =>
 export const sharePageRemovalNotice = (count: number) => {
   const { phrase, pronoun } = describeShareCount(count);
 
-  return `On ${phrase}. It will be removed from ${pronoun} and will not be added back to ${pronoun} if you republish. Any client decisions on it there will be permanently deleted.`;
+  return `On ${phrase}. It will be removed from ${pronoun} and will not be added back to ${pronoun} if you republish. Any choices clients haven’t sent yet will be permanently deleted.`;
 };
 
 export const candidateSharePageRemovalNotice = (count: number) => {
   const { phrase, pronoun } = describeShareCount(count);
 
-  return `Their profiles are on ${phrase}. They will be removed from ${pronoun} and will not be added back to ${pronoun} if you republish. Any client decisions on them there will be permanently deleted.`;
+  return `Their profiles are on ${phrase}. They will be removed from ${pronoun} and will not be added back to ${pronoun} if you republish. Any choices clients haven’t sent yet will be permanently deleted.`;
 };
 
 export const sharePageDeleteNotice = (count: number) => {
