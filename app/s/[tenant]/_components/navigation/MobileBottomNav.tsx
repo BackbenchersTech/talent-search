@@ -1,12 +1,13 @@
 'use client';
 
-import { createNavItems, isActive } from '@/app/s/[tenant]/_utils/navigation';
+import { NavUnreadBadge } from '@/app/s/[tenant]/_components/navigation/NavUnreadBadge';
+import { createNavItems, isActive, NavKeys } from '@/app/s/[tenant]/_utils/navigation';
 import { NAV_ICONS } from '@/app/s/[tenant]/_utils/navIcons';
 import { cn } from '@/lib/utils/cn';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 
-export const MobileBottomNav = () => {
+export const MobileBottomNav = ({ unreadCount }: { unreadCount: number }) => {
   const params = useParams<{ tenant: string }>();
   const pathName = usePathname();
   const items = createNavItems(params.tenant);
@@ -16,6 +17,7 @@ export const MobileBottomNav = () => {
       <ul role='list' className='flex items-center justify-around'>
         {items.map((item) => {
           const Icon = NAV_ICONS[item.key];
+          const badgeCount = item.key === NavKeys.INBOX ? unreadCount : 0;
 
           return (
             <li key={item.key} className='relative'>
@@ -26,8 +28,9 @@ export const MobileBottomNav = () => {
                   { 'text-brand': isActive(pathName, item.href) },
                 )}
               >
-                <div className='transition-all duration-300'>
+                <div className='relative transition-all duration-300'>
                   <Icon className='size-5 stroke-2' />
+                  {badgeCount > 0 && <NavUnreadBadge count={badgeCount} />}
                 </div>
 
                 <span className='text-center text-[10px]'>{item.label}</span>

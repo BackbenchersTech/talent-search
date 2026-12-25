@@ -1,7 +1,8 @@
 'use client';
 
+import { NavUnreadBadge } from '@/app/s/[tenant]/_components/navigation/NavUnreadBadge';
 import { NAV_ICONS } from '@/app/s/[tenant]/_utils/navIcons';
-import { createNavItems, isActive } from '@/app/s/[tenant]/_utils/navigation';
+import { createNavItems, isActive, NavKeys } from '@/app/s/[tenant]/_utils/navigation';
 import { CascadeMark } from '@/components/brand/CascadeMark';
 import { cn } from '@/lib/utils/cn';
 import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/nextjs';
@@ -9,7 +10,7 @@ import { ArrowRightEndOnRectangleIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 
-export const SideNav = () => {
+export const SideNav = ({ unreadCount }: { unreadCount: number }) => {
   const params = useParams<{ tenant: string }>();
   const pathname = usePathname();
   const items = createNavItems(params.tenant);
@@ -31,6 +32,7 @@ export const SideNav = () => {
             <ul role='list' className='flex flex-col items-center justify-center'>
               {items.map((item) => {
                 const Icon = NAV_ICONS[item.key];
+                const badgeCount = item.key === NavKeys.INBOX ? unreadCount : 0;
 
                 return (
                   <li
@@ -42,7 +44,11 @@ export const SideNav = () => {
                         'group relative flex w-full flex-col items-center justify-center px-3 py-[11px] hover:bg-[#F5F7FF]',
                         { 'bg-brand-subtle': isActive(pathname, item.href) },
                       )}
-                      aria-label={item.label}
+                      aria-label={
+                        badgeCount > 0
+                          ? `${item.label}, ${badgeCount} unread`
+                          : item.label
+                      }
                       href={item.href}
                     >
                       <div
@@ -53,8 +59,9 @@ export const SideNav = () => {
                           },
                         )}
                       >
-                        <div className='p-2'>
+                        <div className='relative p-2'>
                           <Icon className='size-5 stroke-2' />
+                          {badgeCount > 0 && <NavUnreadBadge count={badgeCount} />}
                         </div>
 
                         <span className='text-center text-[10px]'>{item.label}</span>

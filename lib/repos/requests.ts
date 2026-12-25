@@ -168,6 +168,30 @@ export const createRequestsRepo = (orgId: string) => {
 
       return { rows, total };
     },
+    countUnread: async (userId: string, isSuperAdmin: boolean) => {
+      const [{ total }] = await db
+        .select({ total: count() })
+        .from(Requests)
+        .where(
+          and(
+            listFilter,
+            ownedBy(userId, isSuperAdmin),
+            notExists(
+              db
+                .select({ requestId: RequestReads.requestId })
+                .from(RequestReads)
+                .where(
+                  and(
+                    eq(RequestReads.requestId, Requests.id),
+                    eq(RequestReads.userId, userId),
+                  ),
+                ),
+            ),
+          ),
+        );
+
+      return total;
+    },
     // false when it was already read
     markRead: async (requestId: string, userId: string) => {
       const added = await db

@@ -12,6 +12,17 @@ import {
   RequestType,
 } from './requestTypes';
 
+const getOwner = async (orgId: string, userId: string) => ({
+  userId,
+  isSuperAdmin: await withMembershipsRepo(orgId, (repo) => repo.isSuperAdmin(userId)),
+});
+
+export const getUnreadCount = async (orgId: string, userId: string): Promise<number> => {
+  const { isSuperAdmin } = await getOwner(orgId, userId);
+
+  return withRequestsRepo(orgId, (repo) => repo.countUnread(userId, isSuperAdmin));
+};
+
 export const getInboxPage = async (
   orgId: string,
   {
@@ -21,15 +32,7 @@ export const getInboxPage = async (
     userId,
   }: { page: number; pageSize: number; view: InboxView; userId: string },
 ): Promise<InboxPage> => {
-  const owner =
-    view === InboxView.MINE
-      ? {
-          userId,
-          isSuperAdmin: await withMembershipsRepo(orgId, (repo) =>
-            repo.isSuperAdmin(userId),
-          ),
-        }
-      : undefined;
+  const owner = view === InboxView.MINE ? await getOwner(orgId, userId) : undefined;
 
   const { rows, total } = await withRequestsRepo(orgId, (repo) =>
     repo.getPaginated({
